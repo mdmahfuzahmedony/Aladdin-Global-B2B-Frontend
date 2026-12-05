@@ -451,7 +451,7 @@ export default function MainNavbar() {
               />
             ) : (
               <>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
                   <img
                     src="/logo.png"
                     alt=""
@@ -459,14 +459,14 @@ export default function MainNavbar() {
                   />
                 </span>
                 <span className="flex flex-col">
-                  <span className="font-serif text-[20px] font-bold leading-tight tracking-wide text-white">
+                  <span className="font-serif text-[22px] font-bold leading-tight tracking-wide text-white">
                     Aladdin
                   </span>
                   <span className="mt-0.5 flex items-center gap-1">
-                    <span className="text-[9px] font-semibold uppercase tracking-[1.5px] text-[#D6A419]">
+                    <span className="text-[11px] font-semibold uppercase tracking-[1.5px] text-[#D6A419]">
                       Global
                     </span>
-                    <span className="rounded-sm bg-[#D6A419] px-1 py-0.5 text-[9px] font-bold leading-none tracking-wide text-white">
+                    <span className="rounded-sm bg-[#D6A419] px-1 py-0.5 text-[11px] font-bold leading-none tracking-wide text-white">
                       B2B
                     </span>
                   </span>
@@ -663,7 +663,7 @@ export default function MainNavbar() {
                 />
               ) : (
                 <>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">
                     <img
                       src="/logo.png"
                       alt=""
@@ -671,14 +671,14 @@ export default function MainNavbar() {
                     />
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate font-serif text-[15px] font-bold leading-tight tracking-wide text-white">
+                    <span className="truncate font-serif text-[17px] font-bold leading-tight tracking-wide text-white">
                       Aladdin
                     </span>
                     <span className="mt-0.5 flex items-center gap-1">
-                      <span className="text-[8px] font-semibold uppercase tracking-[1px] text-[#D6A419]">
+                      <span className="text-[10px] font-semibold uppercase tracking-[1px] text-[#D6A419]">
                         Global
                       </span>
-                      <span className="rounded-sm bg-[#D6A419] px-1 py-0.5 text-[8px] font-bold leading-none tracking-wide text-white">
+                      <span className="rounded-sm bg-[#D6A419] px-1 py-0.5 text-[10px] font-bold leading-none tracking-wide text-white">
                         B2B
                       </span>
                     </span>
