@@ -638,7 +638,7 @@ export default function MainNavbar() {
                   className="h-full w-full object-contain"
                 />
               </span>
-              <span className="flex h-12 w-[150px] shrink-0 items-center justify-center overflow-hidden">
+              <span className="flex h-12 w-[160px] shrink-0 items-center justify-center overflow-hidden">
                 <img
                   src="/logoName.png"
                   alt="Aladdin Global B2B"
