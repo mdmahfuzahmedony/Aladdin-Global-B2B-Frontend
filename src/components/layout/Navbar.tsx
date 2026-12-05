@@ -615,13 +615,13 @@ export default function MainNavbar() {
       <header className="border-b border-white/10 bg-[#24476B] py-3.5 text-white xl:hidden">
         <div className="mx-auto max-w-[1500px] px-2 sm:px-3">
           {/* MOBILE TOP ROW */}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-0">
             <button
               type="button"
               onClick={handleOpenMobileCategories}
               aria-label={t("openCategories")}
               aria-expanded={mobileCategoriesOpen}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10 min-[360px]:h-9 min-[360px]:w-9"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10 min-[360px]:h-9 min-[360px]:w-9"
             >
               <Menu size={23} />
             </button>
@@ -631,14 +631,14 @@ export default function MainNavbar() {
               href="/"
               className="flex min-w-0 flex-1 items-center gap-1.5"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white min-[360px]:h-10 min-[360px]:w-10 min-[380px]:h-11 min-[380px]:w-11">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white min-[360px]:h-10 min-[360px]:w-10 min-[400px]:h-11 min-[400px]:w-11">
                 <img
                   src="/logo.png"
                   alt=""
                   className="h-full w-full object-contain"
                 />
               </span>
-              <span className="flex h-12 w-[100px] shrink-0 items-center justify-center overflow-hidden min-[360px]:w-[120px] min-[380px]:w-[140px] min-[430px]:w-[160px]">
+              <span className="flex h-12 w-[100px] shrink-0 items-center justify-center overflow-hidden min-[360px]:w-[115px] min-[400px]:w-[145px] min-[430px]:w-[160px] min-[470px]:w-[200px]">
                 <img
                   src="/logoName.png"
                   alt="Aladdin Global B2B"
@@ -653,7 +653,7 @@ export default function MainNavbar() {
                 type="button"
                 onClick={handleOpenCart}
                 aria-label={t("openCart")}
-                className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10"
+                className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10 min-[360px]:h-9 min-[360px]:w-9"
               >
                 <ShoppingCart size={21} />
 
@@ -671,7 +671,7 @@ export default function MainNavbar() {
                 onClick={handleAccountToggle}
                 aria-label={t("openAccount")}
                 aria-expanded={accountOpen}
-                className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10"
+                className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10 min-[360px]:h-9 min-[360px]:w-9"
               >
                 <User size={21} />
                 {unreadCustomerCount > 0 && (
@@ -683,7 +683,7 @@ export default function MainNavbar() {
               <Link
                 href="/compare"
                 aria-label={t("compare")}
-                className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10 min-[430px]:flex"
+                className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10 min-[360px]:h-9 min-[360px]:w-9"
               >
                 <ArrowLeftRight size={20} />
 
@@ -722,13 +722,6 @@ export default function MainNavbar() {
               {t("products")}
             </Link>
 
-            <Link
-              href="/compare"
-              className="flex shrink-0 items-center gap-1.5 transition hover:text-[#D6A419] min-[430px]:hidden"
-            >
-              <ArrowLeftRight size={15} />
-              {t("compare")}
-            </Link>
           </nav>
         </div>
       </header>
