@@ -80,7 +80,7 @@ export function NavbarSearch({
   }, [language]);
 
   useEffect(() => {
-    if (query) return;
+    if (query || variant === "desktop") return;
 
     const interval = setInterval(() => {
       setIsTransitioning(true);
@@ -88,7 +88,7 @@ export function NavbarSearch({
     }, 2800);
 
     return () => clearInterval(interval);
-  }, [query, placeholderList.length]);
+  }, [query, placeholderList.length, variant]);
 
   // Seamless infinite loop handler
   useEffect(() => {
@@ -241,27 +241,33 @@ export function NavbarSearch({
                 variant === "desktop" ? "px-4" : "px-3"
               }`}
             >
-              <div className="h-6 w-full overflow-hidden relative">
-                <div
-                  className={`flex flex-col ${
-                    isTransitioning
-                      ? "transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                      : ""
-                  }`}
-                  style={{
-                    transform: `translateY(-${placeholderIndex * 24}px)`,
-                  }}
-                >
-                  {[...placeholderList, placeholderList[0]].map((text, idx) => (
-                    <div
-                      key={idx}
-                      className="h-6 flex items-center text-slate-400 text-xs sm:text-sm truncate select-none"
-                    >
-                      <span className="truncate">{text}</span>
-                    </div>
-                  ))}
+              {variant === "desktop" ? (
+                <span className="w-full truncate text-slate-400 text-xs sm:text-sm">
+                  {placeholderList[0]}
+                </span>
+              ) : (
+                <div className="h-6 w-full overflow-hidden relative">
+                  <div
+                    className={`flex flex-col ${
+                      isTransitioning
+                        ? "transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                        : ""
+                    }`}
+                    style={{
+                      transform: `translateY(-${placeholderIndex * 24}px)`,
+                    }}
+                  >
+                    {[...placeholderList, placeholderList[0]].map((text, idx) => (
+                      <div
+                        key={idx}
+                        className="h-6 flex items-center text-slate-400 text-xs sm:text-sm truncate select-none"
+                      >
+                        <span className="truncate">{text}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
 

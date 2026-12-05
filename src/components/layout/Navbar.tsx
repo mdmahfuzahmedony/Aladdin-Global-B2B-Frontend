@@ -14,7 +14,6 @@ import {
   Tags,
   X,
   ArrowLeftRight,
-  Store,
   Menu,
 } from "lucide-react";
 
@@ -452,9 +451,13 @@ export default function MainNavbar() {
               />
             ) : (
               <>
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#12233F] text-[#D6A419]">
-                  <Store size={25} />
-                </div>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+                  <img
+                    src="/brandlogo.jpeg"
+                    alt=""
+                    className="h-full w-full object-contain"
+                  />
+                </span>
 
                 <div>
                   <span className="block text-[21px] font-extrabold leading-tight tracking-tight text-white">
@@ -470,7 +473,7 @@ export default function MainNavbar() {
           </Link>
 
           {/* DESKTOP SEARCH */}
-          <NavbarSearch variant="desktop" />
+          <NavbarSearch variant="desktop" className="ml-[158px]" />
 
           <div className="flex shrink-0 flex-row-reverse items-center gap-4">
             {/* CART */}
@@ -657,9 +660,13 @@ export default function MainNavbar() {
                 />
               ) : (
                 <>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#12233F] text-[#D6A419]">
-                    <Store size={21} />
-                  </div>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+                    <img
+                      src="/brandlogo.jpeg"
+                      alt=""
+                      className="h-full w-full object-contain"
+                    />
+                  </span>
 
                   <div>
                     <span className="block text-[16px] font-extrabold leading-tight text-white sm:text-[17px]">
