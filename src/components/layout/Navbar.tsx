@@ -473,7 +473,7 @@ export default function MainNavbar() {
           </Link>
 
           {/* DESKTOP SEARCH */}
-          <NavbarSearch variant="desktop" className="ml-[158px]" />
+          <NavbarSearch variant="desktop" />
 
           <div className="flex shrink-0 flex-row-reverse items-center gap-4">
             {/* CART */}

@@ -235,45 +235,38 @@ export function NavbarSearch({
       >
         <div className="relative flex flex-1 items-center min-w-0">
           {/* ANIMATED SCROLLING PLACEHOLDER (Smooth vertical reel) */}
-          {!query && (
+          {!query && variant === "mobile" && (
             <div
-              className={`pointer-events-none absolute inset-y-0 left-0 right-8 flex items-center overflow-hidden select-none ${
-                variant === "desktop" ? "px-4" : "px-3"
-              }`}
+              className="pointer-events-none absolute inset-y-0 left-0 right-8 flex items-center overflow-hidden select-none px-3"
             >
-              {variant === "desktop" ? (
-                <span className="w-full truncate text-slate-400 text-xs sm:text-sm">
-                  {placeholderList[0]}
-                </span>
-              ) : (
-                <div className="h-6 w-full overflow-hidden relative">
-                  <div
-                    className={`flex flex-col ${
-                      isTransitioning
-                        ? "transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                        : ""
-                    }`}
-                    style={{
-                      transform: `translateY(-${placeholderIndex * 24}px)`,
-                    }}
-                  >
-                    {[...placeholderList, placeholderList[0]].map((text, idx) => (
-                      <div
-                        key={idx}
-                        className="h-6 flex items-center text-slate-400 text-xs sm:text-sm truncate select-none"
-                      >
-                        <span className="truncate">{text}</span>
-                      </div>
-                    ))}
-                  </div>
+              <div className="h-6 w-full overflow-hidden relative">
+                <div
+                  className={`flex flex-col ${
+                    isTransitioning
+                      ? "transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                      : ""
+                  }`}
+                  style={{
+                    transform: `translateY(-${placeholderIndex * 24}px)`,
+                  }}
+                >
+                  {[...placeholderList, placeholderList[0]].map((text, idx) => (
+                    <div
+                      key={idx}
+                      className="h-6 flex items-center text-slate-400 text-xs sm:text-sm truncate select-none"
+                    >
+                      <span className="truncate">{text}</span>
+                    </div>
+                  ))}
                 </div>
-              )}
+              </div>
             </div>
           )}
 
           <input
             type="search"
             value={query}
+            placeholder={variant === "desktop" ? placeholderList[0] : ""}
             onChange={handleInputChange}
             onFocus={() => {
               if (query.trim() && (results.length > 0 || loading)) {
@@ -282,7 +275,7 @@ export function NavbarSearch({
             }}
             onKeyDown={handleKeyDown}
             aria-label={t("search") || "Search products"}
-            className={`w-full bg-transparent text-slate-700 outline-none relative z-10 ${
+            className={`w-full bg-transparent text-slate-700 outline-none relative z-10 placeholder:text-slate-400 ${
               variant === "desktop"
                 ? "px-4 text-sm"
                 : "px-3 text-xs sm:text-sm"
