@@ -437,7 +437,7 @@ export default function MainNavbar() {
           <Link href="/" className="flex shrink-0 items-center gap-2">
             <span className="flex h-18 w-18 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
               <img
-                src="/logo.png"
+                src="/favicon.svg"
                 alt=""
                 className="h-full w-full object-contain"
               />
