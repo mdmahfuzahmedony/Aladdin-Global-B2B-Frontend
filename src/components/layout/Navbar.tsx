@@ -451,7 +451,7 @@ export default function MainNavbar() {
               </span>
               <span className="mt-0.5 flex items-center justify-center gap-1">
                 <span className="h-px flex-1 bg-white/70" />
-                <span className="whitespace-nowrap font-serif text-[12px] font-semibold leading-tight tracking-wide text-[#D6A419]">
+                <span className="whitespace-nowrap font-serif text-[9px] font-semibold leading-tight tracking-wide text-[#D6A419]">
                   One Platform, Every Solution
                 </span>
                 <span className="h-px flex-1 bg-white/70" />
@@ -639,23 +639,23 @@ export default function MainNavbar() {
               href="/"
               className="flex min-w-0 flex-1 items-center gap-1.5"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">
                 <img
                   src="/logo.png"
                   alt=""
                   className="h-full w-full object-contain"
                 />
               </span>
-              <span className="flex h-12 w-[170px] shrink-0 flex-col justify-center">
-                <span className="flex items-center gap-0.5 whitespace-nowrap font-serif text-[15px] font-bold leading-none tracking-wide text-white">
+              <span className="flex w-[200px] shrink-0 flex-col justify-center">
+                <span className="flex items-center gap-0.5 whitespace-nowrap font-serif text-[16px] font-bold leading-none tracking-wide text-white">
                   <span>Aladdin Global</span>
-                  <span className="rounded-sm bg-[#D6A419] px-1 py-0.5 text-[10px] leading-none tracking-wide text-white">
+                  <span className="rounded-sm bg-[#D6A419] px-1.5 py-1 text-[14px] leading-none tracking-wide text-white">
                     B2B
                   </span>
                 </span>
                 <span className="mt-0.5 flex items-center justify-center gap-1">
                   <span className="h-px flex-1 bg-white/70" />
-                  <span className="whitespace-nowrap font-serif text-[10px] font-semibold leading-tight tracking-wide text-[#D6A419]">
+                  <span className="whitespace-nowrap font-serif text-[11px] font-semibold leading-tight tracking-wide text-[#D6A419]">
                     One Platform, Every Solution
                   </span>
                   <span className="h-px flex-1 bg-white/70" />
