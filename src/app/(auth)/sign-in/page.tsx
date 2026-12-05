@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { createClient } from "../../../../lib/supabase-client";
+import { getApiUrl } from "../../../../lib/api-url";
 
 const supabase = createClient();
 
@@ -65,7 +66,7 @@ export default function SignInPage() {
       // =====================================
 
       const syncResponse = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/users/sync-profile`,
+        `${getApiUrl()}/api/users/sync-profile`,
         {
           method: "POST",
 

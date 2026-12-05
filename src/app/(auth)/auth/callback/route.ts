@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
+import { getApiUrl } from "../../../../lib/api-url";
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -59,7 +60,7 @@ export async function GET(request: Request) {
   // ============================
 
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+    const apiUrl = getApiUrl();
 
     const syncResponse = await fetch(`${apiUrl}/api/users/sync-profile`, {
       method: "POST",

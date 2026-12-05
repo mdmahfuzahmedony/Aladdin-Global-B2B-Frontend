@@ -1,4 +1,5 @@
 import { createClient } from "./supabase-client";
+import { getApiUrl } from "./api-url";
 
 function getSupabase() {
   return createClient();
@@ -20,7 +21,7 @@ async function syncProfile(payload: {
     return;
   }
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+  const apiUrl = getApiUrl();
   const res = await fetch(`${apiUrl}/api/users/sync-profile`, {
     method: "POST",
     headers: {
