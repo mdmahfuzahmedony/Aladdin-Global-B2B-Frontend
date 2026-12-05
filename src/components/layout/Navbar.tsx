@@ -432,7 +432,7 @@ export default function MainNavbar() {
         {/* DESKTOP HEADER */}
         <header className="hidden border-b border-white/10 bg-[#24476B] xl:block">
         {/* SECTION 1 */}
-        <div className="mx-auto flex min-h-[100px] max-w-[1500px] items-center gap-6 px-2 sm:px-3 py-3">
+        <div className="mx-auto flex min-h-[100px] max-w-[1500px] items-center gap-4 px-2 sm:px-3 py-3">
           {/* LOGO */}
           <Link href="/" className="flex shrink-0 items-center gap-2">
             <span className="flex h-18 w-18 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
@@ -442,27 +442,19 @@ export default function MainNavbar() {
                 className="h-full w-full object-contain"
               />
             </span>
-            <span className="flex h-14 w-[220px] shrink-0 flex-col justify-center">
-              <span className="flex items-center gap-1 font-serif text-[20px] font-bold leading-none tracking-wide text-white">
-                <span>Aladdin Global</span>
-                <span className="rounded-sm bg-[#D6A419] px-1.5 py-1 text-[14px] leading-none tracking-wide text-white">
-                  B2B
-                </span>
-              </span>
-              <span className="mt-0.5 flex items-center justify-center gap-1">
-                <span className="h-px flex-1 bg-white/70" />
-                <span className="whitespace-nowrap font-serif text-[9px] font-semibold leading-tight tracking-wide text-[#D6A419]">
-                  One Platform, Every Solution
-                </span>
-                <span className="h-px flex-1 bg-white/70" />
-              </span>
+            <span className="flex h-14 w-[210px] shrink-0 items-center justify-center overflow-hidden">
+              <img
+                src="/logoName.png"
+                alt="Aladdin Global B2B"
+                className="h-[84px] w-[210px] max-w-none object-contain"
+              />
             </span>
           </Link>
 
           {/* DESKTOP SEARCH */}
           <NavbarSearch variant="desktop" className="ml-[50px]" />
 
-          <div className="flex shrink-0 flex-row-reverse items-center gap-4">
+          <div className="flex shrink-0 flex-row-reverse items-center gap-2">
             {/* CART */}
             <button
               type="button"
@@ -646,24 +638,16 @@ export default function MainNavbar() {
                   className="h-full w-full object-contain"
                 />
               </span>
-              <span className="flex w-[200px] shrink-0 flex-col justify-center">
-                <span className="flex items-center gap-0.5 whitespace-nowrap font-serif text-[16px] font-bold leading-none tracking-wide text-white">
-                  <span>Aladdin Global</span>
-                  <span className="rounded-sm bg-[#D6A419] px-1.5 py-1 text-[14px] leading-none tracking-wide text-white">
-                    B2B
-                  </span>
-                </span>
-                <span className="mt-0.5 flex items-center justify-center gap-1">
-                  <span className="h-px flex-1 bg-white/70" />
-                  <span className="whitespace-nowrap font-serif text-[11px] font-semibold leading-tight tracking-wide text-[#D6A419]">
-                    One Platform, Every Solution
-                  </span>
-                  <span className="h-px flex-1 bg-white/70" />
-                </span>
+              <span className="flex h-12 w-[200px] shrink-0 items-center justify-center overflow-hidden">
+                <img
+                  src="/logoName.png"
+                  alt="Aladdin Global B2B"
+                  className="h-[80px] w-[200px] max-w-none object-contain"
+                />
               </span>
             </Link>
 
-            <div className="flex shrink-0 flex-row-reverse items-center gap-0.5">
+            <div className="flex shrink-0 flex-row-reverse items-center gap-0">
               {/* CART */}
               <button
                 type="button"
