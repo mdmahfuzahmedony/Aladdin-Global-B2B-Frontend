@@ -26,7 +26,6 @@ import { AllCategoriesMenu } from "../header/navbar/AllCategoriesMenu";
 import { NavbarSearch } from "../header/navbar/NavbarSearch";
 import { getCustomerUnreadCount } from "@/lib/chat-store";
 
-import { useSiteSettings } from "../../context/SiteSettingsContext";
 import { useCompare } from "../../context/CompareContext";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -51,7 +50,6 @@ type TopBanner = {
 };
 
 export default function MainNavbar() {
-  const { settings } = useSiteSettings();
   const { compareCount } = useCompare();
   const { t } = useLanguage();
 
@@ -95,10 +93,6 @@ export default function MainNavbar() {
   useEffect(() => {
     setIsHydrated(true);
   }, []);
-
-  const siteName = isHydrated
-    ? settings.siteName || "Aladdin Global Marketplace"
-    : "Aladdin Global Marketplace";
 
   const visibleCompareCount = isHydrated ? compareCount : 0;
 
@@ -448,12 +442,20 @@ export default function MainNavbar() {
                 className="h-full w-full object-contain"
               />
             </span>
-            <span className="flex h-20 w-[210px] shrink-0 items-center justify-center overflow-hidden">
-              <img
-                src="/logoName.png"
-                alt={siteName || "Aladdin Global B2B"}
-                className="h-auto w-[210px] max-w-none object-contain"
-              />
+            <span className="flex h-14 w-[220px] shrink-0 flex-col justify-center">
+              <span className="flex items-center gap-1 font-serif text-[20px] font-bold leading-none tracking-wide text-white">
+                <span>Aladdin Global</span>
+                <span className="rounded-sm bg-[#D6A419] px-1.5 py-1 text-[14px] leading-none tracking-wide text-white">
+                  B2B
+                </span>
+              </span>
+              <span className="mt-0.5 flex items-center justify-center gap-1">
+                <span className="h-px flex-1 bg-white/70" />
+                <span className="whitespace-nowrap font-serif text-[12px] font-semibold leading-tight tracking-wide text-[#D6A419]">
+                  One Platform, Every Solution
+                </span>
+                <span className="h-px flex-1 bg-white/70" />
+              </span>
             </span>
           </Link>
 
@@ -644,12 +646,20 @@ export default function MainNavbar() {
                   className="h-full w-full object-contain"
                 />
               </span>
-              <span className="flex h-12 w-[170px] shrink-0 items-center justify-center overflow-hidden">
-                <img
-                  src="/logoName.png"
-                  alt={siteName || "Aladdin Global B2B"}
-                  className="h-auto w-[170px] max-w-none object-contain"
-                />
+              <span className="flex h-12 w-[170px] shrink-0 flex-col justify-center">
+                <span className="flex items-center gap-0.5 whitespace-nowrap font-serif text-[15px] font-bold leading-none tracking-wide text-white">
+                  <span>Aladdin Global</span>
+                  <span className="rounded-sm bg-[#D6A419] px-1 py-0.5 text-[10px] leading-none tracking-wide text-white">
+                    B2B
+                  </span>
+                </span>
+                <span className="mt-0.5 flex items-center justify-center gap-1">
+                  <span className="h-px flex-1 bg-white/70" />
+                  <span className="whitespace-nowrap font-serif text-[10px] font-semibold leading-tight tracking-wide text-[#D6A419]">
+                    One Platform, Every Solution
+                  </span>
+                  <span className="h-px flex-1 bg-white/70" />
+                </span>
               </span>
             </Link>
 
