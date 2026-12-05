@@ -644,11 +644,11 @@ export default function MainNavbar() {
                   className="h-full w-full object-contain"
                 />
               </span>
-              <span className="flex h-10 w-[150px] shrink-0 items-center justify-center overflow-hidden">
+              <span className="flex h-12 w-[170px] shrink-0 items-center justify-center overflow-hidden">
                 <img
                   src="/logoName.png"
                   alt={siteName || "Aladdin Global B2B"}
-                  className="h-auto w-[150px] max-w-none object-contain"
+                  className="h-auto w-[170px] max-w-none object-contain"
                 />
               </span>
             </Link>
