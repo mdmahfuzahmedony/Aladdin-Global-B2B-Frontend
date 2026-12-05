@@ -100,8 +100,6 @@ export default function MainNavbar() {
     ? settings.siteName || "Aladdin Global Marketplace"
     : "Aladdin Global Marketplace";
 
-  const logoUrl = isHydrated ? settings.logoUrl || "" : "";
-
   const visibleCompareCount = isHydrated ? compareCount : 0;
 
   useEffect(() => {
@@ -443,36 +441,20 @@ export default function MainNavbar() {
         <div className="mx-auto flex min-h-[82px] max-w-[1500px] items-center gap-6 px-2 sm:px-3 py-3">
           {/* LOGO */}
           <Link href="/" className="flex shrink-0 items-center gap-2">
-            {logoUrl ? (
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
               <img
-                src={logoUrl}
-                alt={siteName || "Logo"}
-                className="h-11 w-auto max-w-[180px] rounded-lg object-contain"
+                src="/logo.png"
+                alt=""
+                className="h-full w-full object-contain"
               />
-            ) : (
-              <>
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
-                  <img
-                    src="/logo.png"
-                    alt=""
-                    className="h-full w-full object-contain"
-                  />
-                </span>
-                <span className="flex flex-col">
-                  <span className="font-serif text-[22px] font-bold leading-tight tracking-wide text-white">
-                    Aladdin
-                  </span>
-                  <span className="mt-0.5 flex items-center gap-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-[1.5px] text-[#D6A419]">
-                      Global
-                    </span>
-                    <span className="rounded-sm bg-[#D6A419] px-1 py-0.5 text-[11px] font-bold leading-none tracking-wide text-white">
-                      B2B
-                    </span>
-                  </span>
-                </span>
-              </>
-            )}
+            </span>
+            <span className="flex h-14 w-[210px] shrink-0 items-center justify-center overflow-hidden">
+              <img
+                src="/logoName.png"
+                alt={siteName || "Aladdin Global B2B"}
+                className="h-auto w-[210px] max-w-none object-contain"
+              />
+            </span>
           </Link>
 
           {/* DESKTOP SEARCH */}
@@ -655,36 +637,20 @@ export default function MainNavbar() {
               href="/"
               className="flex min-w-0 flex-1 items-center gap-1.5"
             >
-              {logoUrl ? (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">
                 <img
-                  src={logoUrl}
-                  alt={siteName || "Logo"}
-                  className="h-8 w-auto max-w-[130px] rounded-md object-contain"
+                  src="/logo.png"
+                  alt=""
+                  className="h-full w-full object-contain"
                 />
-              ) : (
-                <>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">
-                    <img
-                      src="/logo.png"
-                      alt=""
-                      className="h-full w-full object-contain"
-                    />
-                  </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate font-serif text-[17px] font-bold leading-tight tracking-wide text-white">
-                      Aladdin
-                    </span>
-                    <span className="mt-0.5 flex items-center gap-1">
-                      <span className="text-[10px] font-semibold uppercase tracking-[1px] text-[#D6A419]">
-                        Global
-                      </span>
-                      <span className="rounded-sm bg-[#D6A419] px-1 py-0.5 text-[10px] font-bold leading-none tracking-wide text-white">
-                        B2B
-                      </span>
-                    </span>
-                  </span>
-                </>
-              )}
+              </span>
+              <span className="flex h-10 w-[150px] shrink-0 items-center justify-center overflow-hidden">
+                <img
+                  src="/logoName.png"
+                  alt={siteName || "Aladdin Global B2B"}
+                  className="h-auto w-[150px] max-w-none object-contain"
+                />
+              </span>
             </Link>
 
             <div className="flex shrink-0 flex-row-reverse items-center gap-0.5">
