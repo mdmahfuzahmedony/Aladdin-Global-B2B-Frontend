@@ -451,29 +451,32 @@ export default function MainNavbar() {
               />
             ) : (
               <>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
                   <img
                     src="/logo.png"
                     alt=""
                     className="h-full w-full object-contain"
                   />
                 </span>
-
-                <div>
-                  <span className="block text-[21px] font-extrabold leading-tight tracking-tight text-white">
-                    {siteName.split(" ")[0]}
+                <span className="flex flex-col">
+                  <span className="font-serif text-[20px] font-bold leading-tight tracking-wide text-white">
+                    Aladdin
                   </span>
-
-                  <span className="block text-[10px] font-semibold uppercase tracking-[2px] text-[#D6A419]">
-                    {siteName.split(" ").slice(1).join(" ") || "Global"}
+                  <span className="mt-0.5 flex items-center gap-1">
+                    <span className="text-[9px] font-semibold uppercase tracking-[1.5px] text-[#D6A419]">
+                      Global
+                    </span>
+                    <span className="rounded-sm bg-[#D6A419] px-1 py-0.5 text-[9px] font-bold leading-none tracking-wide text-white">
+                      B2B
+                    </span>
                   </span>
-                </div>
+                </span>
               </>
             )}
           </Link>
 
           {/* DESKTOP SEARCH */}
-          <NavbarSearch variant="desktop" />
+          <NavbarSearch variant="desktop" className="ml-[50px]" />
 
           <div className="flex shrink-0 flex-row-reverse items-center gap-4">
             {/* CART */}
@@ -660,23 +663,26 @@ export default function MainNavbar() {
                 />
               ) : (
                 <>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">
                     <img
                       src="/logo.png"
                       alt=""
                       className="h-full w-full object-contain"
                     />
                   </span>
-
-                  <div>
-                    <span className="block text-[16px] font-extrabold leading-tight text-white sm:text-[17px]">
-                      {siteName.split(" ")[0]}
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-serif text-[15px] font-bold leading-tight tracking-wide text-white">
+                      Aladdin
                     </span>
-
-                    <span className="block text-[9px] font-bold uppercase tracking-[1.5px] text-[#D6A419]">
-                      {siteName.split(" ").slice(1).join(" ") || "Global"}
+                    <span className="mt-0.5 flex items-center gap-1">
+                      <span className="text-[8px] font-semibold uppercase tracking-[1px] text-[#D6A419]">
+                        Global
+                      </span>
+                      <span className="rounded-sm bg-[#D6A419] px-1 py-0.5 text-[8px] font-bold leading-none tracking-wide text-white">
+                        B2B
+                      </span>
                     </span>
-                  </div>
+                  </span>
                 </>
               )}
             </Link>
