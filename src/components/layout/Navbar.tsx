@@ -621,7 +621,7 @@ export default function MainNavbar() {
               onClick={handleOpenMobileCategories}
               aria-label={t("openCategories")}
               aria-expanded={mobileCategoriesOpen}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10 min-[360px]:h-9 min-[360px]:w-9"
             >
               <Menu size={23} />
             </button>
@@ -631,18 +631,18 @@ export default function MainNavbar() {
               href="/"
               className="flex min-w-0 flex-1 items-center gap-1.5"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white min-[360px]:h-10 min-[360px]:w-10 min-[380px]:h-11 min-[380px]:w-11">
                 <img
                   src="/logo.png"
                   alt=""
                   className="h-full w-full object-contain"
                 />
               </span>
-              <span className="flex h-12 w-[170px] shrink-0 items-center justify-center overflow-hidden">
+              <span className="flex h-12 w-[100px] shrink-0 items-center justify-center overflow-hidden min-[360px]:w-[120px] min-[380px]:w-[140px] min-[430px]:w-[160px]">
                 <img
                   src="/logoName.png"
                   alt="Aladdin Global B2B"
-                  className="h-[80px] w-[150px] max-w-none object-contain"
+                  className="h-auto w-full max-w-none object-contain"
                 />
               </span>
             </Link>
@@ -683,7 +683,7 @@ export default function MainNavbar() {
               <Link
                 href="/compare"
                 aria-label={t("compare")}
-                className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10"
+                className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white transition hover:bg-white/10 min-[430px]:flex"
               >
                 <ArrowLeftRight size={20} />
 
@@ -720,6 +720,14 @@ export default function MainNavbar() {
             >
               <Package size={15} />
               {t("products")}
+            </Link>
+
+            <Link
+              href="/compare"
+              className="flex shrink-0 items-center gap-1.5 transition hover:text-[#D6A419] min-[430px]:hidden"
+            >
+              <ArrowLeftRight size={15} />
+              {t("compare")}
             </Link>
           </nav>
         </div>
