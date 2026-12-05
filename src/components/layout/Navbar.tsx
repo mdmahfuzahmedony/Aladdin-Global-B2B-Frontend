@@ -438,17 +438,17 @@ export default function MainNavbar() {
         {/* DESKTOP HEADER */}
         <header className="hidden border-b border-white/10 bg-[#24476B] xl:block">
         {/* SECTION 1 */}
-        <div className="mx-auto flex min-h-[82px] max-w-[1500px] items-center gap-6 px-2 sm:px-3 py-3">
+        <div className="mx-auto flex min-h-[100px] max-w-[1500px] items-center gap-6 px-2 sm:px-3 py-3">
           {/* LOGO */}
           <Link href="/" className="flex shrink-0 items-center gap-2">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
+            <span className="flex h-18 w-18 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
               <img
                 src="/logo.png"
                 alt=""
                 className="h-full w-full object-contain"
               />
             </span>
-            <span className="flex h-14 w-[210px] shrink-0 items-center justify-center overflow-hidden">
+            <span className="flex h-20 w-[210px] shrink-0 items-center justify-center overflow-hidden">
               <img
                 src="/logoName.png"
                 alt={siteName || "Aladdin Global B2B"}
