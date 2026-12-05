@@ -26,9 +26,20 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "Aladdin Global B2B | Verified Wholesale Marketplace",
+  title: "Aladdin Global B2B",
   description:
     "Direct sourcing from manufacturers across Bangladesh. Reliable and transparent B2B platform.",
+  icons: {
+    icon: [
+      {
+        url: "/favicon.svg?v=2",
+        type: "image/svg+xml",
+        sizes: "any",
+      },
+    ],
+    shortcut: "/favicon.svg?v=2",
+    apple: "/logo.png",
+  },
 };
 
 export default async function RootLayout({
