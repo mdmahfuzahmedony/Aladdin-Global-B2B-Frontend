@@ -453,7 +453,7 @@ export default function MainNavbar() {
               <>
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl">
                   <img
-                    src="/brandlogo.jpeg"
+                    src="/logo.png"
                     alt=""
                     className="h-full w-full object-contain"
                   />
@@ -662,7 +662,7 @@ export default function MainNavbar() {
                 <>
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg">
                     <img
-                      src="/brandlogo.jpeg"
+                      src="/logo.png"
                       alt=""
                       className="h-full w-full object-contain"
                     />
