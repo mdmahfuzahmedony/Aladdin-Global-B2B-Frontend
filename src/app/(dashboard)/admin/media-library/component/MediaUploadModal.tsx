@@ -3,7 +3,7 @@
 import { ChangeEvent, useState } from "react";
 import { Upload, X } from "lucide-react";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 type Props = {
   open: boolean;

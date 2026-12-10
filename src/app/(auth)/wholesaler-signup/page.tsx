@@ -15,7 +15,7 @@ import WholesalerProgress from "@/components/wholesaler/signup/WholesalerProgres
 import { useState } from "react";
 import { WholesalerSignupData } from "./types/wholesaler";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const initialData: WholesalerSignupData = {
   fullName: "",

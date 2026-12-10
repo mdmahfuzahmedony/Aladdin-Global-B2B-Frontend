@@ -21,7 +21,7 @@ import AdminStatCard from "@/components/cards/AdminStatCard";
 import { createClient } from "../../../../../lib/supabase-client";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+  process.env.NEXT_PUBLIC_API_URL;
 
 type AffiliateStatus =
   | "PENDING"

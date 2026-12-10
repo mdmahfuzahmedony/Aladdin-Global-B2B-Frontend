@@ -21,7 +21,7 @@ import MediaUploadModal from "./component/MediaUploadModal";
 import MediaPreviewModal from "./component/MediaPreviewModal";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+  process.env.NEXT_PUBLIC_API_URL;
 
 const categories = [
   "ALL",

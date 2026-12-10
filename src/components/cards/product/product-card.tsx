@@ -65,7 +65,7 @@ export default function ProductCard({
   };
 
   const API_BASE_URL =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+    process.env.NEXT_PUBLIC_API_URL;
 
   const supabase = createClient();
 

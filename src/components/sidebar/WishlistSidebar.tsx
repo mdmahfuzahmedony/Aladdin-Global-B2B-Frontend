@@ -53,7 +53,7 @@ export default function WishlistSidebar({
   const [errorMessage, setErrorMessage] = useState("");
 
   const API_BASE_URL =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+    process.env.NEXT_PUBLIC_API_URL;
 
   const getAccessToken = useCallback(async () => {
     const supabase = createClient();

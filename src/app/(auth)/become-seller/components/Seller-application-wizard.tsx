@@ -194,7 +194,7 @@
 
 //       try {
 //         // ২. ব্যাকএন্ডে ওটিপি পাঠানোর জন্য এপিআই কল
-//         const res = await fetch("http://localhost:8001/api/otp/send-otp", {
+//         const res = await fetch(process.env.NEXT_PUBLIC_API_URL + "/api/otp/send-otp", {
 //           method: "POST",
 //           headers: {
 //             "Content-Type": "application/json",
@@ -224,7 +224,7 @@
 
 //     try {
 //       console.log("1. Starting OTP Verification...");
-//       const verifyRes = await fetch("http://localhost:8001/api/otp/verify-otp", {
+//       const verifyRes = await fetch(process.env.NEXT_PUBLIC_API_URL + "/api/otp/verify-otp", {
 //         method: "POST",
 //         headers: { "Content-Type": "application/json" },
 //         // ব্যাকএন্ড যদি enteredOtp বা otp যেটিই চাক না কেন, তা এখানে নিশ্চিত করুন:
@@ -262,7 +262,7 @@
 //       };
 
 //       console.log("4. Sending Vendor Registration Request...", finalPayload);
-//       const response = await fetch("http://localhost:8001/api/vendors/register", {
+//       const response = await fetch(process.env.NEXT_PUBLIC_API_URL + "/api/vendors/register", {
 //         method: "POST",
 //         headers: { "Content-Type": "application/json" },
 //         body: JSON.stringify(finalPayload),
@@ -287,7 +287,7 @@
 //   };
 //   const handleResendOtp = async () => {
 //     try {
-//       const response = await fetch("http://localhost:8001/api/otp/send-otp", {
+//       const response = await fetch(process.env.NEXT_PUBLIC_API_URL + "/api/otp/send-otp", {
 //         method: "POST",
 //         headers: {
 //           "Content-Type": "application/json",

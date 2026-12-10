@@ -5,7 +5,7 @@ import { Search, X, Check } from "lucide-react";
 
 import { MediaFile, MediaCategory } from "./MediaCard";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 type MediaPickerModalProps = {
   open: boolean;

@@ -67,7 +67,7 @@ export default function ProductCard({
   const inWishlist = isInWishlist(id);
 
   const API_BASE_URL =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+    process.env.NEXT_PUBLIC_API_URL;
 
   const supabase = createClient();
 

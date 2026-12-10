@@ -16,7 +16,7 @@ import FrequentlyBought from "../components/FrequentlyBought";
 import ProductChatModal from "@/components/chat/ProductChatModal";
 import { MessageSquare, ShieldAlert } from "lucide-react";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 type Props = {
   params: Promise<{

@@ -297,7 +297,7 @@ export default function CategoryModal({
     [categories, currentParent],
   );
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
   async function getToken() {
     const {

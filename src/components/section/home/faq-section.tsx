@@ -12,7 +12,7 @@ type FAQItem = {
 };
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+  process.env.NEXT_PUBLIC_API_URL;
 
 export default function FAQSection() {
   const { t } = useLanguage();

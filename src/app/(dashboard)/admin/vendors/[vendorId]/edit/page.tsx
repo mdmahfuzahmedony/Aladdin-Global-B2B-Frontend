@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { createClient } from "../../../../../../../lib/supabase-client";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 type OpeningHour = {
   id?: string;

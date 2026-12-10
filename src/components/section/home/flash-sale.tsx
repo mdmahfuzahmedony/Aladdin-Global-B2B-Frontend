@@ -15,7 +15,7 @@ import ProductCard from "@/components/cards/product/New-Arrivals-ProductCartd";
 import { useLanguage } from "@/context/LanguageContext";
 
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+  process.env.NEXT_PUBLIC_API_URL;
 
 type FlashProduct = {
   id: string;

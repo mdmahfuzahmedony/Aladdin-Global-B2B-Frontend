@@ -29,7 +29,7 @@ type Product = {
 };
 
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+  process.env.NEXT_PUBLIC_API_URL;
 
 export default function NewArrivalsPage() {
   const { t } = useLanguage();

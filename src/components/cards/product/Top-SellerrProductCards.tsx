@@ -91,7 +91,7 @@ export default function BestSellersSection() {
         setLoading(true);
 
         const API_URL =
-          process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+          process.env.NEXT_PUBLIC_API_URL;
 
         const response = await fetch(
           `${API_URL}/api/products/best-sellers`,

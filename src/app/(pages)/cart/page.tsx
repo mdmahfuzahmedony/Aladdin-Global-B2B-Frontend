@@ -7,7 +7,7 @@ import { createClient } from "../../../../lib/supabase-client";
 import { getValidImageUrl } from "../../../../lib/image-util";
 import { useLanguage } from "@/context/LanguageContext";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 import {
   ShoppingBag,
   Trash2,

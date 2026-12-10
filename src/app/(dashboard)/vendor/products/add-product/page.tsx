@@ -621,7 +621,7 @@ export default function AddProductPage() {
       }
 
       const API_URL =
-        process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+        process.env.NEXT_PUBLIC_API_URL;
 
       const response = await fetch(`${API_URL}/api/products`, {
         method: "POST",

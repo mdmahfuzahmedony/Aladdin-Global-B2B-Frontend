@@ -33,7 +33,7 @@ import { createClient } from "../../../../../lib/supabase-client";
 // =====================================================
 // API CONFIGURATION
 // =====================================================
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const supabase = createClient();
 
 // =====================================================

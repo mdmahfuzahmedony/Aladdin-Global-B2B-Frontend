@@ -30,7 +30,7 @@ import { useCompare } from "../../context/CompareContext";
 import { useLanguage } from "../../context/LanguageContext";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+  process.env.NEXT_PUBLIC_API_URL;
 
 type CartItem = {
   id: string;
@@ -437,7 +437,7 @@ export default function MainNavbar() {
           <Link href="/" className="flex shrink-0 items-center gap-2">
             <span className="flex h-18 w-18 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
               <img
-                src="/logo1.svg"
+                src="/logo3.svg"
                 alt=""
                 className="h-full w-full object-contain"
               />
@@ -633,7 +633,7 @@ export default function MainNavbar() {
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white min-[360px]:h-9 min-[360px]:w-9 min-[400px]:h-10 min-[400px]:w-10 min-[430px]:h-11 min-[430px]:w-11">
                 <img
-                  src="/logo1.svg"
+                  src="/logo3.svg"
                   alt=""
                   className="h-full w-full object-contain"
                 />

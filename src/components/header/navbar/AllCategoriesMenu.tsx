@@ -20,7 +20,7 @@ import { useLanguage } from "@/context/LanguageContext";
 // ======================================================
 
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+  process.env.NEXT_PUBLIC_API_URL;
 
 const CATEGORY_API = `${API_URL}/api/categories/main-with-count`;
 

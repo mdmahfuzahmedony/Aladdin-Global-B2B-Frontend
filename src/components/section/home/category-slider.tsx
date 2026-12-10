@@ -19,7 +19,7 @@ type CategoryItem = {
 };
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+  process.env.NEXT_PUBLIC_API_URL;
 
 export default function CategorySlider() {
   const { t } = useLanguage();

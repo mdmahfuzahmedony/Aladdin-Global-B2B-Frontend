@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:2001";
+  process.env.NEXT_PUBLIC_API_URL;
 
 type OrderItem = {
   id?: string;

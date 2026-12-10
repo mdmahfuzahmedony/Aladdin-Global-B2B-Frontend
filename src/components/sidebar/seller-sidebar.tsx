@@ -21,7 +21,7 @@ import {
   fetchLiveConversations,
 } from "@/lib/chat-store";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const NAV_ITEMS = [
   { label: "Overview", href: "/vendor/dashboard", icon: LayoutDashboard },

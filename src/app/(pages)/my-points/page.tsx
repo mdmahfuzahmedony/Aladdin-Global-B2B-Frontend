@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { createClient } from "../../../../lib/supabase-client";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 interface PointTransaction {
   id: string;

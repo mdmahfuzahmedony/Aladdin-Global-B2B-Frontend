@@ -6,7 +6,7 @@ import { createClient } from "../../../../lib/supabase-client";
 
 const supabase = createClient();
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 type LocationItem = {
   id: string | number;

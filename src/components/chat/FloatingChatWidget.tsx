@@ -115,7 +115,7 @@ export default function FloatingChatWidget() {
 
         // 2. Also check backend API for strict role verification
         try {
-          const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+          const API_URL = process.env.NEXT_PUBLIC_API_URL;
           const res = await fetch(`${API_URL}/api/users/me`, {
             headers: { Authorization: `Bearer ${session.access_token}` },
           });
@@ -142,7 +142,7 @@ export default function FloatingChatWidget() {
           if (metaStore) setStoreName(metaStore);
 
           try {
-            const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+            const API_URL = process.env.NEXT_PUBLIC_API_URL;
             const sRes = await fetch(`${API_URL}/api/vendors/store/settings`, {
               headers: { Authorization: `Bearer ${session.access_token}` },
             });

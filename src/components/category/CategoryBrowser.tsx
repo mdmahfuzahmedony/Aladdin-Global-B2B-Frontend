@@ -75,7 +75,7 @@ type Product = {
 };
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http\://localhost:6001";
+  process.env.NEXT_PUBLIC_API_URL;
 /* ─── Helpers ──────────────────────────────────────────────────────────── */
 function getProductImage(product: Product): string {
   const image = product.images?.find((item) => item?.trim());

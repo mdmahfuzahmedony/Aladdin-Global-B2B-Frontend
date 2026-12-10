@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 /**
  * Extracts a valid and reachable image URL from various data formats:

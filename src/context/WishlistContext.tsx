@@ -34,7 +34,7 @@ export interface WishlistContextType {
 const WishlistContext = createContext<WishlistContextType | undefined>(undefined);
 
 const STORAGE_KEY = "aladdin_wishlist_products_v1";
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({
   children,

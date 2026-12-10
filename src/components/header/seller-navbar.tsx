@@ -21,7 +21,7 @@ import {
   fetchLiveConversations,
 } from "@/lib/chat-store";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 type VendorProfile = {
   storeName?: string | null;

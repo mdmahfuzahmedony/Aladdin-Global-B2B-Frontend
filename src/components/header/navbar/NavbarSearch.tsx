@@ -7,7 +7,7 @@ import { Search, X, Loader2, Package, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+  process.env.NEXT_PUBLIC_API_URL;
 
 interface SearchProduct {
   id: string;

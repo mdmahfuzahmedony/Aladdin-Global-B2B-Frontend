@@ -32,7 +32,7 @@ import { createClient } from "../../../../../../lib/supabase-client";
 import ProductDelivery from "./components/ProductDelivery";
 import ProductImageUploader from "./components/product-field/ProductImageUploader";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 type VendorOption = {
   id: string;

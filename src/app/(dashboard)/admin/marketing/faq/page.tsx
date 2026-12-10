@@ -23,7 +23,7 @@ import { createClient } from "../../../../../../lib/supabase-client";
 import FAQAddModal, { FAQModalData } from "./Components/FAQAddModal";
 
 const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+  process.env.NEXT_PUBLIC_API_URL;
 
 type FAQ = {
   id: string;

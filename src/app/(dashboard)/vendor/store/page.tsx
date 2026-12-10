@@ -33,7 +33,7 @@ import {
 import RequestStoreChangeModal from "./components/RequestStoreChangeModal";
 import { createClient } from "../../../../../lib/supabase-client";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const STORE_SETTINGS_URL = `${API_BASE_URL}/api/vendors/store/settings`;
 const STORE_IMAGE_UPLOAD_URL = `${API_BASE_URL}/api/uploads/store-image`;

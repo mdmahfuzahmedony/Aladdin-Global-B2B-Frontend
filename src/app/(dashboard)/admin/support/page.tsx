@@ -13,7 +13,7 @@ import {
 import { toast } from "react-toastify";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+  process.env.NEXT_PUBLIC_API_URL;
 
 const DEFAULT_SUPPORT_DATA = {
   supportEmail: "support@aladdin.com.bd",

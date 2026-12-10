@@ -88,7 +88,7 @@ export default function CategoryModal({
         throw new Error("আপনার login session পাওয়া যায়নি। আবার login করুন।");
       }
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
       const response = await fetch(`${apiUrl}/api/categories`, {
         method: "GET",
@@ -192,7 +192,7 @@ export default function CategoryModal({
         throw new Error("আপনার login session পাওয়া যায়নি। আবার login করুন।");
       }
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
       const response = await fetch(`${apiUrl}/api/categories`, {
         method: "POST",
@@ -384,7 +384,7 @@ export default function CategoryModal({
         throw new Error("আপনার login session পাওয়া যায়নি। আবার login করুন।");
       }
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
       const response = await fetch(`${apiUrl}/api/categories`, {
         method: "POST",
@@ -503,7 +503,7 @@ export default function CategoryModal({
     parentId: string | null,
     accessToken: string,
   ) {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
     for (const node of nodes) {
       const response = await fetch(`${apiUrl}/api/categories`, {

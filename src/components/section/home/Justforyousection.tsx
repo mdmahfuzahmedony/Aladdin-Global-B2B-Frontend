@@ -5,7 +5,7 @@ import ProductCard from "@/components/cards/product/New-Arrivals-ProductCartd";
 import JustForYouSkeleton from "./JustForYouSkeleton";
 import { useLanguage } from "@/context/LanguageContext";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 type Product = {
   id: string;

@@ -45,7 +45,7 @@ export default function VendorMessagesPage() {
           data: { session },
         } = await supabase.auth.getSession();
         if (!session?.access_token) return;
-        const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+        const API_URL = process.env.NEXT_PUBLIC_API_URL;
         const res = await fetch(`${API_URL}/api/vendors/store/settings`, {
           headers: { Authorization: `Bearer ${session.access_token}` },
         });

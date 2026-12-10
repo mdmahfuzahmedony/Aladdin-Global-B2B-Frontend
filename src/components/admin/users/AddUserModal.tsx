@@ -111,7 +111,7 @@ export default function AddUserModal({ isOpen, onClose, onCreated, onSuccess }: 
       // API URL
       // ==========================================
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
       console.log("API URL:", apiUrl);
 

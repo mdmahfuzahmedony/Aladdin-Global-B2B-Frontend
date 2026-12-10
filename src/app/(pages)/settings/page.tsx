@@ -20,7 +20,7 @@ import {
 
 import { createClient } from "../../../../lib/supabase-client";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const DIVISIONS_JSON = "/Data/divisions.json";
 const DISTRICTS_JSON = "/Data/districts.json";

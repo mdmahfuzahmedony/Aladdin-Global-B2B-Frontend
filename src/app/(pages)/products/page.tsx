@@ -14,7 +14,7 @@ import ProductCard from "@/components/cards/product/New-Arrivals-ProductCartd";
 import { useLanguage } from "@/context/LanguageContext";
 import { productMatchesBilingualSearch } from "@/utils/bilingualSearch";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const PRODUCTS_PER_PAGE = 20;
 

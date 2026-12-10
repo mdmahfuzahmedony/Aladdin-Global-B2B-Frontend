@@ -7,7 +7,7 @@ import ProductCard from "@/components/cards/product/New-Arrivals-ProductCartd";
 import type { RelatedProduct } from "../types";
 import { useLanguage } from "@/context/LanguageContext";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 type Props = {
   title?: string;

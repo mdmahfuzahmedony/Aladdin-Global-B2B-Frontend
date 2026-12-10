@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { OtpModal } from "@/app/(auth)/become-seller/components/OtpModal";
 import type { AffiliateSignupData } from "./types/affiliate";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const initialFormData: AffiliateSignupData = {
   fullName: "",

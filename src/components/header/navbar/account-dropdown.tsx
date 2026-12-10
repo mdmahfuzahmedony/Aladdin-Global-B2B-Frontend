@@ -84,7 +84,7 @@ export const AccountDropdown: React.FC<AccountDropdownProps> = ({
         }
 
         const apiUrl =
-          process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+          process.env.NEXT_PUBLIC_API_URL;
 
         const response = await fetch(`${apiUrl}/api/users/me`, {
           method: "GET",
