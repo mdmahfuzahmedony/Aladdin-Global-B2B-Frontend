@@ -9,6 +9,7 @@ import {
   RotateCw,
   CheckCircle2,
 } from "lucide-react";
+import { getApiUrl } from "../../../../../lib/api-url";
 
 interface OtpModalProps {
   isOpen?: boolean;
@@ -20,9 +21,7 @@ interface OtpModalProps {
   onVerify: (otpCode: string) => void | Promise<void>;
 }
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  "https://aladdin-global-b2-b-backend.vercel.app";
+const API_URL = getApiUrl();
 
 export function OtpModal({
   isOpen,

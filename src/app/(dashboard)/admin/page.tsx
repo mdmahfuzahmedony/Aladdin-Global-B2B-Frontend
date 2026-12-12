@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -128,7 +130,7 @@ export default function AdminOverviewPage() {
 
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       const accessToken = session?.access_token;
       if (!accessToken) {

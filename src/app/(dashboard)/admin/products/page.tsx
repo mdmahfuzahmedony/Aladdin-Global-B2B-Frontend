@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -328,7 +330,7 @@ export default function ProductsPage() {
     const {
       data: { session },
       error,
-    } = await supabase.auth.getSession();
+    } = await appAuth.getAuthSession();
 
     if (error) throw error;
 

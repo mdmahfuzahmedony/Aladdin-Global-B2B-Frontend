@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -76,7 +78,7 @@ const getAuthToken = async (): Promise<string> => {
   const {
     data: { session },
     error,
-  } = await supabase.auth.getSession();
+  } = await appAuth.getAuthSession();
 
   if (error) throw new Error(error.message);
   if (!session?.access_token) {

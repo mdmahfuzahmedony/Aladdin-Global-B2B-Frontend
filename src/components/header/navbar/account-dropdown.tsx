@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -18,7 +20,6 @@ import {
   BadgeDollarSign,
   Coins,
 } from "lucide-react";
-import { createClient } from "../../../../lib/supabase-client";
 import { useLanguage } from "../../../context/LanguageContext";
 
 type UserRole =
@@ -66,12 +67,10 @@ export const AccountDropdown: React.FC<AccountDropdownProps> = ({
 
     const fetchUser = async () => {
       try {
-        const supabase = createClient();
-
         const {
           data: { session },
           error: sessionError,
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
 
         if (sessionError) throw sessionError;
 
@@ -170,8 +169,7 @@ export const AccountDropdown: React.FC<AccountDropdownProps> = ({
     try {
       setSigningOut(true);
 
-      const supabase = createClient();
-      const { error } = await supabase.auth.signOut();
+      const { error } = await appAuth.signOut();
 
       if (error) throw error;
 

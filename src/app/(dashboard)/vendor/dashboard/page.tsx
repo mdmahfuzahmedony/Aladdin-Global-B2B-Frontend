@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -253,7 +255,7 @@ export default function SellerOverviewPage() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) {
         throw sessionError;

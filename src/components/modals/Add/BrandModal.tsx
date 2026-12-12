@@ -1,4 +1,6 @@
 "use client";
+
+import * as appAuth from "@/lib/auth-session";
 import { toast } from "react-toastify";
 
 import { useEffect, useState } from "react";
@@ -257,7 +259,7 @@ export default function BrandModal({
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) {
         console.error("❌ SUPABASE SESSION ERROR:", sessionError);

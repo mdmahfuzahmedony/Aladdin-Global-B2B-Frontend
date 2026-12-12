@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Download,
@@ -168,7 +170,7 @@ export default function FinancePage() {
     try {
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
       const token = session?.access_token;
       const headers: Record<string, string> = {
         Accept: "application/json",
@@ -330,7 +332,7 @@ export default function FinancePage() {
     try {
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
       const token = session?.access_token;
 
       // Find realId or id
@@ -364,7 +366,7 @@ export default function FinancePage() {
         try {
           const {
             data: { session },
-          } = await supabase.auth.getSession();
+          } = await appAuth.getAuthSession();
           const token = session?.access_token;
           const target = payouts.find((p) => p.id === id);
           const targetId = (target as any)?.realId || id;

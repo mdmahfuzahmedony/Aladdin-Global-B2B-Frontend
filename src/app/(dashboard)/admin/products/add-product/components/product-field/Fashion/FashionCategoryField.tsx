@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import React, { useState, useMemo, useRef } from "react";
 import {
   Shirt,
@@ -680,7 +682,7 @@ function ColorVariantSection({
     const supabase = createClient();
     const {
       data: { session },
-    } = await supabase.auth.getSession();
+    } = await appAuth.getAuthSession();
     return session?.access_token || null;
   };
 

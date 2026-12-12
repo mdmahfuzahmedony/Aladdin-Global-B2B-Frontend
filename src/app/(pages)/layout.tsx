@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -43,7 +45,7 @@ export default function StoreLayout({
   useEffect(() => {
     let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
+    appAuth.getAuthSession().then(({ data }) => {
       if (active) {
         setAccessToken(data.session?.access_token ?? null);
       }
@@ -51,7 +53,7 @@ export default function StoreLayout({
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = appAuth.onAuthStateChange((_event, session) => {
       setAccessToken(session?.access_token ?? null);
     });
 

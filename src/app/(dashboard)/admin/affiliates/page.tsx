@@ -1,6 +1,8 @@
 "use client";
 
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Users,
@@ -80,7 +82,7 @@ export default function AffiliatesPage() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) throw sessionError;
       if (!session) throw new Error("Please sign in to continue.");

@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import React, { useRef, useState } from "react";
 import { createClient } from "../../../../../../../../lib/supabase-client";
 
@@ -28,7 +30,7 @@ export default function ProductImageUploader({
 
     const {
       data: { session },
-    } = await supabase.auth.getSession();
+    } = await appAuth.getAuthSession();
 
     return session?.access_token || null;
   };

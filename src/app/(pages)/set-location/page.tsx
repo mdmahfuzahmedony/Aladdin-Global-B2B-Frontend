@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -574,7 +576,7 @@ export default function SetLocationPage() {
 
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (!session?.access_token) {
         setError("আপনার session পাওয়া যায়নি। আবার login করুন।");

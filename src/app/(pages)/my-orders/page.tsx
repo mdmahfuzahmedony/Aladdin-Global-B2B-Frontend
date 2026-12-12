@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Package,
@@ -150,7 +152,7 @@ export default function OrdersPage() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) {
         throw new Error("লগইন সেশন যাচাই করা যায়নি।");

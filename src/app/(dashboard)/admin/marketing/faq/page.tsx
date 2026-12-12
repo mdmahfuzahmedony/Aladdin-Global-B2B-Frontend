@@ -1,6 +1,8 @@
 "use client";
 
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
@@ -54,7 +56,7 @@ export default function FAQManagementPage() {
     const {
       data: { session },
       error,
-    } = await supabase.auth.getSession();
+    } = await appAuth.getAuthSession();
 
     if (error) {
       console.error("SESSION ERROR:", error);

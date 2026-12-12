@@ -1,5 +1,8 @@
 "use client";
+
+import * as appAuth from "@/lib/auth-session";
 import { toast } from "react-toastify";
+import { changePassword } from "@/lib/auth-helpers";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -17,8 +20,6 @@ import {
   EyeOff,
   CheckCircle2,
 } from "lucide-react";
-
-import { createClient } from "../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -109,8 +110,6 @@ async function readResponse(response: Response) {
 }
 
 export default function AccountSettingsPage() {
-  const supabase = useMemo(() => createClient(), []);
-
   const [activeTab, setActiveTab] = useState<
     "profile" | "address" | "security" | "delete"
   >("profile");
@@ -191,7 +190,7 @@ export default function AccountSettingsPage() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) throw sessionError;
 
@@ -202,7 +201,7 @@ export default function AccountSettingsPage() {
       const {
         data: { user: authUser },
         error: authUserError,
-      } = await supabase.auth.getUser();
+      } = await appAuth.getAuthUser();
 
       if (authUserError) throw authUserError;
       if (!authUser) throw new Error("Authenticated user পাওয়া যায়নি।");
@@ -210,10 +209,13 @@ export default function AccountSettingsPage() {
       // Supabase-এর login provider শনাক্ত করা
       const providers: string[] =
         authUser.app_metadata?.providers ||
-        authUser.identities?.map((identity) => identity.provider) ||
+        authUser.identities
+          ?.map((identity) => identity.provider)
+          .filter((p): p is string => Boolean(p)) ||
         [];
 
-      const hasEmailProvider = providers.includes("email");
+      const hasEmailProvider =
+        providers.includes("password") || providers.includes("email");
       const hasGoogleProvider = providers.includes("google");
 
       setLoginMethod(
@@ -288,7 +290,7 @@ export default function AccountSettingsPage() {
     } finally {
       setLoading(false);
     }
-  }, [supabase, loadLocationData]);
+  }, [loadLocationData]);
 
   useEffect(() => {
     void loadSettings();
@@ -371,7 +373,7 @@ export default function AccountSettingsPage() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) throw sessionError;
 
@@ -439,33 +441,7 @@ export default function AccountSettingsPage() {
     try {
       setChangingPassword(true);
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError) throw userError;
-
-      if (!user?.email) {
-        throw new Error("Account email পাওয়া যায়নি।");
-      }
-
-      // বর্তমান password যাচাই
-      const { error: verifyError } = await supabase.auth.signInWithPassword({
-        email: user.email,
-        password: currentPassword,
-      });
-
-      if (verifyError) {
-        throw new Error("Current password সঠিক নয়। আবার চেষ্টা করো।");
-      }
-
-      // Supabase Auth-এ নতুন password সংরক্ষণ
-      const { error: updateError } = await supabase.auth.updateUser({
-        password: newPassword,
-      });
-
-      if (updateError) throw updateError;
+      await changePassword(currentPassword, newPassword);
 
       setCurrentPassword("");
       setNewPassword("");
@@ -495,7 +471,7 @@ export default function AccountSettingsPage() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) throw sessionError;
 
@@ -511,7 +487,7 @@ export default function AccountSettingsPage() {
       });
 
       await readResponse(response);
-      await supabase.auth.signOut();
+      await appAuth.signOut();
 
       toast.info("তোমার অ্যাকাউন্ট মুছে ফেলা হয়েছে।");
       window.location.href = "/sign-in";

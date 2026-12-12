@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowLeft, Loader2, Package, Save } from "lucide-react";
@@ -608,7 +610,7 @@ export default function AddProductPage() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) {
         throw new Error(sessionError.message);

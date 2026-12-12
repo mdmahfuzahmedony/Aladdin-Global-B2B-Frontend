@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useEffect, useState } from "react";
 import {
   Search,
@@ -9,14 +11,12 @@ import {
   UserCircle,
   Menu,
 } from "lucide-react";
-import { createClient } from "../../../lib/supabase-client";
 import NotificationPanel from "./navbar/NotificationPanel";
 import { useDashboardNavigation } from "@/components/dashboard/dashboard-navigation";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export function AdminNavbar() {
-  const supabase = createClient();
   const { isMenuOpen, toggleMenu } = useDashboardNavigation();
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -30,7 +30,7 @@ export function AdminNavbar() {
   useEffect(() => {
     const getSession = async () => {
       try {
-        const { data, error } = await supabase.auth.getSession();
+        const { data, error } = await appAuth.getAuthSession();
 
         if (error) {
           console.error("GET SESSION ERROR:", error);
@@ -47,14 +47,14 @@ export function AdminNavbar() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = appAuth.onAuthStateChange((_event, session) => {
       setAccessToken(session?.access_token || null);
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, [supabase]);
+  }, []);
 
   // ================= UNREAD NOTIFICATION COUNT =================
 
@@ -98,7 +98,7 @@ export function AdminNavbar() {
 
   const handleSignOut = async () => {
     try {
-      const { error } = await supabase.auth.signOut();
+      const { error } = await appAuth.signOut();
 
       if (error) {
         console.error("SIGN OUT ERROR:", error);

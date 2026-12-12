@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ShoppingCart,
@@ -270,7 +272,7 @@ export default function OrdersPage() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) throw sessionError;
 
@@ -342,7 +344,7 @@ export default function OrdersPage() {
         const {
           data: { session },
           error: sessionError,
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
 
         if (sessionError) throw sessionError;
 

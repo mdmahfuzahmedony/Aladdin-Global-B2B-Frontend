@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -93,7 +95,7 @@ export default function FloatingChatWidget() {
         const supabase = createClient();
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
         if (!mounted) return;
         setSession(session);
 
@@ -134,11 +136,12 @@ export default function FloatingChatWidget() {
 
         // 3. If Vendor, load store name and vendor profile ID
         if (detectedRole === "VENDOR") {
-          const metaStore =
+          const metaStore = String(
             session.user.user_metadata?.storeName ||
-            session.user.user_metadata?.store_name ||
-            session.user.user_metadata?.shopName ||
-            "";
+              session.user.user_metadata?.store_name ||
+              session.user.user_metadata?.shopName ||
+              "",
+          );
           if (metaStore) setStoreName(metaStore);
 
           try {
@@ -172,7 +175,7 @@ export default function FloatingChatWidget() {
     const supabase = createClient();
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
+    } = appAuth.onAuthStateChange(() => {
       void checkAuthAndRole();
     });
 

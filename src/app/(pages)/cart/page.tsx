@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -211,7 +213,7 @@ export default function CartPage() {
         const supabase = createClient();
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
 
         if (!session?.access_token) {
           setIsSignedIn(false);
@@ -319,7 +321,7 @@ export default function CartPage() {
       const supabase = createClient();
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (session?.access_token) {
         await fetch(`${API_BASE_URL}/api/customer/cart/${id}`, {
@@ -348,7 +350,7 @@ export default function CartPage() {
       const supabase = createClient();
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (session?.access_token) {
         if (nextItems.length === 0) {

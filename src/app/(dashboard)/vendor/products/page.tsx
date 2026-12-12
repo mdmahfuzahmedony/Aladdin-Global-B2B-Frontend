@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import {
   useCallback,
   useEffect,
@@ -389,7 +391,7 @@ function ProductDetailsSidebar({
     const {
       data: { session },
       error,
-    } = await supabase.auth.getSession();
+    } = await appAuth.getAuthSession();
 
     if (error) throw error;
     if (!session?.access_token) {
@@ -1018,7 +1020,7 @@ export default function VendorProductsPage() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) throw sessionError;
 
@@ -1314,7 +1316,7 @@ export default function VendorProductsPage() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) throw sessionError;
 

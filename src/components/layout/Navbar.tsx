@@ -1,6 +1,8 @@
 
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
@@ -17,7 +19,6 @@ import {
   Menu,
 } from "lucide-react";
 
-import { createClient } from "../../../lib/supabase-client";
 import CartSidebar from "../sidebar/CartSidebar";
 
 import { LanguageDropdown } from "../header/navbar/language-dropdown";
@@ -87,8 +88,6 @@ export default function MainNavbar() {
     };
   }, []);
 
-  const [supabase] = useState(() => createClient());
-
   // HYDRATION
   useEffect(() => {
     setIsHydrated(true);
@@ -107,10 +106,10 @@ export default function MainNavbar() {
   const getAccessToken = useCallback(async () => {
     const {
       data: { session },
-    } = await supabase.auth.getSession();
+    } = await appAuth.getAuthSession();
 
     return session?.access_token ?? null;
-  }, [supabase]);
+  }, []);
 
   const loadCart = useCallback(async () => {
     try {
@@ -157,7 +156,7 @@ export default function MainNavbar() {
       try {
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
 
         if (!mounted) return;
 
@@ -184,7 +183,7 @@ export default function MainNavbar() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
+    } = appAuth.onAuthStateChange((event, session) => {
       if (!mounted) return;
 
       if (event === "SIGNED_OUT") {
@@ -216,7 +215,7 @@ export default function MainNavbar() {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [supabase, loadCart]);
+  }, [loadCart]);
 
   // TOP BANNERS
   useEffect(() => {

@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
@@ -330,7 +332,7 @@ export default function VendorDetailsSidebar({
   const getAccessToken = async () => {
     const {
       data: { session },
-    } = await supabase.auth.getSession();
+    } = await appAuth.getAuthSession();
 
     if (!session?.access_token) {
       throw new Error("No active session found");
@@ -488,7 +490,7 @@ export default function VendorDetailsSidebar({
         // ---------------------------------------------
 
         const { data: sessionData, error: sessionError } =
-          await supabase.auth.getSession();
+          await appAuth.getAuthSession();
 
         if (sessionError) {
           throw new Error(sessionError.message);

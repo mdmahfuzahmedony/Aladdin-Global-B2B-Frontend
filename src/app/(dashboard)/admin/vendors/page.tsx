@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import {
   Search,
   Plus,
@@ -83,7 +85,7 @@ export default function VendorsPage() {
     const {
       data: { session },
       error,
-    } = await supabase.auth.getSession();
+    } = await appAuth.getAuthSession();
 
     if (error) {
       throw new Error(error.message);

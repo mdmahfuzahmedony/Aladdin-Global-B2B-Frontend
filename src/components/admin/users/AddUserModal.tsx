@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useState } from "react";
 import { toast } from "react-toastify";
 
@@ -99,7 +101,7 @@ export default function AddUserModal({ isOpen, onClose, onCreated, onSuccess }: 
 
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (!session?.access_token) {
         throw new Error("Your admin session has expired. Please login again.");

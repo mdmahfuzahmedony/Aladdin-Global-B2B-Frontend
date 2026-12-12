@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import {
   useEffect,
   useMemo,
@@ -168,7 +170,7 @@ export default function HomepageBannersPage() {
   // ===================================================
 
   const getAccessToken = async () => {
-    const { data, error } = await supabase.auth.getSession();
+    const { data, error } = await appAuth.getAuthSession();
 
     if (error) {
       throw new Error(error.message);

@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import React, {
   createContext,
   useCallback,
@@ -77,7 +79,7 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({
         const supabase = createClient();
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
         if (!session?.access_token) return;
 
         const res = await fetch(`${API_BASE_URL}/api/wishlist`, {
@@ -137,7 +139,7 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({
         const supabase = createClient();
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
         if (session?.access_token) {
           await fetch(`${API_BASE_URL}/api/wishlist`, {
             method: "POST",
@@ -166,7 +168,7 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({
       const supabase = createClient();
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
       if (session?.access_token) {
         await fetch(`${API_BASE_URL}/api/wishlist/${id}`, {
           method: "DELETE",

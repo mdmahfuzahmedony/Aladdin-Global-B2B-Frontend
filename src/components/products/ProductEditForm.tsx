@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import React, { useEffect, useState, useCallback, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -229,7 +231,7 @@ export default function ProductEditForm({
         const supabase = createClient();
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
         if (!session?.access_token) return;
 
         const res = await fetch(`${API_BASE_URL}/api/vendors`, {
@@ -278,7 +280,7 @@ export default function ProductEditForm({
         const supabase = createClient();
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
         if (!session?.access_token) {
           router.push("/login");
           return;
@@ -591,7 +593,7 @@ export default function ProductEditForm({
       const supabase = createClient();
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
       if (!session?.access_token) {
         router.push("/login");
         return;

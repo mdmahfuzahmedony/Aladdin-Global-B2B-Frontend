@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useEffect, useState } from "react";
 import {
   X,
@@ -288,7 +290,7 @@ export default function OrderDetailsDrawer({
     try {
       const supabase = createClient();
       const { data: sessionData, error: sessionError } =
-        await supabase.auth.getSession();
+        await appAuth.getAuthSession();
 
       if (sessionError) throw sessionError;
 
@@ -354,7 +356,7 @@ export default function OrderDetailsDrawer({
 
     try {
       const supabase = createClient();
-      const { data: sessionData } = await supabase.auth.getSession();
+      const { data: sessionData } = await appAuth.getAuthSession();
       const token = sessionData.session?.access_token;
 
       if (!token) {

@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useMemo, useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import ConfirmModal from "@/components/common/ConfirmModal";
@@ -169,7 +171,7 @@ export default function UsersPage() {
         const {
           data: { session },
           error: sessionError,
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
 
         if (sessionError) {
           console.error("❌ Supabase Session Error:", sessionError);
@@ -520,7 +522,7 @@ export default function UsersPage() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError || !session?.access_token) {
         throw new Error("লগইন করা নেই");

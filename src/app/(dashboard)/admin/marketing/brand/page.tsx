@@ -2,6 +2,8 @@
 
 
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "react-toastify";
@@ -193,7 +195,7 @@ export default function BrandManagementPage() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) {
         console.error("SESSION ERROR:", sessionError);

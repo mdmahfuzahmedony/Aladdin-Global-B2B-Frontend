@@ -1,4 +1,6 @@
 "use client";
+
+import * as appAuth from "@/lib/auth-session";
 import { toast } from "react-toastify";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -298,7 +300,7 @@ export default function VendorOrdersPage() {
     setError("");
 
     try {
-      const { data, error: sessionError } = await supabase.auth.getSession();
+      const { data, error: sessionError } = await appAuth.getAuthSession();
 
       if (sessionError) throw sessionError;
 
@@ -383,7 +385,7 @@ export default function VendorOrdersPage() {
     setDetailsError("");
 
     try {
-      const { data, error: sessionError } = await supabase.auth.getSession();
+      const { data, error: sessionError } = await appAuth.getAuthSession();
 
       if (sessionError) throw sessionError;
 

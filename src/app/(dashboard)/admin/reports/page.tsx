@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -172,7 +174,7 @@ export default function ReportsPage() {
     try {
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
       const token = session?.access_token;
 
       const params = new URLSearchParams({

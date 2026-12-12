@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useState, type ElementType } from "react";
 import Link from "next/link";
 import {
@@ -281,7 +283,7 @@ export default function MarketingPage() {
       setBannersLoading(true);
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
       const token = session?.access_token;
 
       const response = await fetch(`${API_URL}/api/banners`, {

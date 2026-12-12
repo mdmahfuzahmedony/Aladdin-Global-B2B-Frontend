@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
@@ -107,7 +109,7 @@ export default function FAQAddModal({
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) {
         console.error("SESSION ERROR:", sessionError);

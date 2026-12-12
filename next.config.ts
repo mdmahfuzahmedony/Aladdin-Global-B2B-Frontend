@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_API_URL:
       (
         process.env.NEXT_PUBLIC_API_URL ||
-        "https://aladdin-global-b2-b-backend.vercel.app"
+        "https://api.aladdinglobalb2b.com"
       ).replace(/\/+$/, ""),
   },
 };

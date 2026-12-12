@@ -97,9 +97,9 @@
 //     </div>
 //   );
 // }
+"use client";
 
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, ArrowRight } from "lucide-react";
@@ -107,10 +107,17 @@ import { updatePassword } from "../../../../lib/auth-helpers";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
+  const [resetToken, setResetToken] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("token");
+    if (token) setResetToken(token);
+    else setError("Password reset link is invalid or expired.");
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -127,7 +134,7 @@ export default function ResetPasswordPage() {
 
     setSubmitting(true);
     try {
-      await updatePassword(password);
+      await updatePassword(resetToken, password);
       router.push("/sign-in");
     } catch (err) {
       setError("à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦†à¦ªà¦¡à§‡à¦Ÿ à¦•à¦°à¦¾ à¦¯à¦¾à¦¯à¦¼à¦¨à¦¿, à¦²à¦¿à¦™à§à¦•à¦Ÿà¦¾ à¦®à§‡à¦¯à¦¼à¦¾à¦¦à§‹à¦¤à§à¦¤à§€à¦°à§à¦£ à¦¹à¦¤à§‡ à¦ªà¦¾à¦°à§‡");
@@ -192,7 +199,7 @@ export default function ResetPasswordPage() {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || !resetToken}
             className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
           >
             {submitting ? "à¦†à¦ªà¦¡à§‡à¦Ÿ à¦¹à¦šà§à¦›à§‡..." : "à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦†à¦ªà¦¡à§‡à¦Ÿ à¦•à¦°à§à¦¨"}

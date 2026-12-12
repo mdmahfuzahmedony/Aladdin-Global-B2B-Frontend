@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useEffect, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { toast } from "react-toastify";
@@ -220,7 +222,7 @@ export default function StoreSettingsPage() {
     const {
       data: { session },
       error,
-    } = await supabase.auth.getSession();
+    } = await appAuth.getAuthSession();
 
     if (error) {
       throw new Error(error.message);

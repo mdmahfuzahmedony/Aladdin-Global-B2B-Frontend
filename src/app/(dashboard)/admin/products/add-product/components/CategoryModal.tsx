@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
@@ -94,7 +96,7 @@ function CategoryImageControl({
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
       if (sessionError) throw sessionError;
       if (!session?.access_token) {
         throw new Error("আপনার login session পাওয়া যায়নি। আবার login করুন।");
@@ -138,7 +140,7 @@ function CategoryImageControl({
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
       if (sessionError) throw sessionError;
       if (!session?.access_token) {
         throw new Error("আপনার login session পাওয়া যায়নি। আবার login করুন।");
@@ -303,7 +305,7 @@ export default function CategoryModal({
     const {
       data: { session },
       error: sessionError,
-    } = await supabase.auth.getSession();
+    } = await appAuth.getAuthSession();
 
     if (sessionError) throw sessionError;
     if (!session?.access_token) {

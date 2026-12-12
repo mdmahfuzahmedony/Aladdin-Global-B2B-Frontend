@@ -1,140 +1,159 @@
-import { createClient } from "./supabase-client";
-import { getApiUrl } from "./api-url";
+import { getApiUrl, getGoogleAuthUrl } from "./api-url";
+import { saveAuthSession, signOut } from "./auth-session";
 
-function getSupabase() {
-  return createClient();
+interface BackendUser {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  fullName: string | null;
+  role: string;
+  status?: string;
 }
 
-/** Backend profile sync/upsert */
-async function syncProfile(payload: {
-  email?: string | null;
-  phone?: string | null;
-  fullName: string;
-  role: string;
-}) {
-  const supabase = getSupabase();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
+interface AuthResponse {
+  success: boolean;
+  token: string;
+  user: BackendUser;
+  error?: string;
+}
 
-  if (!session) {
-    return;
-  }
-
-  const apiUrl = getApiUrl();
-  const res = await fetch(`${apiUrl}/api/users/sync-profile`, {
+async function postJson<T>(
+  path: string,
+  payload: Record<string, unknown>,
+): Promise<T> {
+  const response = await fetch(`${getApiUrl()}${path}`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${session.access_token}`,
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+  const result = (await response.json().catch(() => null)) as
+    | (T & { error?: string; message?: string })
+    | null;
 
-  if (!res.ok) {
-    console.error("Profile sync failed:", await res.text());
+  if (!response.ok) {
+    throw new Error(
+      result?.error || result?.message || "The request could not be completed.",
+    );
   }
+
+  if (!result) {
+    throw new Error("The server returned an invalid response.");
+  }
+
+  return result;
 }
 
-/** Customer signup — email + password */
+function toFrontendUser(user: BackendUser) {
+  return {
+    id: user.id,
+    email: user.email,
+    phone: user.phone,
+    user_metadata: {
+      full_name: user.fullName,
+      fullName: user.fullName,
+      role: user.role,
+      authProvider: "password",
+    },
+    app_metadata: { providers: ["password"] },
+  };
+}
+
+function saveAuthResponse(response: AuthResponse) {
+  if (!response.token || !response.user?.id) {
+    throw new Error("The server did not return a valid sign-in session.");
+  }
+
+  const user = toFrontendUser(response.user);
+  saveAuthSession(response.token, user);
+  return {
+    user,
+    session: { access_token: response.token, user },
+  };
+}
+
+/** Send the verification code before showing the customer registration OTP modal. */
+export async function requestRegistrationOtp(email: string) {
+  return postJson<{ success: boolean; message?: string }>(
+    "/api/otp/send-otp",
+    { email: email.trim().toLowerCase() },
+  );
+}
+
+/** Create a verified customer account and establish its backend JWT session. */
 export async function signUpWithEmail(
   email: string,
   password: string,
   fullName: string,
+  otp: string,
 ) {
-  const supabase = getSupabase();
-  const { data, error } = await supabase.auth.signUp({
-    email,
+  const response = await postJson<AuthResponse>("/api/auth/register", {
+    email: email.trim().toLowerCase(),
     password,
-    options: { data: { full_name: fullName, role: "CUSTOMER" } },
+    fullName: fullName.trim(),
+    otp,
   });
-  if (error) throw error;
-
-  await syncProfile({ email, fullName, role: "CUSTOMER" });
-  return data;
+  return saveAuthResponse(response);
 }
 
-/** Customer/Seller login — email + password */
+/** Customer and phone-based account login through the backend JWT API. */
 export async function signInWithEmail(email: string, password: string) {
-  const supabase = getSupabase();
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
+  const response = await postJson<AuthResponse>("/api/auth/login", {
+    email: email.trim().toLowerCase(),
     password,
   });
-  if (error) throw error;
-
-  await syncProfile({
-    email,
-    fullName: data.user?.user_metadata?.full_name ?? "Unnamed User",
-    role: data.user?.user_metadata?.role ?? "CUSTOMER",
-  });
-
-  return data;
+  return saveAuthResponse(response);
 }
 
-/** Customer signup/login — Google OAuth */
-export async function signInWithGoogle() {
-  const supabase = getSupabase();
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: `${window.location.origin}/auth/callback` },
-  });
-  if (error) throw error;
-  return data;
-}
-
-/** Seller signup — phone + password */
-export async function signUpWithPhone(
-  phone: string,
-  password: string,
-  fullName: string,
-) {
-  const supabase = getSupabase();
-  const { data, error } = await supabase.auth.signUp({
-    phone,
-    password,
-    options: { data: { full_name: fullName, role: "VENDOR" } },
-  });
-  if (error) throw error;
-  await syncProfile({ phone, fullName, role: "VENDOR" });
-  return data;
-}
-
-/** Seller login — phone + password */
 export async function signInWithPhone(phone: string, password: string) {
-  const supabase = getSupabase();
-  const { data, error } = await supabase.auth.signInWithPassword({
-    phone,
+  const response = await postJson<AuthResponse>("/api/auth/login", {
+    phone: phone.trim(),
     password,
   });
-  if (error) throw error;
-
-  await syncProfile({
-    phone,
-    fullName: data.user?.user_metadata?.full_name ?? "Unnamed User",
-    role: data.user?.user_metadata?.role ?? "VENDOR",
-  });
-
-  return data;
+  return saveAuthResponse(response);
 }
 
-/** Forgot password — sends reset link to email */
+/** Start Google OAuth directly at the custom backend endpoint. */
+export function signInWithGoogle() {
+  window.location.assign(getGoogleAuthUrl());
+}
+
+/** Request a time-limited password-reset link from the backend. */
 export async function requestPasswordReset(email: string) {
-  const supabase = getSupabase();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/reset-password`,
+  await postJson<{ success: boolean; message?: string }>(
+    "/api/auth/password-reset/request",
+    { email: email.trim().toLowerCase() },
+  );
+}
+
+/** Set a new password using the one-time token from the reset email. */
+export async function updatePassword(token: string, newPassword: string) {
+  await postJson<{ success: boolean; message?: string }>(
+    "/api/auth/password-reset/confirm",
+    { token, password: newPassword },
+  );
+}
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+) {
+  const response = await fetch(`${getApiUrl()}/api/auth/password`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${window.localStorage.getItem("aladdin_auth_token") || ""}`,
+    },
+    body: JSON.stringify({ currentPassword, newPassword }),
   });
-  if (error) throw error;
+  const result = (await response.json().catch(() => null)) as
+    | { error?: string; message?: string }
+    | null;
+
+  if (!response.ok) {
+    throw new Error(
+      result?.error || result?.message || "Unable to change the password.",
+    );
+  }
 }
 
-/** Reset password */
-export async function updatePassword(newPassword: string) {
-  const supabase = getSupabase();
-  const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) throw error;
-}
-
-export async function signOut() {
-  const supabase = getSupabase();
-  await supabase.auth.signOut();
-}
+export { signOut };

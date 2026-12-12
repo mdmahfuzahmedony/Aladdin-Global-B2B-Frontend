@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import React, { useState, useEffect } from "react";
 import {
   MessageSquare,
@@ -43,7 +45,7 @@ export default function VendorMessagesPage() {
         const supabase = createClient();
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
         if (!session?.access_token) return;
         const API_URL = process.env.NEXT_PUBLIC_API_URL;
         const res = await fetch(`${API_URL}/api/vendors/store/settings`, {

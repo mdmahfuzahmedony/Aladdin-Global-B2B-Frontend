@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   TrendingUp,
@@ -191,7 +193,7 @@ export default function ReportsPage() {
       try {
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
         if (!session?.access_token) return;
 
         const metadata = session.user.user_metadata ?? {};
@@ -244,7 +246,7 @@ export default function ReportsPage() {
         const {
           data: { session },
           error: sessionError,
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
 
         if (sessionError) throw sessionError;
 

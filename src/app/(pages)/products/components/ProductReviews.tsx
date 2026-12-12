@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import React, { useCallback, useEffect, useState } from "react";
 import { createClient } from "../../../../../lib/supabase-client";
 
@@ -126,7 +128,7 @@ export default function ProductReview({ productId }: Props) {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (mounted) {
         setLoggedIn(!sessionError && !!session?.access_token);
@@ -137,7 +139,7 @@ export default function ProductReview({ productId }: Props) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = appAuth.onAuthStateChange((_event, session) => {
       if (mounted) {
         setLoggedIn(!!session?.access_token);
       }
@@ -172,7 +174,7 @@ export default function ProductReview({ productId }: Props) {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError || !session?.access_token) {
         setLoggedIn(false);

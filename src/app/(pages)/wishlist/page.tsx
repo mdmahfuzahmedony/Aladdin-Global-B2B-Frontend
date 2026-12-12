@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -47,7 +49,7 @@ export default function WishlistPage() {
       const supabase = createClient();
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (!session?.access_token) {
         setItems([]);
@@ -89,7 +91,7 @@ export default function WishlistPage() {
       const supabase = createClient();
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (!session?.access_token) {
         throw new Error("Please sign in first.");
@@ -123,7 +125,7 @@ export default function WishlistPage() {
       const supabase = createClient();
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (!session?.access_token) {
         throw new Error("Please sign in first.");

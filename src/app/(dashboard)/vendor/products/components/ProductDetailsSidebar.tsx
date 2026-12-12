@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import ConfirmModal from "@/components/common/ConfirmModal";
@@ -235,7 +237,7 @@ export default function ProductDetailsSidebar({
     const {
       data: { session },
       error,
-    } = await supabase.auth.getSession();
+    } = await appAuth.getAuthSession();
 
     if (error) throw error;
 

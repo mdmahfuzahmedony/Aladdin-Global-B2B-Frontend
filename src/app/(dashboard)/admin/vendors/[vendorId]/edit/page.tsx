@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -266,7 +268,7 @@ export default function EditVendorPage() {
   const getAccessToken = async () => {
     const {
       data: { session },
-    } = await supabase.auth.getSession();
+    } = await appAuth.getAuthSession();
 
     return session?.access_token;
   };

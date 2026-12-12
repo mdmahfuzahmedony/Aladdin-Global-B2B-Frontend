@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -168,7 +170,7 @@ export function SellerNavbar() {
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (sessionError) throw sessionError;
 
@@ -218,7 +220,7 @@ export function SellerNavbar() {
         if (apiName) setVendorName(apiName);
         if (vendor?.email) setEmail(vendor.email);
       } else if (response.status === 401) {
-        await supabase.auth.signOut();
+        await appAuth.signOut();
         router.replace("/login");
       } else {
         setLoadError("স্টোরের তথ্য এখন লোড করা যাচ্ছে না।");
@@ -241,8 +243,7 @@ export function SellerNavbar() {
     setSigningOut(true);
 
     try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signOut();
+      const { error } = await appAuth.signOut();
 
       if (error) throw error;
 

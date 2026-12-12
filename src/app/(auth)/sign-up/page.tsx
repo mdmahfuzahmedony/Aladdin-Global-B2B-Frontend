@@ -4,9 +4,11 @@ import React, { useState } from "react";
 import Link from "next/link";
 
 import { OtpModal } from "@/app/(auth)/become-seller/components/OtpModal";
-import { createClient } from "../../../../lib/supabase-client";
-
-const supabase = createClient();
+import {
+  requestRegistrationOtp,
+  signInWithGoogle,
+  signUpWithEmail,
+} from "@/lib/auth-helpers";
 
 export default function SignUpPage() {
   const [formData, setFormData] = useState({
@@ -48,34 +50,7 @@ export default function SignUpPage() {
         throw new Error("Password must be at least 8 characters.");
       }
 
-      console.log("SIGNUP EMAIL:", email);
-      console.log("SIGNUP NAME:", fullName);
-
-      // ============================
-      // Supabase Signup
-      // ============================
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: fullName,
-            role: "CUSTOMER",
-          },
-        },
-      });
-
-      if (error) {
-        console.error("SUPABASE SIGNUP ERROR:", error);
-
-        throw new Error(error.message);
-      }
-
-      if (!data.user) {
-        throw new Error("Signup could not be completed.");
-      }
-
-      console.log("SUPABASE USER CREATED:", data.user);
+      await requestRegistrationOtp(email);
 
       // ============================
       // OTP Modal
@@ -93,22 +68,10 @@ export default function SignUpPage() {
   // ============================
   // Google Signup
   // ============================
-  const handleGoogleSignup = async () => {
+  const handleGoogleSignup = () => {
     try {
       setErrorMsg("");
-
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/`,
-        },
-      });
-
-      if (error) {
-        console.error("GOOGLE SIGNUP ERROR:", error);
-
-        setErrorMsg(error.message);
-      }
+      signInWithGoogle();
     } catch (error: any) {
       console.error("GOOGLE SIGNUP ERROR:", error);
 
@@ -119,9 +82,14 @@ export default function SignUpPage() {
   // ============================
   // OTP Verified
   // ============================
-  const handleOtpVerified = () => {
+  const handleOtpVerified = async (otp: string) => {
+    await signUpWithEmail(
+      formData.email,
+      formData.password,
+      formData.fullName,
+      otp,
+    );
     setShowOtpModal(false);
-
     window.location.href = "/set-location";
   };
 

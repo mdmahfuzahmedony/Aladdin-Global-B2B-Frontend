@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { toast } from "react-toastify";
 
 import { useEffect, useState, type FormEvent } from "react";
@@ -201,7 +203,7 @@ export default function AddProductPage() {
 
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
 
         if (!session?.access_token) {
           if (isMounted) {
@@ -838,7 +840,7 @@ export default function AddProductPage() {
 
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
 
       if (!session?.access_token) {
         toast.warning("You are not logged in.");

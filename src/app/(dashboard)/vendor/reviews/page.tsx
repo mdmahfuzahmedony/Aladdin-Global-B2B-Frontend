@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Star,
@@ -101,7 +103,7 @@ export default function VendorReviewsPage() {
   const [viewReview, setViewReview] = useState<Review | null>(null);
 
   const getToken = useCallback(async () => {
-    const { data, error: sessionError } = await supabase.auth.getSession();
+    const { data, error: sessionError } = await appAuth.getAuthSession();
 
     if (sessionError) {
       throw sessionError;

@@ -1,5 +1,7 @@
 "use client";
 
+
+import * as appAuth from "@/lib/auth-session";
 import SuperAdminDetails from "./SuperAdminDetails";
 import ManagerDetails from "./ManagerDetails";
 import VendorDetails from "./VendorDetails";
@@ -135,7 +137,7 @@ export default function UserSidePanel({
         const supabase = createClient();
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await appAuth.getAuthSession();
 
         const response = await fetch(
           `${API_BASE_URL}/api/users/admin/${user.id}`,
@@ -214,7 +216,7 @@ export default function UserSidePanel({
       const {
         data: { session },
         error: sessionError,
-      } = await supabase.auth.getSession();
+      } = await appAuth.getAuthSession();
       if (sessionError || !session?.access_token) {
         throw new Error("লগইন করা নেই");
       }

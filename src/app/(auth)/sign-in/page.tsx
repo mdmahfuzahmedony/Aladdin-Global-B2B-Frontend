@@ -1,7 +1,7 @@
 "use client";
 import { toast } from "react-toastify";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import {
@@ -12,10 +12,10 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-import { createClient } from "../../../../lib/supabase-client";
-import { getApiUrl } from "../../../../lib/api-url";
-
-const supabase = createClient();
+import {
+  signInWithEmail,
+  signInWithGoogle,
+} from "@/lib/auth-helpers";
 
 export default function SignInPage() {
   const [email, setEmail] = useState("");
@@ -24,6 +24,37 @@ export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [oauthError, setOauthError] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const errCode = params.get("error");
+    if (!errCode) return;
+
+    const messages: Record<string, string> = {
+      "no-code":
+        "Google sign-in callback did not receive an authorization code. Please redeploy the latest frontend/backend and try again.",
+      "invalid-oauth-state":
+        "Google sign-in session expired or state mismatch. Please try again.",
+      "google-auth-cancelled": "Google sign-in was cancelled.",
+      "google-email-not-verified":
+        "Your Google email address is not verified.",
+      "google-auth-failed":
+        "Google sign-in failed on the server. Please try again.",
+      "missing-token": "Sign-in token was missing. Please try again.",
+      "token-storage-failed":
+        "Could not save your sign-in session. Please try again.",
+      "account-not-active":
+        "Your account is currently suspended or inactive.",
+    };
+
+    const msg =
+      messages[errCode] || "Unable to complete sign-in. Please try again.";
+    setOauthError(msg);
+    toast.error(msg);
+
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   // ================================
   // EMAIL LOGIN
@@ -42,67 +73,7 @@ export default function SignInPage() {
         return;
       }
 
-      // =====================================
-      // Supabase Email + Password Login
-      // =====================================
-
-      const { data, error } =
-        await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
-        });
-
-      if (error) {
-        throw error;
-      }
-
-      // Login successful কিনা check
-      if (!data.user || !data.session) {
-        throw new Error("Login session তৈরি হয়নি।");
-      }
-
-      // =====================================
-      // Supabase User → Prisma User sync
-      // =====================================
-
-      const syncResponse = await fetch(
-        `${getApiUrl()}/api/users/sync-profile`,
-        {
-          method: "POST",
-
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${data.session.access_token}`,
-          },
-
-          body: JSON.stringify({
-            email: data.user.email ?? null,
-
-            fullName:
-              data.user.user_metadata?.full_name ??
-              data.user.user_metadata?.name ??
-              "Unnamed User",
-
-            role: "CUSTOMER",
-          }),
-        }
-      );
-
-      if (!syncResponse.ok) {
-        const syncError = await syncResponse
-          .json()
-          .catch(() => null);
-
-        console.error(
-          "Profile Sync Error:",
-          syncError
-        );
-
-        throw new Error(
-          syncError?.error ||
-            "Login হয়েছে কিন্তু profile তৈরি/sync করা যায়নি।"
-        );
-      }
+      await signInWithEmail(cleanEmail, password);
 
       // =====================================
       // Dashboard
@@ -124,34 +95,9 @@ export default function SignInPage() {
   // GOOGLE LOGIN
   // ================================
 
-  const handleGoogleSignIn = async () => {
-    try {
-      setGoogleLoading(true);
-
-      const { error } =
-        await supabase.auth.signInWithOAuth({
-          provider: "google",
-
-          options: {
-            redirectTo: `${window.location.origin}/auth/callback`,
-          },
-        });
-
-      if (error) {
-        throw error;
-      }
-    } catch (error: any) {
-      console.error(
-        "Google Auth Error:",
-        error
-      );
-
-      toast.error(error?.message ||
-          "Google sign in failed."
-      );
-
-      setGoogleLoading(false);
-    }
+  const handleGoogleSignIn = () => {
+    setGoogleLoading(true);
+    signInWithGoogle();
   };
 
   return (
@@ -185,6 +131,14 @@ export default function SignInPage() {
             </p>
           </div>
         </div>
+
+        {/* OAuth / Redirect Error */}
+
+        {oauthError && (
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-center text-xs text-red-600">
+            {oauthError}
+          </div>
+        )}
 
         {/* Form Section */}
 
