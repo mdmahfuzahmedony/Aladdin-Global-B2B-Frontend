@@ -115,7 +115,7 @@ export default function HeroImageSlider() {
   }
 
   return (
-    <div className="group relative aspect-[16/9] w-full min-w-0 overflow-hidden bg-[#12233F] sm:aspect-[16/7] lg:aspect-[1920/490] lg:max-h-[490px]">
+    <div className="group relative aspect-[16/7] w-full min-w-0 overflow-hidden bg-[#082553] lg:aspect-[1920/490] lg:max-h-[490px]">
       {/* Images container */}
       <div
         className="flex h-full w-full min-w-0 transition-transform duration-700 ease-in-out"
@@ -128,7 +128,7 @@ export default function HeroImageSlider() {
             <img
               src={slide.image}
               alt={slide.name || t("homepageBanner")}
-              className="block h-full w-full object-cover object-center"
+              className="block h-full w-full object-contain object-center lg:object-cover"
               loading="eager"
               onError={() => {
                 console.error("Hero banner image failed to load:", slide.image);
