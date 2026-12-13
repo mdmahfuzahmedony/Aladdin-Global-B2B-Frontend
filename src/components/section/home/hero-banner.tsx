@@ -11,9 +11,10 @@ type HeroBanner = {
   link?: string | null;
 };
 
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL
-).replace(/\/+$/, "");
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(
+  /\/+$/,
+  "",
+);
 
 export default function HeroImageSlider() {
   const { t } = useLanguage();
@@ -36,8 +37,6 @@ export default function HeroImageSlider() {
         );
 
         const data = await response.json();
-
-        console.log("HERO BANNER API RESPONSE:", data);
 
         if (!response.ok) {
           throw new Error(
@@ -79,7 +78,6 @@ export default function HeroImageSlider() {
     };
   }, []);
 
-  // Auto slide every 4 seconds
   useEffect(() => {
     if (sliderImages.length <= 1) {
       return;
@@ -106,7 +104,6 @@ export default function HeroImageSlider() {
     );
   };
 
-  // Do not render an empty slider
   if (loading || sliderImages.length === 0) {
     return null;
   }
@@ -118,7 +115,7 @@ export default function HeroImageSlider() {
   }
 
   return (
-    <div className="group relative w-full overflow-hidden bg-[#12233F] h-[180px] sm:h-[260px] md:h-[320px] lg:h-[380px] xl:h-[420px]">
+    <div className="group relative w-full overflow-hidden bg-[#12233F] aspect-[1920/490] min-h-[200px] max-h-[490px]">
       {/* Images container */}
       <div
         className="flex h-full transition-transform duration-700 ease-in-out"
@@ -127,7 +124,7 @@ export default function HeroImageSlider() {
         }}
       >
         {sliderImages.map((slide) => (
-          <div key={slide.id} className="relative h-full min-w-full">
+          <div key={slide.id} className="relative h-full w-full shrink-0">
             <img
               src={slide.image}
               alt={slide.name || t("homepageBanner")}
@@ -143,12 +140,12 @@ export default function HeroImageSlider() {
 
             {/* Banner content */}
             <div className="absolute inset-0 z-10 flex items-end">
-              <div className="mx-auto w-full max-w-[1500px] px-4 pb-6 sm:px-8 sm:pb-8">
+              <div className="mx-auto w-full max-w-[1500px] px-8 pb-6 sm:px-14 sm:pb-8 lg:px-20">
                 <span className="rounded-full bg-[#d6a419] px-3 py-1 text-xs font-extrabold text-[#12233F]">
                   {t("featuredOffer")}
                 </span>
 
-                <h2 className="mt-2 text-xl font-extrabold text-white sm:text-3xl">
+                <h2 className="mt-2 text-lg font-extrabold text-white sm:text-2xl md:text-3xl">
                   {slide.name}
                 </h2>
 
@@ -177,9 +174,9 @@ export default function HeroImageSlider() {
           type="button"
           onClick={prevSlide}
           aria-label={t("previousSlide")}
-          className="absolute left-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-[#12233F] opacity-100 shadow-md transition hover:bg-white sm:left-6 sm:h-11 sm:w-11 sm:opacity-0 sm:group-hover:opacity-100"
+          className="absolute left-2 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-[#12233F] opacity-100 shadow-md transition hover:bg-white sm:left-4 sm:h-10 sm:w-10 sm:opacity-0 sm:group-hover:opacity-100"
         >
-          <ChevronLeft size={22} />
+          <ChevronLeft size={20} />
         </button>
       )}
 
@@ -189,15 +186,15 @@ export default function HeroImageSlider() {
           type="button"
           onClick={nextSlide}
           aria-label={t("nextSlide")}
-          className="absolute right-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-[#12233F] opacity-100 shadow-md transition hover:bg-white sm:right-6 sm:h-11 sm:w-11 sm:opacity-0 sm:group-hover:opacity-100"
+          className="absolute right-2 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-[#12233F] opacity-100 shadow-md transition hover:bg-white sm:right-4 sm:h-10 sm:w-10 sm:opacity-0 sm:group-hover:opacity-100"
         >
-          <ChevronRight size={22} />
+          <ChevronRight size={20} />
         </button>
       )}
 
       {/* Dots indicator */}
       {sliderImages.length > 1 && (
-        <div className="absolute bottom-4 right-4 z-20 flex gap-2 sm:bottom-6 sm:right-8">
+        <div className="absolute bottom-3 right-4 z-20 flex gap-2 sm:bottom-5 sm:right-8">
           {sliderImages.map((slide, index) => (
             <button
               key={slide.id}
