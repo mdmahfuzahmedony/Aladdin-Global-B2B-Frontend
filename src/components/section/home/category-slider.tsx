@@ -33,7 +33,7 @@ export default function CategorySlider() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Manual scroll: একবারে ২টি Category
+  // Move one full group on mobile and two cards on larger screens.
   const scroll = (direction: "left" | "right") => {
     const container = scrollContainerRef.current;
     if (!container) return;
@@ -46,7 +46,10 @@ export default function CategorySlider() {
     const styles = window.getComputedStyle(container);
     const gap = parseFloat(styles.columnGap) || 8;
 
-    const distance = (cardWidth + gap) * 2;
+    const cardsPerScroll = window.matchMedia("(max-width: 639px)").matches
+      ? 3
+      : 2;
+    const distance = (cardWidth + gap) * cardsPerScroll;
 
     container.scrollBy({
       left: direction === "left" ? -distance : distance,
