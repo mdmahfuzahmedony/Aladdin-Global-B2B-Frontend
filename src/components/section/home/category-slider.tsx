@@ -16,6 +16,7 @@ type CategoryItem = {
   image: string | null;
   icon: string | null;
   productCount: number;
+  sortOrder?: number | null;
 };
 
 const API_BASE_URL =
@@ -93,19 +94,25 @@ export default function CategorySlider() {
           ? (result.data as CategoryItem[])
           : [];
 
-        // Grocery first
-        list.sort((a, b) => {
-          const aIsGrocery = /grocer|মুদি/i.test(a.name);
-          const bIsGrocery = /grocer|মুদি/i.test(b.name);
+        const orderedList = list
+          .map((item, index) => ({ item, index }))
+          .sort((a, b) => {
+            const orderA = a.item.sortOrder;
+            const orderB = b.item.sortOrder;
 
-          if (aIsGrocery && !bIsGrocery) return -1;
-          if (!aIsGrocery && bIsGrocery) return 1;
+            if (orderA == null && orderB == null) {
+              return a.index - b.index;
+            }
 
-          return a.name.localeCompare(b.name);
-        });
+            if (orderA == null) return 1;
+            if (orderB == null) return -1;
+
+            return orderA - orderB || a.index - b.index;
+          })
+          .map(({ item }) => item);
 
         if (!cancelled) {
-          setCategories(list);
+          setCategories(orderedList);
         }
       } catch (error: unknown) {
         console.error("Category fetch error:", error);
