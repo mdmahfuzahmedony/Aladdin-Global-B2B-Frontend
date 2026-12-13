@@ -87,7 +87,7 @@ export default function HeroImageSlider() {
       setCurrentIndex(
         (previousIndex) => (previousIndex + 1) % sliderImages.length,
       );
-    }, 4000);
+    }, 10000);
 
     return () => clearInterval(timer);
   }, [sliderImages.length]);
@@ -115,20 +115,20 @@ export default function HeroImageSlider() {
   }
 
   return (
-    <div className="group relative w-full overflow-hidden bg-[#12233F] aspect-[1920/490] min-h-[200px] max-h-[490px]">
+    <div className="group relative aspect-[16/9] w-full min-w-0 overflow-hidden bg-[#12233F] sm:aspect-[16/7] lg:aspect-[1920/490] lg:max-h-[490px]">
       {/* Images container */}
       <div
-        className="flex h-full transition-transform duration-700 ease-in-out"
+        className="flex h-full w-full min-w-0 transition-transform duration-700 ease-in-out"
         style={{
           transform: `translateX(-${currentIndex * 100}%)`,
         }}
       >
         {sliderImages.map((slide) => (
-          <div key={slide.id} className="relative h-full w-full shrink-0">
+          <div key={slide.id} className="relative h-full w-full min-w-0 shrink-0 basis-full">
             <img
               src={slide.image}
               alt={slide.name || t("homepageBanner")}
-              className="h-full w-full object-cover object-center"
+              className="block h-full w-full object-cover object-center"
               loading="eager"
               onError={() => {
                 console.error("Hero banner image failed to load:", slide.image);
@@ -139,31 +139,31 @@ export default function HeroImageSlider() {
             <div className="absolute inset-0 bg-gradient-to-t from-[#12233F]/90 via-[#12233F]/30 to-transparent" />
 
             {/* Banner content */}
-            <div className="absolute inset-0 z-10 flex items-end">
-              <div className="mx-auto w-full max-w-[1500px] px-8 pb-6 sm:px-14 sm:pb-8 lg:px-20">
-                <span className="rounded-full bg-[#d6a419] px-3 py-1 text-xs font-extrabold text-[#12233F]">
+            {/* <div className="absolute inset-0 z-10 flex items-end">
+              <div className="mx-auto w-full max-w-[1500px] px-3 pb-2 sm:px-14 sm:pb-8 lg:px-20">
+                <span className="hidden rounded-full bg-[#d6a419] px-3 py-1 text-xs font-extrabold text-[#12233F] sm:inline-block">
                   {t("featuredOffer")}
                 </span>
 
-                <h2 className="mt-2 text-lg font-extrabold text-white sm:text-2xl md:text-3xl">
+                <h2 className="line-clamp-1 text-xs font-extrabold text-white sm:mt-2 sm:text-2xl md:text-3xl">
                   {slide.name}
                 </h2>
 
-                <p className="mt-1 max-w-lg text-xs text-slate-200 sm:text-sm">
+                <p className="mt-1 hidden max-w-lg text-xs text-slate-200 md:block md:text-sm">
                   {t("discoverDeals")}
                 </p>
 
                 {slide.link && (
                   <a
                     href={slide.link}
-                    className="mt-3 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#12233F] transition hover:bg-[#d6a419] sm:mt-4 sm:px-5 sm:py-2.5"
+                    className="mt-3 hidden items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#12233F] transition hover:bg-[#d6a419] md:inline-flex md:mt-4 md:px-5 md:py-2.5"
                   >
                     {t("shopNow")}
                     <ArrowRight size={14} />
                   </a>
                 )}
               </div>
-            </div>
+            </div> */}
           </div>
         ))}
       </div>
