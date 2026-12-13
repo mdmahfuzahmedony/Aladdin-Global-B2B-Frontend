@@ -5,6 +5,7 @@ import * as appAuth from "@/lib/auth-session";
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -164,6 +165,30 @@ export default function HomepageBannersPage() {
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [bannerToDelete, setBannerToDelete] = useState<Banner | null>(null);
+  const activeToastIdRef = useRef<string | null>(null);
+  const toastSequenceRef = useRef(0);
+
+  const showBannerToast = (
+    type: "success" | "error",
+    message: string,
+  ) => {
+    toast.clearWaitingQueue();
+
+    if (activeToastIdRef.current) {
+      toast.dismiss(activeToastIdRef.current);
+    }
+
+    const toastId = `homepage-banner-${++toastSequenceRef.current}`;
+    activeToastIdRef.current = toastId;
+    toast[type](message, {
+      toastId,
+      onClose: () => {
+        if (activeToastIdRef.current === toastId) {
+          activeToastIdRef.current = null;
+        }
+      },
+    });
+  };
 
   // ===================================================
   // ACCESS TOKEN
@@ -255,7 +280,8 @@ export default function HomepageBannersPage() {
 
       setBanners(normalizedBanners);
     } catch (error: unknown) {
-      toast.error(
+      showBannerToast(
+        "error",
         error instanceof Error ? error.message : "ব্যানার লোড করা যায়নি।",
       );
     } finally {
@@ -265,6 +291,11 @@ export default function HomepageBannersPage() {
 
   useEffect(() => {
     void loadBanners();
+    return () => {
+      if (activeToastIdRef.current) {
+        toast.dismiss(activeToastIdRef.current);
+      }
+    };
     // Initial load only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -347,7 +378,7 @@ export default function HomepageBannersPage() {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      toast.error("অনুগ্রহ করে একটি image file নির্বাচন করো।");
+      showBannerToast("error", "অনুগ্রহ করে একটি image file নির্বাচন করো।");
       event.target.value = "";
       return;
     }
@@ -390,11 +421,12 @@ export default function HomepageBannersPage() {
         image: uploadedUrl,
       }));
 
-      toast.success("ব্যানার ইমেজ সফলভাবে আপলোড হয়েছে!");
+      showBannerToast("success", "ব্যানার ইমেজ সফলভাবে আপলোড হয়েছে!");
     } catch (error: unknown) {
       setImageName("");
 
-      toast.error(
+      showBannerToast(
+        "error",
         error instanceof Error ? error.message : "ইমেজ আপলোড করা যায়নি।",
       );
     } finally {
@@ -411,17 +443,20 @@ export default function HomepageBannersPage() {
     event.preventDefault();
 
     if (!form.name.trim()) {
-      toast.error("ব্যানারের নাম দিতে হবে।");
+      showBannerToast("error", "ব্যানারের নাম দিতে হবে।");
       return;
     }
 
     if (!form.image) {
-      toast.error("আগে একটি ব্যানার ইমেজ আপলোড করো।");
+      showBannerToast("error", "আগে একটি ব্যানার ইমেজ আপলোড করো।");
       return;
     }
 
     if (form.startDate && form.endDate && form.endDate < form.startDate) {
-      toast.error("শেষ তারিখ শুরুর তারিখের আগে হতে পারবে না।");
+      showBannerToast(
+        "error",
+        "শেষ তারিখ শুরুর তারিখের আগে হতে পারবে না।",
+      );
       return;
     }
 
@@ -481,7 +516,8 @@ export default function HomepageBannersPage() {
       setEditingId(null);
       setFormError("");
 
-      toast.success(
+      showBannerToast(
+        "success",
         isEditing
           ? "ব্যানার সফলভাবে আপডেট হয়েছে!"
           : "ব্যানার সফলভাবে যোগ হয়েছে!",
@@ -489,7 +525,8 @@ export default function HomepageBannersPage() {
 
       await loadBanners();
     } catch (error: unknown) {
-      toast.error(
+      showBannerToast(
+        "error",
         error instanceof Error ? error.message : "ব্যানার সংরক্ষণ করা যায়নি।",
       );
     } finally {
@@ -505,7 +542,7 @@ export default function HomepageBannersPage() {
     const banner = banners.find((item) => item.id === id);
 
     if (!banner) {
-      toast.error("ব্যানারটি খুঁজে পাওয়া যায়নি।");
+      showBannerToast("error", "ব্যানারটি খুঁজে পাওয়া যায়নি।");
       return;
     }
 
@@ -545,7 +582,8 @@ export default function HomepageBannersPage() {
         );
       }
 
-      toast.success(
+      showBannerToast(
+        "success",
         nextStatus === "ACTIVE"
           ? "ব্যানার সক্রিয় করা হয়েছে!"
           : "ব্যানার নিষ্ক্রিয় করা হয়েছে!",
@@ -553,7 +591,8 @@ export default function HomepageBannersPage() {
 
       await loadBanners();
     } catch (error: unknown) {
-      toast.error(
+      showBannerToast(
+        "error",
         error instanceof Error
           ? error.message
           : "ব্যানারের স্ট্যাটাস পরিবর্তন করা যায়নি।",
@@ -590,11 +629,12 @@ export default function HomepageBannersPage() {
         );
       }
 
-      toast.success("ব্যানার সফলভাবে ডিলিট হয়েছে!");
+      showBannerToast("success", "ব্যানার সফলভাবে ডিলিট হয়েছে!");
 
       await loadBanners();
     } catch (error: unknown) {
-      toast.error(
+      showBannerToast(
+        "error",
         error instanceof Error ? error.message : "ব্যানার ডিলিট করা যায়নি।",
       );
     }

@@ -69,7 +69,8 @@ export default async function RootLayout({
 
               <ToastContainer
                 position="top-right"
-                autoClose={2500}
+                autoClose={3000}
+                limit={3}
                 hideProgressBar
                 newestOnTop
                 closeOnClick
@@ -78,7 +79,7 @@ export default async function RootLayout({
                 draggable
                 pauseOnHover
                 theme="light"
-                closeButton={false}
+                closeButton
               />
             </CompareProvider>
           </LanguageProvider>

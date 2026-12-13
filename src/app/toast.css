@@ -8,8 +8,9 @@
 .Toastify__toast-container {
   z-index: 999999 !important;
   padding: 0 !important;
-  width: auto !important;
-  max-width: 380px !important;
+  box-sizing: border-box !important;
+  width: min(380px, calc(100vw - 32px)) !important;
+  max-width: calc(100vw - 32px) !important;
   pointer-events: none !important;
 }
 
@@ -25,11 +26,11 @@
     transform: translateX(-50%) !important;
     right: auto !important;
     top: 12px !important;
-    width: auto !important;
-    max-width: calc(100vw - 28px) !important;
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
     display: flex !important;
     flex-direction: column !important;
-    align-items: center !important;
+    align-items: stretch !important;
   }
 }
 
@@ -38,9 +39,10 @@
   pointer-events: auto !important;
   min-height: 38px !important;
   max-height: 120px !important;
-  width: auto !important;
-  min-width: 200px !important;
-  max-width: 360px !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   margin: 0 0 8px 0 !important;
   padding: 8px 14px !important;
   border-radius: 12px !important; /* Modern sleek rounded card */
@@ -127,9 +129,18 @@
   fill: #f59e0b !important;
 }
 
-/* 7. Close button (Hidden for sleek clean pill) */
+/* 7. Visible close button */
 .Toastify__close-button {
-  display: none !important;
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin-inline-start: 8px !important;
+  opacity: 0.65 !important;
+}
+
+.Toastify__close-button:hover {
+  opacity: 1 !important;
 }
 
 /* 8. Hide Progress Bar */

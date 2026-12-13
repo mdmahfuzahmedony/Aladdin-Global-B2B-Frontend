@@ -149,17 +149,14 @@ export default function CategorySlider() {
 
         {/* LOADING */}
         {loading && (
-          <div className="flex gap-1.5 overflow-hidden sm:gap-3">
-            {[1, 2, 3, 4, 5, 6].map((item) => (
+          <div className="flex gap-0.5 overflow-hidden lg:px-4">
+            {Array.from({ length: 10 }, (_, item) => (
               <div
                 key={item}
-                className="
-                  h-[100px] w-[calc((100%-18px)/4)]
-                  shrink-0 animate-pulse rounded-full bg-white
-                  sm:h-[150px] sm:w-[110px]
-                  lg:w-[125px]
-                "
-              />
+                className="flex w-[calc((100%-4px)/3)] shrink-0 justify-center sm:w-[112px] lg:w-[calc((100%-18px)/10)]"
+              >
+                <div className="aspect-square h-auto w-[90%] animate-pulse rounded-full bg-white" />
+              </div>
             ))}
           </div>
         )}
@@ -172,6 +169,7 @@ export default function CategorySlider() {
         )}
 
         {/* CATEGORY SLIDER */}
+        {/* The desktop card width divides the available track into 10 slots. */}
         {!loading && !error && categories.length > 0 && (
           <div className="relative flex min-w-0 items-center px-3 sm:px-4">
 
@@ -202,7 +200,7 @@ export default function CategorySlider() {
               onMouseLeave={autoStart}
               className="
                 flex w-full min-w-0
-                gap-1.5 sm:gap-2.5 lg:gap-3
+                gap-0.5
                 overflow-x-auto overflow-y-hidden
                 pb-2 pt-1
                 scroll-smooth
@@ -217,13 +215,13 @@ export default function CategorySlider() {
                 <div
                   key={category.id}
                   className="
-                    w-[calc((100%-18px)/4)]
+                    w-[calc((100%-4px)/3)]
                     shrink-0 snap-start
-                    sm:w-[98px]
-                    lg:w-[110px]
+                    sm:w-[112px]
+                    lg:w-[calc((100%-18px)/10)]
                   "
                 >
-                  <CategoryCard category={category} />
+                  <CategoryCard category={category} size="large" />
                 </div>
               ))}
             </div>

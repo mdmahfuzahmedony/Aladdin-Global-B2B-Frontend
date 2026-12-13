@@ -13,15 +13,24 @@ export type CategoryItem = {
 
 export default function CategoryCard({
   category,
+  size = "default",
 }: {
   category: CategoryItem;
+  size?: "default" | "large";
 }) {
+  const imageSize =
+    size === "large"
+      ? "h-auto w-[90%]"
+      : "h-14 w-14 sm:h-16 md:h-18 lg:h-20";
+
   return (
     <Link
       href={`/categories/${category.slug}`}
       className="group block text-center"
     >
-      <div className="mx-auto flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-xs transition-all duration-300 group-hover:scale-105 group-hover:border-[#d6a419] group-hover:shadow-sm sm:h-16 sm:w-16 md:h-18 md:w-18 lg:h-20 lg:w-20">
+      <div
+        className={`mx-auto flex ${imageSize} aspect-square shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-xs transition-all duration-300 group-hover:scale-105 group-hover:border-[#d6a419] group-hover:shadow-sm`}
+      >
         {category.image ? (
           <img
             src={category.image}
