@@ -23,16 +23,16 @@ import {
   CheckCircle,
   Ban,
   AlertTriangle,
-  Clock,
   ArrowRight,
   Phone,
   MessageSquare,
 } from "lucide-react";
-import { createClient } from "../../../../../../lib/supabase-client";
 
 // =====================================================
 // TYPES
 // =====================================================
+
+type JsonRecord = Record<string, unknown>;
 
 type VendorDetails = {
   vendor: {
@@ -176,10 +176,265 @@ type VendorDetails = {
     oldTaxIdNumber: string | null;
     reason: string | null;
     createdAt: string;
+    status: string;
   } | null;
 
-  storeChangeRequests?: any[];
+  storeChangeRequests: {
+    id: string;
+    status: string;
+    createdAt: string;
+  }[];
 };
+
+function asRecord(value: unknown): JsonRecord | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+
+  return value as JsonRecord;
+}
+
+function asString(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function asNullableString(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+function asNumber(value: unknown, fallback = 0): number {
+  const parsed =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim()
+        ? Number(value)
+        : fallback;
+
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function asNullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  const parsed = asNumber(value, Number.NaN);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function asBoolean(value: unknown): boolean {
+  return value === true;
+}
+
+function asStringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
+function normalizeVendorDetails(value: unknown): VendorDetails | null {
+  const raw = asRecord(value);
+  if (!raw) return null;
+
+  const vendor = asRecord(raw.vendor) ?? raw;
+  const owner = asRecord(raw.user) ?? asRecord(raw.owner);
+  const location = asRecord(raw.location);
+  const payout = asRecord(raw.payout);
+  const settings = asRecord(raw.settings);
+  const verification = asRecord(raw.verification) ?? vendor;
+  const productSummary = asRecord(raw.productSummary);
+  const products = Array.isArray(raw.products) ? raw.products.slice(0, 8) : [];
+  const categories = Array.isArray(raw.categories) ? raw.categories : [];
+  const openingHours = Array.isArray(raw.openingHours)
+    ? raw.openingHours
+    : [];
+  const requestRecords = Array.isArray(raw.storeChangeRequests)
+    ? raw.storeChangeRequests
+        .map(asRecord)
+        .filter((request): request is JsonRecord => request !== null)
+    : [];
+  const storeChangeRequests = requestRecords.map((request) => ({
+    id: asString(request.id),
+    status: asString(request.status),
+    createdAt: asString(request.createdAt),
+  }));
+  const pendingRequestRecord = asRecord(raw.pendingChangeRequest);
+  const pendingChangeRequest = pendingRequestRecord
+    ? {
+        id: asString(pendingRequestRecord.id),
+        storeName: asNullableString(pendingRequestRecord.storeName),
+        ownerName: asNullableString(pendingRequestRecord.ownerName),
+        phone: asNullableString(pendingRequestRecord.phone),
+        businessCategory: asNullableString(
+          pendingRequestRecord.businessCategory,
+        ),
+        tradeLicenseNumber: asNullableString(
+          pendingRequestRecord.tradeLicenseNumber,
+        ),
+        nidNumber: asNullableString(pendingRequestRecord.nidNumber),
+        taxIdentificationNumber: asNullableString(
+          pendingRequestRecord.taxIdentificationNumber,
+        ),
+        oldStoreName: asNullableString(pendingRequestRecord.oldStoreName),
+        oldOwnerName: asNullableString(pendingRequestRecord.oldOwnerName),
+        oldPhone: asNullableString(pendingRequestRecord.oldPhone),
+        oldBusinessCategory: asNullableString(
+          pendingRequestRecord.oldBusinessCategory,
+        ),
+        oldTradeLicenseNumber: asNullableString(
+          pendingRequestRecord.oldTradeLicenseNumber,
+        ),
+        oldNidNumber: asNullableString(pendingRequestRecord.oldNidNumber),
+        oldTaxIdNumber: asNullableString(pendingRequestRecord.oldTaxIdNumber),
+        reason: asNullableString(pendingRequestRecord.reason),
+        createdAt: asString(pendingRequestRecord.createdAt),
+        status: asString(pendingRequestRecord.status, "PENDING"),
+      }
+    : null;
+
+  const normalizedProducts = products
+    .map(asRecord)
+    .filter((product): product is JsonRecord => product !== null)
+    .map((product) => {
+      const category = asRecord(product.category);
+      const brand = asRecord(product.brand);
+      const pricing = asRecord(product.pricing);
+
+      return {
+        id: asString(product.id),
+        title: asString(product.title, "Unnamed product"),
+        sku: asString(product.sku),
+        slug: asString(product.slug),
+        stockQuantity: asNumber(product.stockQuantity),
+        images: asStringArray(product.images),
+        category: category
+          ? {
+              id: asString(category.id),
+              name: asString(category.name),
+            }
+          : null,
+        brand: brand
+          ? {
+              id: asString(brand.id),
+              name: asString(brand.name),
+              logo: asNullableString(brand.logo),
+            }
+          : null,
+        pricing: pricing
+          ? {
+              customerRegularPrice: asNumber(pricing.customerRegularPrice),
+              customerSalePrice: asNullableNumber(pricing.customerSalePrice),
+            }
+          : null,
+      };
+    });
+
+  return {
+    vendor: {
+      id: asString(vendor.id),
+      storeName: asString(vendor.storeName, "Vendor"),
+      businessCategory: asNullableString(vendor.businessCategory),
+      status: asString(vendor.status, "UNKNOWN"),
+      commissionRate: asNumber(vendor.commissionRate),
+      createdAt: asString(vendor.createdAt),
+      updatedAt: asString(vendor.updatedAt),
+    },
+    owner: owner
+      ? {
+          id: asString(owner.id),
+          fullName: asNullableString(raw.fullName ?? owner.fullName),
+          email: asNullableString(raw.email ?? owner.email),
+          phone: asNullableString(raw.phone ?? owner.phone),
+          role: asString(owner.role),
+          status: asString(owner.status),
+        }
+      : null,
+    location: location
+      ? {
+          division: asNullableString(location.division),
+          district: asNullableString(location.district),
+          upazila: asNullableString(location.upazila),
+          area: asNullableString(location.area),
+          fullAddress: asString(location.fullAddress),
+          latitude: asNullableNumber(location.latitude),
+          longitude: asNullableNumber(location.longitude),
+        }
+      : null,
+    verification: {
+      nidNumber: asString(verification.nidNumber),
+      nidDocumentUrl: asNullableString(verification.nidDocumentUrl),
+      tradeLicenseNumber: asNullableString(verification.tradeLicenseNumber),
+      tradeLicenseDocUrl: asNullableString(verification.tradeLicenseDocUrl),
+      taxIdentificationNumber: asNullableString(
+        verification.taxIdentificationNumber,
+      ),
+      tinDocUrl: asNullableString(verification.tinDocUrl),
+    },
+    payout: payout
+      ? {
+          payoutMethod: asString(payout.payoutMethod),
+          bankName: asNullableString(payout.bankName),
+          bankAccountNumber: asNullableString(payout.bankAccountNumber),
+          bankAccountHolder: asNullableString(payout.bankAccountHolder),
+          mobileBankingNumber: asNullableString(payout.mobileBankingNumber),
+        }
+      : null,
+    settings: settings
+      ? {
+          description: asNullableString(settings.description),
+          phone: asNullableString(settings.phone),
+          email: asNullableString(settings.email),
+          logoUrl: asNullableString(settings.logoUrl),
+          bannerUrl: asNullableString(settings.bannerUrl),
+          deliveryAvailable: asBoolean(settings.deliveryAvailable),
+          cityDeliveryCharge: asNumber(settings.cityDeliveryCharge),
+          outsideDeliveryCharge: asNumber(settings.outsideDeliveryCharge),
+          freeDeliveryThreshold: asNumber(settings.freeDeliveryThreshold),
+          deliveryTime: asNullableString(settings.deliveryTime),
+          acceptOrders: asBoolean(settings.acceptOrders),
+          autoConfirm: asBoolean(settings.autoConfirm),
+          minimumOrder: asNumber(settings.minimumOrder),
+          cashOnDelivery: asBoolean(settings.cashOnDelivery),
+          onlinePayment: asBoolean(settings.onlinePayment),
+          storeActive: asBoolean(settings.storeActive),
+          vacationMode: asBoolean(settings.vacationMode),
+          vacationStart: asNullableString(settings.vacationStart),
+          vacationEnd: asNullableString(settings.vacationEnd),
+          showPhone: asBoolean(settings.showPhone),
+          showEmail: asBoolean(settings.showEmail),
+          showAddress: asBoolean(settings.showAddress),
+        }
+      : null,
+    openingHours: openingHours
+      .map(asRecord)
+      .filter((hour): hour is JsonRecord => hour !== null)
+      .map((hour, index) => ({
+        id: asString(hour.id, `opening-hour-${index}`),
+        dayOfWeek: asNumber(hour.dayOfWeek, -1),
+        enabled: asBoolean(hour.enabled),
+        open: asNullableString(hour.open),
+        close: asNullableString(hour.close),
+      })),
+    products: normalizedProducts,
+    productSummary: {
+      totalProducts: asNumber(productSummary?.totalProducts),
+      totalStock: asNumber(productSummary?.totalStock),
+      inStock: asNumber(productSummary?.inStock),
+      lowStock: asNumber(productSummary?.lowStock),
+      outOfStock: asNumber(productSummary?.outOfStock),
+    },
+    categories: categories
+      .map(asRecord)
+      .filter((category): category is JsonRecord => category !== null)
+      .map((category, index) => ({
+        id: asString(category.id, `category-${index}`),
+        name: asString(category.name, "Unnamed category"),
+        productCount: asNumber(category.productCount),
+      })),
+    pendingChangeRequest,
+    storeChangeRequests,
+  };
+}
 
 // =====================================================
 // PROPS
@@ -236,7 +491,9 @@ function Section({
 // INFO ROW
 // =====================================================
 
-function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
+type InfoValue = string | number | React.ReactElement | null | undefined;
+
+function InfoRow({ label, value }: { label: string; value: InfoValue }) {
   return (
     <div className="flex flex-col gap-1 border-b border-slate-100 py-2.5 last:border-0">
       <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
@@ -244,7 +501,7 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
       </span>
 
       <span className="break-words text-sm text-slate-700">
-        {value || "â€”"}
+        {value ?? "â€”"}
       </span>
     </div>
   );
@@ -292,6 +549,17 @@ function formatMoney(value: number | null | undefined) {
   return `à§³${Number(value).toLocaleString("en-BD")}`;
 }
 
+function formatDate(value: string, locale = "en-BD") {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return "â€”";
+
+  return date.toLocaleDateString(locale, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 // =====================================================
 // MASK ACCOUNT
 // =====================================================
@@ -316,18 +584,21 @@ export default function VendorDetailsSidebar({
   onStatusChange,
   onVendorUpdated,
 }: Props) {
-  const [data, setData] = React.useState<VendorDetails | null>(null);
+  const [loadedVendor, setLoadedVendor] = React.useState<{
+    id: string;
+    details: VendorDetails;
+  } | null>(null);
 
   const [loading, setLoading] = React.useState(false);
+  const [reloadVersion, setReloadVersion] = React.useState(0);
 
   const [error, setError] = React.useState("");
+  const data = loadedVendor?.id === vendorId ? loadedVendor.details : null;
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
 
   const [isReviewingChange, setIsReviewingChange] = useState(false);
   const [rejectionNote, setRejectionNote] = useState("");
   const [showRejectInput, setShowRejectInput] = useState(false);
-
-  const supabase = createClient();
 
   const getAccessToken = async () => {
     const {
@@ -339,26 +610,6 @@ export default function VendorDetailsSidebar({
     }
 
     return session.access_token;
-  };
-
-  const fetchVendorData = async () => {
-    if (!vendorId) return;
-    try {
-      const accessToken = await getAccessToken();
-      const response = await fetch(`${API_BASE_URL}/api/vendors/${vendorId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-      });
-      const result = await response.json();
-      if (result.success) {
-        setData(result.data);
-      }
-    } catch {
-      // Ignore
-    }
   };
 
   const handleReviewChangeRequest = async (status: "APPROVED" | "REJECTED") => {
@@ -380,10 +631,13 @@ export default function VendorDetailsSidebar({
           }),
         },
       );
-      const res = await response.json();
-      if (!response.ok || !res.success) {
+      const result: unknown = await response.json();
+      const res = asRecord(result);
+      if (!response.ok || res?.success !== true) {
         throw new Error(
-          res?.error || res?.message || "কার্যক্রম সম্পন্ন করা যায়নি",
+          asString(res?.error) ||
+            asString(res?.message) ||
+            "কার্যক্রম সম্পন্ন করা যায়নি",
         );
       }
       toast.success(
@@ -396,9 +650,9 @@ export default function VendorDetailsSidebar({
       if (onVendorUpdated) {
         onVendorUpdated();
       }
-      await fetchVendorData();
-    } catch (err: any) {
-      toast.error(err.message || "সমস্যা হয়েছে");
+      setReloadVersion((version) => version + 1);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "সমস্যা হয়েছে");
     } finally {
       setIsReviewingChange(false);
     }
@@ -426,22 +680,26 @@ export default function VendorDetailsSidebar({
         },
       );
 
-      const res = await response.json();
+      const result: unknown = await response.json();
+      const res = asRecord(result);
       if (!response.ok) {
         throw new Error(
-          res?.message ||
-            res?.error ||
+          asString(res?.message) ||
+            asString(res?.error) ||
             "à¦¸à§à¦Ÿà§à¦¯à¦¾à¦Ÿà¦¾à¦¸ à¦ªà¦°à¦¿à¦¬à¦°à§à¦¤à¦¨ à¦¬à§à¦¯à¦°à§à¦¥ à¦¹à§Ÿà§‡à¦›à§‡",
         );
       }
 
-      setData((prev) =>
-        prev
+      setLoadedVendor((prev) =>
+        prev?.id === vendorId
           ? {
               ...prev,
-              vendor: {
-                ...prev.vendor,
-                status: newStatus,
+              details: {
+                ...prev.details,
+                vendor: {
+                  ...prev.details.vendor,
+                  status: newStatus,
+                },
               },
             }
           : null,
@@ -460,9 +718,9 @@ export default function VendorDetailsSidebar({
       );
 
       onStatusChange?.(vendorId, newStatus);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(
-        err?.message ||
+        (err instanceof Error ? err.message : null) ||
           "à¦¸à§à¦Ÿà§à¦¯à¦¾à¦Ÿà¦¾à¦¸ à¦†à¦ªà¦¡à§‡à¦Ÿ à¦•à¦°à¦¤à§‡ à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à§Ÿà§‡à¦›à§‡",
       );
     } finally {
@@ -471,11 +729,7 @@ export default function VendorDetailsSidebar({
   };
 
   useEffect(() => {
-    if (!vendorId) {
-      setData(null);
-      setError("");
-      return;
-    }
+    if (!vendorId) return;
 
     const controller = new AbortController();
 
@@ -483,8 +737,6 @@ export default function VendorDetailsSidebar({
       try {
         setLoading(true);
         setError("");
-        setData(null);
-
         // ---------------------------------------------
         // GET SUPABASE SESSION
         // ---------------------------------------------
@@ -523,27 +775,35 @@ export default function VendorDetailsSidebar({
           },
         );
 
-        const result = await response.json();
+        const result: unknown = await response.json();
+        const envelope = asRecord(result);
 
         if (!response.ok) {
           throw new Error(
-            result?.error ||
-              result?.message ||
+            asString(envelope?.error) ||
+              asString(envelope?.message) ||
               "Failed to load vendor details.",
           );
         }
 
-        if (!result?.success) {
+        if (envelope?.success !== true) {
           throw new Error(
-            result?.error ||
-              result?.message ||
+            asString(envelope?.error) ||
+              asString(envelope?.message) ||
               "Failed to load vendor details.",
           );
         }
 
-        setData(result.data);
+        const vendorDetails = normalizeVendorDetails(envelope.data);
+        if (!vendorDetails) {
+          throw new Error("Vendor details response was incomplete.");
+        }
+
+        if (!controller.signal.aborted) {
+          setLoadedVendor({ id: vendorId, details: vendorDetails });
+        }
       } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") {
+        if (controller.signal.aborted) {
           return;
         }
 
@@ -551,14 +811,16 @@ export default function VendorDetailsSidebar({
           err instanceof Error ? err.message : "Failed to load vendor details.",
         );
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     loadVendor();
 
     return () => controller.abort();
-  }, [vendorId]);
+  }, [vendorId, reloadVersion]);
 
   // =====================================================
   // HIDE SIDEBAR
@@ -642,10 +904,10 @@ export default function VendorDetailsSidebar({
 
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={() => setReloadVersion((version) => version + 1)}
                 className="mt-3 rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white"
               >
-                Reload
+                Retry
               </button>
             </div>
           )}
@@ -668,9 +930,10 @@ export default function VendorDetailsSidebar({
                           পরিবর্তন অনুরোধ
                         </span>
                         <span className="text-[11px] font-medium text-amber-800">
-                          {new Date(
+                          {formatDate(
                             data.pendingChangeRequest.createdAt,
-                          ).toLocaleDateString("bn-BD")}
+                            "bn-BD",
+                          )}
                         </span>
                       </div>
                       <h4 className="mt-1 text-sm font-bold text-slate-800">
@@ -951,14 +1214,7 @@ export default function VendorDetailsSidebar({
 
                   <InfoRow
                     label="Joined"
-                    value={new Date(data.vendor.createdAt).toLocaleDateString(
-                      "en-BD",
-                      {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      },
-                    )}
+                    value={formatDate(data.vendor.createdAt)}
                   />
                 </div>
               </Section>
