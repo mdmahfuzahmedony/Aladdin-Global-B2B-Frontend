@@ -10,7 +10,6 @@ import {
   Star,
   ShoppingCart,
   ArrowLeftRight,
-  Package,
 } from "lucide-react";
 
 import { useCompare } from "@/context/CompareContext";
@@ -48,7 +47,6 @@ export default function ProductCard({
   rating,
   reviewsCount,
   moq,
-  stockQuantity,
   shortDescription,
   isNew,
   badgeText,
@@ -111,13 +109,6 @@ export default function ProductCard({
           ((effectiveRegularPrice - displayPrice) / effectiveRegularPrice) * 100
         )
       : null;
-
-  const realStock =
-    typeof stockQuantity === "number"
-      ? stockQuantity
-      : stockQuantity
-        ? Number(stockQuantity)
-        : 0;
 
   const getAccessToken = async () => {
     const {
@@ -360,24 +351,11 @@ export default function ProductCard({
           ) : null}
         </div>
 
-        {/* STOCK INFO ROW */}
-        <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-slate-700 px-1 sm:px-1.5">
-          <Package size={13} className="shrink-0 text-emerald-500" />
-          <span>
-            {realStock > 0 ? (
-              <>
-                {t("stock")} <span className="font-bold text-slate-900">{realStock}</span> {t("pcs")}
-              </>
-            ) : (
-              <span className="font-bold text-rose-500">{t("outOfStock")}</span>
-            )}
-          </span>
-          {moq && moq !== "N/A" && (
-            <span className="ml-1 text-[10px] font-normal text-slate-400">
-              ({t("moq")}: {moq})
-            </span>
-          )}
-        </div>
+        {moq && moq !== "N/A" && (
+          <div className="mt-1 px-1 text-[10px] font-normal text-slate-400 sm:px-1.5">
+            {t("moq")}: {moq}
+          </div>
+        )}
       </div>
 
       {/* BOTTOM ADD TO CART BUTTON */}
