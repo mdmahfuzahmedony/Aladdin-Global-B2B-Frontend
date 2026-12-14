@@ -4,14 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "react-toastify";
 import type { ProductDetails } from "../types";
-import ProductReview from "./ProductReviews";
 import ProductCategorySpecs from "./ProductCategoryAttributes";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   FileText,
   Sliders,
   Store,
-  MessageSquareQuote,
   HelpCircle,
   Star,
   Clock,
@@ -28,7 +26,6 @@ type TabKey =
   | "description"
   | "specification"
   | "vendor"
-  | "reviews"
   | "questions";
 
 type Props = {
@@ -145,11 +142,6 @@ export default function ProductTabs({ product }: Props) {
       key: "vendor",
       label: "Vendor Information",
       icon: <Store size={15} />,
-    },
-    {
-      key: "reviews",
-      label: `${t("customerReviews")} (${product.reviewCount || 0})`,
-      icon: <MessageSquareQuote size={15} />,
     },
     {
       key: "questions",
@@ -501,19 +493,6 @@ export default function ProductTabs({ product }: Props) {
                   </div>
                 </form>
               )}
-            </div>
-          </div>
-        )}
-
-        {/* Customer Reviews */}
-        {activeTab === "reviews" && (
-          <div className="space-y-4">
-            <h3 className="text-base font-bold text-[#12233f]">
-              Customer Reviews ({product.reviewCount || 0})
-            </h3>
-
-            <div className="mt-4">
-              <ProductReview productId={product.id} />
             </div>
           </div>
         )}

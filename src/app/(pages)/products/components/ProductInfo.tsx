@@ -565,9 +565,9 @@ export default function ProductInfo({ product, onColorChange }: Props) {
         </h1>
       </div>
 
-      {/* 2. RATING, REVIEWS, SOLD & ACTIONS (SHARE & LIKE) */}
+      {/* 2. RATING, REVIEWS & ACTIONS (SHARE & LIKE) */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-        {/* Left: Star rating | Reviews | Sold */}
+        {/* Left: Star rating | Reviews */}
         <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
           <div className="flex items-center gap-1.5 rounded-md bg-amber-50 px-2 py-0.5 border border-amber-200/60">
             <div className="flex text-amber-500">
@@ -595,12 +595,6 @@ export default function ProductInfo({ product, onColorChange }: Props) {
 
           <span className="text-slate-600 font-medium">
             <b className="text-slate-900">{product.reviewCount ?? 0}</b> Reviews
-          </span>
-
-          <span className="text-slate-300">|</span>
-
-          <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 border border-emerald-100">
-            {soldCount} Sold
           </span>
         </div>
 
@@ -771,6 +765,9 @@ export default function ProductInfo({ product, onColorChange }: Props) {
                   ? `${product.vendor.positiveSellerRating}% Positive Rating`
                   : "96% Positive Rating"}
               </span>
+            </span>
+            <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-100">
+              {soldCount} Sold
             </span>
           </div>
         </div>
