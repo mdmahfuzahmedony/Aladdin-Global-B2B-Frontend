@@ -92,14 +92,10 @@ export default function TopRatedCard({
         </div>
       </div>
 
-      {/* PRICE & MOQ */}
+      {/* PRICE */}
       <div className="mt-2 border-t border-slate-100 pt-2 sm:mt-3 sm:pt-3">
         <div className="break-words text-xs font-extrabold text-[#12233F] sm:text-sm">
           ৳{product.price.toLocaleString()}
-        </div>
-
-        <div className="mt-0.5 text-[9px] text-slate-500 sm:text-[10px]">
-          MOQ: {product.moq}
         </div>
       </div>
     </div>

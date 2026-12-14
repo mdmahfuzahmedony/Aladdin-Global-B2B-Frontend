@@ -351,11 +351,6 @@ export default function ProductCard({
           ) : null}
         </div>
 
-        {moq && moq !== "N/A" && (
-          <div className="mt-1 px-1 text-[10px] font-normal text-slate-400 sm:px-1.5">
-            {t("moq")}: {moq}
-          </div>
-        )}
       </div>
 
       {/* BOTTOM ADD TO CART BUTTON */}

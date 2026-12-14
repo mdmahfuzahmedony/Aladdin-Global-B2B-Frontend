@@ -215,11 +215,6 @@ export default function FeaturedCard({
           )}
         </div>
 
-        {product.moq && (
-          <div className="mt-1 text-[10px] text-slate-500 sm:text-[11px]">
-            {t("moq")}: {product.moq}
-          </div>
-        )}
 
         {/* ADD TO CART BUTTON */}
         <button

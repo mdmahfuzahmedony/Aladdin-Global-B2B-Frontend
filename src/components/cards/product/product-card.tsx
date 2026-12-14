@@ -272,7 +272,7 @@ export default function ProductCard({
         </div>
       </Link>
 
-      {/* Price, MOQ and Add to Cart */}
+      {/* Price and Add to Cart */}
       <div className="mt-2 border-t border-slate-100 pt-2 sm:mt-3 sm:pt-3">
         {isFlashSale && (
           <div className="mb-0.5 text-[9px] text-slate-400 line-through">
@@ -288,9 +288,7 @@ export default function ProductCard({
           ৳{displayPrice.toLocaleString("en-BD")}
         </div>
 
-        <div className="mt-0.5 flex min-w-0 items-center justify-between gap-1 text-[9px] sm:text-[10px]">
-          <span className="truncate text-slate-500">{t("moq")}: {moq}</span>
-
+        <div className="mt-0.5 flex min-w-0 items-center justify-end gap-1 text-[9px] sm:text-[10px]">
           {isFlashSale && (
             <span className="shrink-0 font-semibold text-rose-600">
               {flashSaleStock ?? 0} {t("left")}
