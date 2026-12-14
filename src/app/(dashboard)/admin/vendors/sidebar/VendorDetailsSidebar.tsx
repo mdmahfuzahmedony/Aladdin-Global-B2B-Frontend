@@ -233,10 +233,25 @@ function asStringArray(value: unknown): string[] {
 }
 
 function normalizeVendorDetails(value: unknown): VendorDetails | null {
-  const raw = asRecord(value);
+  let raw = asRecord(value);
+  for (let depth = 0; raw && depth < 3; depth += 1) {
+    if (asRecord(raw.vendor) || typeof raw.id === "string") {
+      break;
+    }
+
+    const nestedData = asRecord(raw.data);
+    if (!nestedData) {
+      break;
+    }
+    raw = nestedData;
+  }
   if (!raw) return null;
 
-  const vendor = asRecord(raw.vendor) ?? raw;
+  const vendor =
+    asRecord(raw.vendor) ?? (typeof raw.id === "string" ? raw : null);
+  if (!vendor || typeof vendor.id !== "string" || !vendor.id.trim()) {
+    return null;
+  }
   const owner = asRecord(raw.user) ?? asRecord(raw.owner);
   const location = asRecord(raw.location);
   const payout = asRecord(raw.payout);
@@ -594,6 +609,7 @@ export default function VendorDetailsSidebar({
 
   const [error, setError] = React.useState("");
   const data = loadedVendor?.id === vendorId ? loadedVendor.details : null;
+  const isLoading = loading || (Boolean(vendorId) && !data && !error);
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
 
   const [isReviewingChange, setIsReviewingChange] = useState(false);
@@ -778,7 +794,7 @@ export default function VendorDetailsSidebar({
         const result: unknown = await response.json();
         const envelope = asRecord(result);
 
-        if (!response.ok) {
+        if (!response.ok || envelope?.success === false) {
           throw new Error(
             asString(envelope?.error) ||
               asString(envelope?.message) ||
@@ -786,16 +802,12 @@ export default function VendorDetailsSidebar({
           );
         }
 
-        if (envelope?.success !== true) {
-          throw new Error(
-            asString(envelope?.error) ||
-              asString(envelope?.message) ||
-              "Failed to load vendor details.",
-          );
-        }
-
-        const vendorDetails = normalizeVendorDetails(envelope.data);
-        if (!vendorDetails) {
+        const responseData =
+          envelope && Object.prototype.hasOwnProperty.call(envelope, "data")
+            ? envelope.data
+            : result;
+        const vendorDetails = normalizeVendorDetails(responseData);
+        if (!vendorDetails || vendorDetails.vendor.id !== vendorId) {
           throw new Error("Vendor details response was incomplete.");
         }
 
@@ -857,7 +869,7 @@ export default function VendorDetailsSidebar({
             </p>
 
             <h2 className="mt-1 text-lg font-bold">
-              {data?.vendor?.storeName || "Vendor"}
+              {data?.vendor?.storeName ?? "Vendor"}
             </h2>
           </div>
 
@@ -875,7 +887,7 @@ export default function VendorDetailsSidebar({
         <div className="flex-1 overflow-y-auto">
           {/* Loading */}
 
-          {loading && (
+          {isLoading && (
             <div className="space-y-4 p-5">
               {[1, 2, 3, 4, 5].map((item) => (
                 <div
@@ -894,7 +906,7 @@ export default function VendorDetailsSidebar({
 
           {/* Error */}
 
-          {!loading && error && (
+          {!isLoading && error && (
             <div className="m-5 rounded-xl border border-red-200 bg-red-50 p-4">
               <p className="text-sm font-semibold text-red-700">
                 Unable to load vendor
@@ -914,7 +926,7 @@ export default function VendorDetailsSidebar({
 
           {/* Data */}
 
-          {!loading && !error && data && (
+          {!isLoading && !error && data && (
             <>
               {/* PENDING STORE CHANGE REQUEST BANNER & CARD */}
               {data.pendingChangeRequest && (
@@ -1679,6 +1691,21 @@ export default function VendorDetailsSidebar({
                 </div>
               </Section>
             </>
+          )}
+
+          {!isLoading && !error && !data && (
+            <div className="m-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-sm font-semibold text-slate-700">
+                Vendor details are unavailable.
+              </p>
+              <button
+                type="button"
+                onClick={() => setReloadVersion((version) => version + 1)}
+                className="mt-3 rounded-lg bg-slate-700 px-3 py-2 text-xs font-semibold text-white"
+              >
+                Retry
+              </button>
+            </div>
           )}
         </div>
 

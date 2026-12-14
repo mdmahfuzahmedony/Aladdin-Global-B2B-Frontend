@@ -42,6 +42,19 @@ type Vendor = {
   pendingChangeRequest?: any;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isVendorRecord(value: unknown): value is Record<string, unknown> {
+  if (!isRecord(value)) return false;
+
+  return (
+    (typeof value.id === "string" && value.id.trim() !== "") ||
+    typeof value.id === "number"
+  );
+}
+
 export default function VendorsPage() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,6 +87,11 @@ export default function VendorsPage() {
     isBulk: false,
   });
   const [isDeleting, setIsDeleting] = useState(false);
+  const selectVendorDetails = (vendor: Vendor | null | undefined) => {
+    if (vendor?.id) {
+      setSelectedVendorId(vendor.id);
+    }
+  };
 
   // =====================================================
   // SUPABASE
@@ -132,23 +150,41 @@ export default function VendorsPage() {
         );
       }
 
-      const mappedVendors: Vendor[] = (result.data || []).map(
-        (vendor: any) => ({
+      const vendorRecords: Record<string, unknown>[] = Array.isArray(
+        result.data,
+      )
+        ? result.data.filter(isVendorRecord)
+        : [];
+
+      const mappedVendors: Vendor[] = vendorRecords.map((vendor) => {
+        const location = isRecord(vendor.location) ? vendor.location : null;
+        const storeName =
+          typeof vendor.storeName === "string" && vendor.storeName.trim()
+            ? vendor.storeName
+            : "Unnamed Store";
+
+        return {
           id: String(vendor.id),
 
-          storeName: vendor.storeName || "Unnamed Store",
+          storeName,
 
-          ownerName: vendor.fullName || "Unknown Owner",
+          ownerName:
+            typeof vendor.fullName === "string"
+              ? vendor.fullName
+              : "Unknown Owner",
 
-          email: vendor.email || "No email",
+          email: typeof vendor.email === "string" ? vendor.email : "No email",
 
-          phone: vendor.phone || "No phone",
+          phone: typeof vendor.phone === "string" ? vendor.phone : "No phone",
 
-          category: vendor.businessCategory || "Not specified",
+          category:
+            typeof vendor.businessCategory === "string"
+              ? vendor.businessCategory
+              : "Not specified",
 
           status: vendor.status as VendorStatus,
 
-          joined: vendor.createdAt
+          joined: typeof vendor.createdAt === "string"
             ? new Date(vendor.createdAt).toLocaleDateString("en-GB", {
                 day: "2-digit",
                 month: "short",
@@ -157,15 +193,16 @@ export default function VendorsPage() {
             : "—",
 
           location:
-            [vendor.location?.district, vendor.location?.division]
+            [location?.district, location?.division]
+              .filter((value): value is string => typeof value === "string")
               .filter(Boolean)
               .join(", ") || "Not specified",
 
           hasPendingChangeRequest: Boolean(vendor.hasPendingChangeRequest),
 
           pendingChangeRequest: vendor.pendingChangeRequest ?? null,
-        }),
-      );
+        };
+      });
 
       setVendors(mappedVendors);
     } catch (err: any) {
@@ -754,7 +791,7 @@ export default function VendorsPage() {
                   filteredVendors.map((vendor) => (
                     <tr
                       key={vendor.id}
-                      onClick={() => setSelectedVendorId(vendor.id)}
+                      onClick={() => selectVendorDetails(vendor)}
                       className="cursor-pointer border-b border-slate-100 transition hover:bg-slate-50/70"
                     >
                       {/* CHECKBOX */}
@@ -776,13 +813,13 @@ export default function VendorsPage() {
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-3">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-sm font-bold text-amber-700">
-                            {vendor.storeName.charAt(0)}
+                            {vendor.storeName?.charAt(0) || "—"}
                           </div>
 
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
                               <p className="text-sm font-semibold text-[#12233F]">
-                                {vendor.storeName}
+                                {vendor.storeName || "—"}
                               </p>
                               {vendor.hasPendingChangeRequest && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-300 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-700 animate-pulse">
@@ -850,7 +887,7 @@ export default function VendorsPage() {
                           <button
                             type="button"
                             title="View vendor"
-                            onClick={() => setSelectedVendorId(vendor.id)}
+                            onClick={() => selectVendorDetails(vendor)}
                             className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600"
                           >
                             <Eye size={17} />
