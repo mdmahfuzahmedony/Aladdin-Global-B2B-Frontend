@@ -261,7 +261,7 @@ export default function BestSellers() {
               grid min-w-0 grid-flow-col auto-cols-[calc((100%-12px)/2)]
               gap-3 overflow-x-auto px-0 pb-3
               snap-x snap-mandatory overscroll-x-contain
-              scroll-smooth touch-pan-x
+              scroll-smooth
               [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
               sm:auto-cols-[calc((100%-24px)/3)]
               md:auto-cols-[calc((100%-48px)/4)]

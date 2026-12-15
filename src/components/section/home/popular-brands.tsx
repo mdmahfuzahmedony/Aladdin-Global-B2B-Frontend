@@ -145,14 +145,13 @@ export default function PopularBrands() {
             className="
               flex w-full min-w-0
               gap-1.5 sm:gap-3 lg:gap-4
-              overflow-x-auto overflow-y-hidden
+              overflow-x-auto
               scroll-smooth
               pb-2 pt-1
               [scrollbar-width:none]
               [-ms-overflow-style:none]
               [&::-webkit-scrollbar]:hidden
               snap-x snap-mandatory
-              touch-pan-x
             "
           >
             {loading ? (

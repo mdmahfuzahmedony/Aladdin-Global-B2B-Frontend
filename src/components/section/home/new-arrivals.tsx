@@ -308,7 +308,7 @@ export default function NewArrivalsPage() {
 
                 overflow-x-auto px-0 pb-3
                 snap-x snap-mandatory overscroll-x-contain
-                scroll-smooth touch-pan-x
+                scroll-smooth
 
                 [scrollbar-width:none]
                 [&::-webkit-scrollbar]:hidden

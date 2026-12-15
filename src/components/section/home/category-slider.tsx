@@ -211,11 +211,10 @@ export default function CategorySlider() {
               className="
                 flex w-full min-w-0
                 gap-0.5
-                overflow-x-auto overflow-y-hidden
+                overflow-x-auto
                 pb-2 pt-1
                 scroll-smooth
                 snap-x snap-mandatory
-                touch-pan-x
                 [scrollbar-width:none]
                 [-ms-overflow-style:none]
                 [&::-webkit-scrollbar]:hidden
