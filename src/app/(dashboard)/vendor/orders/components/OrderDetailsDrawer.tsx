@@ -381,7 +381,6 @@ export default function OrderDetailsDrawer({
     setBookingError("");
 
     try {
-      const supabase = createClient();
       const { data: sessionData, error: sessionError } =
         await appAuth.getAuthSession();
 
@@ -448,7 +447,6 @@ export default function OrderDetailsDrawer({
     setBookingError("");
 
     try {
-      const supabase = createClient();
       const { data: sessionData } = await appAuth.getAuthSession();
       const token = sessionData.session?.access_token;
 
