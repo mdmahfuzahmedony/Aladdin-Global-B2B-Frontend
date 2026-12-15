@@ -12,16 +12,18 @@ type Props = {
 };
 
 const CATEGORIES = [
-  "Electronics",
-  "Apparel",
+  "Grocery",
+  "Fashion",
+  "Electronics & Electricals",
   "Home & Living",
-  "Beauty",
-  "Kitchen",
-  "Industrial",
+  "Health & Beauty",
+  "Sports & Fitness",
+  "Toys & Games",
   "Automotive",
-  "Stationery",
-  "Sports",
-  "Other",
+  "Books & Stationery",
+  "Gifts & Crafts",
+  "Industrial & Machinery",
+  "Software & Services",
 ];
 
 export function BusinessInfoStep({ data, onChange }: Props) {

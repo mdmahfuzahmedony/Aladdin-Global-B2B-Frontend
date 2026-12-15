@@ -135,9 +135,6 @@ export default function HeroImageSlider() {
               }}
             />
 
-            {/* Dark gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#12233F]/90 via-[#12233F]/30 to-transparent" />
-
             {/* Banner content */}
             {/* <div className="absolute inset-0 z-10 flex items-end">
               <div className="mx-auto w-full max-w-[1500px] px-3 pb-2 sm:px-14 sm:pb-8 lg:px-20">
@@ -194,7 +191,7 @@ export default function HeroImageSlider() {
 
       {/* Dots indicator */}
       {sliderImages.length > 1 && (
-        <div className="absolute bottom-3 right-4 z-20 flex gap-2 sm:bottom-5 sm:right-8">
+        <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-2 sm:bottom-5">
           {sliderImages.map((slide, index) => (
             <button
               key={slide.id}
@@ -204,7 +201,7 @@ export default function HeroImageSlider() {
               aria-current={currentIndex === index ? "true" : undefined}
               className={`h-2.5 rounded-full transition-all ${
                 currentIndex === index
-                  ? "w-8 bg-[#d6a419]"
+                  ? "w-3 bg-[#d6a419]"
                   : "w-2.5 bg-white/50"
               }`}
             />
