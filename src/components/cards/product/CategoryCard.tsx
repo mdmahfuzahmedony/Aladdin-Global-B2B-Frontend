@@ -26,10 +26,10 @@ export default function CategoryCard({
   return (
     <Link
       href={`/categories/${category.slug}`}
-      className="group block text-center"
+      className="block text-center"
     >
       <div
-        className={`mx-auto flex ${imageSize} aspect-square shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-xs transition-all duration-300 group-hover:scale-105 group-hover:border-[#d6a419] group-hover:shadow-sm`}
+        className={`mx-auto flex ${imageSize} aspect-square shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-xs`}
       >
         {category.image ? (
           <img
@@ -47,7 +47,7 @@ export default function CategoryCard({
       </div>
 
       {/* Category Name */}
-      <h3 className="mt-1.5 line-clamp-2 text-[10.5px] font-semibold leading-tight text-[#12233F] transition-colors group-hover:text-[#d6a419] sm:text-xs lg:text-[12.5px]">
+      <h3 className="mt-1.5 line-clamp-2 text-[10.5px] font-semibold leading-tight text-[#12233F] sm:text-xs lg:text-[12.5px]">
         {category.name}
       </h3>
     </Link>
