@@ -78,6 +78,11 @@ export type VendorOrderDetails = {
     unitPrice?: number;
     totalPrice?: number;
     productImage?: string;
+    product?: {
+      deliverySettings?: {
+        scope?: string | null;
+      } | null;
+    } | null;
   }[];
 };
 
@@ -171,6 +176,15 @@ function getItemName(item: VendorOrderDetails["items"][number]): string {
   return item.productName || item.productTitle || "Product";
 }
 
+function isUpazilaBasedOrder(order: VendorOrderDetails | null | undefined) {
+  return (
+    order?.items.some(
+      (item) =>
+        item.product?.deliverySettings?.scope === "UPAZILA_BASED",
+    ) ?? false
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /*                              REUSABLE COMPONENTS                           */
 /* -------------------------------------------------------------------------- */
@@ -260,6 +274,15 @@ export default function OrderDetailsDrawer({
     setBookingError("");
     setTrackingLoading(false);
 
+    if (isUpazilaBasedOrder(order)) {
+      setCourierBooked(false);
+      setBookingMessage("");
+      setTrackingCode("");
+      setConsignmentId("");
+      setDeliveryStatus("");
+      return;
+    }
+
     if (
       order?.courierShipment &&
       order.courierShipment.bookingStatus === "SUCCESS"
@@ -281,7 +304,7 @@ export default function OrderDetailsDrawer({
   }, [order]);
 
   const handleSendToCourier = async () => {
-    if (!order?.id || bookingLoading) return;
+    if (!order?.id || isUpazilaBasedOrder(order) || bookingLoading) return;
 
     setBookingLoading(true);
     setBookingMessage("");
@@ -349,7 +372,7 @@ export default function OrderDetailsDrawer({
   };
 
   const handleRefreshTracking = async () => {
-    if (!order?.id || trackingLoading) return;
+    if (!order?.id || isUpazilaBasedOrder(order) || trackingLoading) return;
 
     setTrackingLoading(true);
     setBookingError("");
@@ -585,6 +608,7 @@ export default function OrderDetailsDrawer({
               </section>
 
               {/* Steadfast Courier Booking Section */}
+              {!isUpazilaBasedOrder(order) && (
               <section className="rounded-2xl border-2 border-emerald-500/30 bg-white p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
@@ -766,6 +790,7 @@ export default function OrderDetailsDrawer({
                   </div>
                 )}
               </section>
+              )}
 
               {/* Customer */}
               <section className="rounded-2xl border border-slate-200 bg-white p-5">

@@ -122,6 +122,7 @@ function mapOrderStatus(status?: string | null): OrderStatus {
     case "PROCESSING":
     case "PACKED":
     case "SHIPPED":
+    case "OUT_FOR_DELIVERY":
       return "PROCESSING";
 
     case "CANCELLED":

@@ -31,6 +31,7 @@ type OrderStatus =
   | "PROCESSING"
   | "PACKED"
   | "SHIPPED"
+  | "OUT_FOR_DELIVERY"
   | "DELIVERED"
   | "COMPLETED"
   | "CANCELLED"
@@ -121,6 +122,7 @@ function getStatusLabel(status: string) {
     PROCESSING: "Processing",
     PACKED: "Packed",
     SHIPPED: "Shipped",
+    OUT_FOR_DELIVERY: "Out for Delivery",
     DELIVERED: "Delivered",
     COMPLETED: "Completed",
     CANCELLED: "Cancelled",
@@ -136,6 +138,7 @@ function statusClass(status: string) {
     PROCESSING: "bg-indigo-50 text-indigo-700 ring-indigo-100",
     PACKED: "bg-violet-50 text-violet-700 ring-violet-100",
     SHIPPED: "bg-cyan-50 text-cyan-700 ring-cyan-100",
+    OUT_FOR_DELIVERY: "bg-cyan-50 text-cyan-700 ring-cyan-100",
     DELIVERED: "bg-emerald-50 text-emerald-700 ring-emerald-100",
     COMPLETED: "bg-emerald-50 text-emerald-700 ring-emerald-100",
     CANCELLED: "bg-red-50 text-red-700 ring-red-100",
@@ -413,7 +416,8 @@ export default function OrdersPage() {
     (stats.PROCESSING ?? 0) +
     (stats.CONFIRMED ?? 0) +
     (stats.PACKED ?? 0) +
-    (stats.SHIPPED ?? 0);
+    (stats.SHIPPED ?? 0) +
+    (stats.OUT_FOR_DELIVERY ?? 0);
   const completedOrders = (stats.COMPLETED ?? 0) + (stats.DELIVERED ?? 0);
 
   const pagination = useMemo(() => {
@@ -512,6 +516,7 @@ export default function OrdersPage() {
               <option value="PROCESSING">Processing</option>
               <option value="PACKED">Packed</option>
               <option value="SHIPPED">Shipped</option>
+              <option value="OUT_FOR_DELIVERY">Out for Delivery</option>
               <option value="DELIVERED">Delivered</option>
               <option value="COMPLETED">Completed</option>
               <option value="CANCELLED">Cancelled</option>

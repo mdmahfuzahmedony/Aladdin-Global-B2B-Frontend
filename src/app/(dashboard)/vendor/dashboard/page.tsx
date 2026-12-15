@@ -169,6 +169,7 @@ const formatStatus = (status: string) => {
     PROCESSING: "Processing",
     PACKED: "Packed",
     SHIPPED: "Shipped",
+    OUT_FOR_DELIVERY: "Out for Delivery",
     DELIVERED: "Delivered",
     CANCELLED: "Cancelled",
   };
@@ -220,6 +221,7 @@ function OrderStatusBadge({ status }: { status: string }) {
     CONFIRMED: "bg-blue-50 text-blue-700",
     PACKED: "bg-violet-50 text-violet-700",
     SHIPPED: "bg-violet-50 text-violet-700",
+    OUT_FOR_DELIVERY: "bg-cyan-50 text-cyan-700",
     DELIVERED: "bg-emerald-50 text-emerald-700",
     PENDING: "bg-orange-50 text-orange-700",
     CANCELLED: "bg-red-50 text-red-700",
