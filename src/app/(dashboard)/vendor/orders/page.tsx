@@ -66,6 +66,9 @@ type ApiOrder = {
       title?: string | null;
       image?: string | null;
       price?: number | string | null;
+      deliverySettings?: {
+        scope?: string | null;
+      } | null;
     } | null;
   }> | null;
   status?: string | null;
@@ -465,6 +468,34 @@ export default function VendorOrdersPage() {
   const closeOrderDetails = useCallback(() => {
     setDrawerOpen(false);
   }, []);
+
+  const handleOrderStatusUpdated = useCallback(
+    (orderId: string, status: string, paymentStatus?: string | null) => {
+      setSelectedOrder((current) =>
+        current?.id === orderId
+          ? {
+              ...current,
+              status,
+              paymentStatus: paymentStatus ?? current.paymentStatus,
+            }
+          : current,
+      );
+      setOrders((current) =>
+        current.map((order) =>
+          order.id === orderId
+            ? {
+                ...order,
+                status: mapOrderStatus(status),
+                payment: paymentStatus
+                  ? mapPaymentStatus(paymentStatus)
+                  : order.payment,
+              }
+            : order,
+        ),
+      );
+    },
+    [],
+  );
 
   const totalOrders = orders.length;
 
@@ -1029,12 +1060,14 @@ export default function VendorOrdersPage() {
       )}
 
       <OrderDetailsDrawer
-        order={selectedOrder as any}
+        key={selectedOrder?.id ?? "order-details"}
+        order={selectedOrder}
         loading={detailsLoading}
         error={detailsError}
         open={drawerOpen}
         onClose={closeOrderDetails}
         onCourierBooked={() => fetchVendorOrders()}
+        onStatusUpdated={handleOrderStatusUpdated}
       />
     </>
   );

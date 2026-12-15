@@ -21,7 +21,6 @@ import {
   CheckCircle2,
   RefreshCw,
 } from "lucide-react";
-import { createClient } from "../../../../../../lib/supabase-client";
 import { getValidImageUrl } from "../../../../../../lib/image-util";
 
 /* -------------------------------------------------------------------------- */
@@ -30,34 +29,34 @@ import { getValidImageUrl } from "../../../../../../lib/image-util";
 
 export type VendorOrderDetails = {
   id: string;
-  orderNumber: string;
-  status: string;
-  paymentStatus: string;
-  totalAmount: number;
-  subtotal: number;
-  deliveryCharge: number;
-  deliveryFee?: number;
-  discount?: number;
+  orderNumber?: string | null;
+  status?: string | null;
+  paymentStatus?: string | null;
+  totalAmount?: number | string | null;
+  subtotal?: number | string | null;
+  deliveryCharge?: number | string | null;
+  deliveryFee?: number | string | null;
+  discount?: number | string | null;
   note?: string | null;
-  createdAt: string;
+  createdAt?: string | null;
 
   customer?: {
-    fullName?: string;
-    name?: string;
-    email?: string;
-    phone?: string;
+    fullName?: string | null;
+    name?: string | null;
+    email?: string | null;
+    phone?: string | null;
   } | null;
 
-  customerName?: string;
-  customerEmail?: string;
+  customerName?: string | null;
+  customerEmail?: string | null;
 
-  shippingName?: string;
-  shippingPhone?: string;
-  shippingDivision?: string;
-  shippingDistrict?: string;
-  shippingUpazila?: string;
-  shippingArea?: string;
-  shippingAddress?: string;
+  shippingName?: string | null;
+  shippingPhone?: string | null;
+  shippingDivision?: string | null;
+  shippingDistrict?: string | null;
+  shippingUpazila?: string | null;
+  shippingArea?: string | null;
+  shippingAddress?: string | null;
 
   courierShipment?: {
     id?: string;
@@ -70,21 +69,28 @@ export type VendorOrderDetails = {
     bookedAt?: string | null;
   } | null;
 
-  items: {
+  items?: {
     id?: string;
-    productName?: string;
-    productTitle?: string;
-    quantity?: number;
-    unitPrice?: number;
-    totalPrice?: number;
-    productImage?: string;
+    productName?: string | null;
+    productTitle?: string | null;
+    quantity?: number | null;
+    unitPrice?: number | string | null;
+    totalPrice?: number | string | null;
+    productImage?: string | null;
     product?: {
+      images?: string[];
+      image?: string | null;
+      name?: string | null;
+      title?: string | null;
+      price?: number | string | null;
       deliverySettings?: {
         scope?: string | null;
       } | null;
     } | null;
-  }[];
+  }[] | null;
 };
+
+type VendorOrderItem = NonNullable<VendorOrderDetails["items"]>[number];
 
 type OrderDetailsDrawerProps = {
   order: VendorOrderDetails | null;
@@ -93,20 +99,25 @@ type OrderDetailsDrawerProps = {
   open: boolean;
   onClose: () => void;
   onCourierBooked?: (orderId: string) => void;
+  onStatusUpdated: (
+    orderId: string,
+    status: string,
+    paymentStatus?: string | null,
+  ) => void;
 };
 
 /* -------------------------------------------------------------------------- */
 /*                              HELPER FUNCTIONS                              */
 /* -------------------------------------------------------------------------- */
 
-function formatCurrency(amount?: number | null): string {
+function formatCurrency(amount?: number | string | null): string {
   return `৳${Number(amount || 0).toLocaleString("en-BD", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
 }
 
-function formatDate(date?: string): string {
+function formatDate(date?: string | null): string {
   if (!date) return "—";
 
   const parsed = new Date(date);
@@ -172,13 +183,19 @@ function getCustomerPhone(order: VendorOrderDetails): string {
   return order.customer?.phone || order.shippingPhone || "";
 }
 
-function getItemName(item: VendorOrderDetails["items"][number]): string {
-  return item.productName || item.productTitle || "Product";
+function getItemName(item: VendorOrderItem): string {
+  return (
+    item.productName ||
+    item.productTitle ||
+    item.product?.name ||
+    item.product?.title ||
+    "Product"
+  );
 }
 
 function isUpazilaBasedOrder(order: VendorOrderDetails | null | undefined) {
   return (
-    order?.items.some(
+    order?.items?.some(
       (item) =>
         item.product?.deliverySettings?.scope === "UPAZILA_BASED",
     ) ?? false
@@ -240,15 +257,29 @@ export default function OrderDetailsDrawer({
   open,
   onClose,
   onCourierBooked,
+  onStatusUpdated,
 }: OrderDetailsDrawerProps) {
+  const hasCourierBooking =
+    order?.courierShipment?.bookingStatus === "SUCCESS";
   const [bookingLoading, setBookingLoading] = useState(false);
-  const [bookingMessage, setBookingMessage] = useState("");
+  const [bookingMessage, setBookingMessage] = useState(
+    hasCourierBooking ? "অর্ডারটি ইতিমধ্যে Steadfast কুরিয়ারে বুক করা হয়েছে।" : "",
+  );
   const [bookingError, setBookingError] = useState("");
-  const [courierBooked, setCourierBooked] = useState(false);
-  const [trackingCode, setTrackingCode] = useState("");
-  const [consignmentId, setConsignmentId] = useState("");
-  const [deliveryStatus, setDeliveryStatus] = useState("");
+  const [courierBooked, setCourierBooked] = useState(hasCourierBooking);
+  const [trackingCode, setTrackingCode] = useState(
+    order?.courierShipment?.trackingCode || "",
+  );
+  const [consignmentId, setConsignmentId] = useState(
+    order?.courierShipment?.consignmentId || "",
+  );
+  const [deliveryStatus, setDeliveryStatus] = useState(
+    hasCourierBooking ? order?.courierShipment?.deliveryStatus || "PENDING" : "",
+  );
   const [trackingLoading, setTrackingLoading] = useState(false);
+  const [statusUpdating, setStatusUpdating] = useState(false);
+  const [statusUpdateError, setStatusUpdateError] = useState("");
+  const [statusUpdateMessage, setStatusUpdateMessage] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -268,40 +299,79 @@ export default function OrderDetailsDrawer({
     };
   }, [open, onClose]);
 
-  // Sync courier shipment details from the selected order
-  useEffect(() => {
-    setBookingLoading(false);
-    setBookingError("");
-    setTrackingLoading(false);
-
-    if (isUpazilaBasedOrder(order)) {
-      setCourierBooked(false);
-      setBookingMessage("");
-      setTrackingCode("");
-      setConsignmentId("");
-      setDeliveryStatus("");
+  const handleMarkDelivered = async () => {
+    if (
+      !order?.id ||
+      order.status?.toUpperCase() !== "PENDING" ||
+      statusUpdating
+    ) {
       return;
     }
 
-    if (
-      order?.courierShipment &&
-      order.courierShipment.bookingStatus === "SUCCESS"
-    ) {
-      setCourierBooked(true);
-      setBookingMessage(
-        "অর্ডারটি ইতিমধ্যে Steadfast কুরিয়ারে বুক করা হয়েছে।",
+    setStatusUpdating(true);
+    setStatusUpdateError("");
+    setStatusUpdateMessage("");
+
+    try {
+      const { data: sessionData, error: sessionError } =
+        await appAuth.getAuthSession();
+
+      if (sessionError) throw sessionError;
+
+      const token = sessionData.session?.access_token;
+
+      if (!token) {
+        throw new Error("লগইন সেশন পাওয়া যায়নি। অনুগ্রহ করে পুনরায় লগইন করুন।");
+      }
+
+      const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL;
+      if (!apiBaseUrl) {
+        throw new Error("API URL কনফিগার করা নেই।");
+      }
+
+      const response = await fetch(
+        `${apiBaseUrl}/api/vendor/orders/${encodeURIComponent(order.id)}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ status: "DELIVERED" }),
+        },
       );
-      setTrackingCode(order.courierShipment.trackingCode || "");
-      setConsignmentId(order.courierShipment.consignmentId || "");
-      setDeliveryStatus(order.courierShipment.deliveryStatus || "PENDING");
-    } else {
-      setCourierBooked(false);
-      setBookingMessage("");
-      setTrackingCode("");
-      setConsignmentId("");
-      setDeliveryStatus("");
+
+      const data = (await response.json().catch(() => null)) as {
+        success?: boolean;
+        message?: string;
+        data?: {
+          status?: string;
+          paymentStatus?: string | null;
+        };
+      } | null;
+
+      if (!response.ok || !data?.success) {
+        throw new Error(
+          data?.message || `Order status update failed (${response.status})`,
+        );
+      }
+
+      if (data.data?.status !== "DELIVERED") {
+        throw new Error("সার্ভার থেকে আপডেট করা order status পাওয়া যায়নি।");
+      }
+
+      onStatusUpdated(order.id, data.data.status, data.data.paymentStatus);
+      setStatusUpdateMessage("Order marked as delivered. This change is saved.");
+    } catch (err) {
+      setStatusUpdateError(
+        err instanceof Error
+          ? err.message
+          : "অর্ডারের স্ট্যাটাস আপডেট করা যায়নি।",
+      );
+    } finally {
+      setStatusUpdating(false);
     }
-  }, [order]);
+  };
 
   const handleSendToCourier = async () => {
     if (!order?.id || isUpazilaBasedOrder(order) || bookingLoading) return;
@@ -440,12 +510,15 @@ export default function OrderDetailsDrawer({
 
   const subtotal =
     order?.subtotal !== undefined && order.subtotal !== null
-      ? order.subtotal
+      ? Number(order.subtotal)
       : calculatedSubtotal;
 
   const customerName = order ? getCustomerName(order) : "";
   const customerEmail = order ? getCustomerEmail(order) : "";
   const customerPhone = order ? getCustomerPhone(order) : "";
+  const currentStatus = order?.status?.toUpperCase() ?? "";
+  const canUpdateDeliveryStatus =
+    currentStatus === "PENDING" || currentStatus === "DELIVERED";
 
   const addressParts = order
     ? [
@@ -497,7 +570,9 @@ export default function OrderDetailsDrawer({
               </h2>
 
               <p className="mt-0.5 truncate text-xs text-slate-500">
-                {order ? `Order #${order.orderNumber}` : "Order information"}
+                {order
+                  ? `Order #${order.orderNumber || order.id}`
+                  : "Order information"}
               </p>
             </div>
           </div>
@@ -568,7 +643,7 @@ export default function OrderDetailsDrawer({
                     </p>
 
                     <h3 className="mt-1 break-all text-xl font-bold text-[#12233F]">
-                      #{order.orderNumber}
+                      #{order.orderNumber || order.id}
                     </h3>
 
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
@@ -577,24 +652,86 @@ export default function OrderDetailsDrawer({
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
-                    <span
-                      className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${getStatusStyle(
-                        order.status,
-                      )}`}
-                    >
-                      {order.status.replaceAll("_", " ")}
-                    </span>
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
+                    {canUpdateDeliveryStatus ? (
+                      <div
+                        role="group"
+                        aria-label="Order status"
+                        className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1"
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={currentStatus === "PENDING"}
+                          disabled
+                          className={`inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                            currentStatus === "PENDING"
+                              ? "bg-amber-100 text-amber-800"
+                              : "text-slate-400"
+                          }`}
+                        >
+                          Pending
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={currentStatus === "DELIVERED"}
+                          onClick={handleMarkDelivered}
+                          disabled={
+                            currentStatus !== "PENDING" || statusUpdating
+                          }
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed ${
+                            currentStatus === "DELIVERED"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-white text-emerald-700 shadow-sm hover:bg-emerald-50 disabled:opacity-60"
+                          }`}
+                        >
+                          {statusUpdating ? (
+                            <LoaderCircle size={13} className="animate-spin" />
+                          ) : currentStatus === "DELIVERED" ? (
+                            <CheckCircle2 size={13} />
+                          ) : null}
+                          Delivery
+                        </button>
+                      </div>
+                    ) : (
+                      <span
+                        className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${getStatusStyle(
+                          order.status || "PENDING",
+                        )}`}
+                      >
+                        {(order.status || "PENDING").replaceAll("_", " ")}
+                      </span>
+                    )}
 
                     <span
-                      className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${getPaymentStyle(
-                        order.paymentStatus,
+                      className={`inline-flex max-w-full items-center rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ${getPaymentStyle(
+                        order.paymentStatus || "PENDING",
                       )}`}
                     >
-                      {order.paymentStatus.replaceAll("_", " ")}
+                      Payment: {(order.paymentStatus || "PENDING").replaceAll(
+                        "_",
+                        " ",
+                      )}
                     </span>
                   </div>
                 </div>
+
+                {statusUpdateError && (
+                  <p
+                    role="alert"
+                    className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+                  >
+                    {statusUpdateError}
+                  </p>
+                )}
+                {statusUpdateMessage && (
+                  <p
+                    role="status"
+                    className="mt-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800"
+                  >
+                    <CheckCircle2 size={16} className="shrink-0" />
+                    {statusUpdateMessage}
+                  </p>
+                )}
 
                 <div className="mt-5 border-t border-slate-100 pt-4">
                   <p className="text-sm text-slate-500">
@@ -888,13 +1025,15 @@ export default function OrderDetailsDrawer({
                           <div className="flex h-[68px] w-[68px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
                             {getValidImageUrl(
                               item.productImage ||
-                                (item as any).product?.images?.[0],
+                                item.product?.images?.[0] ||
+                                item.product?.image,
                             ) ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
                                 src={getValidImageUrl(
                                   item.productImage ||
-                                    (item as any).product?.images?.[0],
+                                    item.product?.images?.[0] ||
+                                    item.product?.image,
                                 )}
                                 alt={getItemName(item)}
                                 className="h-full w-full object-cover"
@@ -911,7 +1050,8 @@ export default function OrderDetailsDrawer({
                               style={{
                                 display: getValidImageUrl(
                                   item.productImage ||
-                                    (item as any).product?.images?.[0],
+                                    item.product?.images?.[0] ||
+                                    item.product?.image,
                                 )
                                   ? "none"
                                   : "flex",
@@ -971,19 +1111,19 @@ export default function OrderDetailsDrawer({
 
                     <span className="font-medium text-slate-800">
                       {formatCurrency(
-                        order.deliveryCharge ?? (order as any).deliveryFee ?? 0,
+                        order.deliveryCharge ?? order.deliveryFee ?? 0,
                       )}
                     </span>
                   </div>
 
-                  {Number((order as any)?.discount ?? 0) > 0 && (
+                  {Number(order.discount ?? 0) > 0 && (
                     <div className="flex items-center justify-between gap-4 text-sm text-emerald-600">
                       <span className="font-medium">
                         Coupon discount{" "}
-                        {(order as any)?.note ? `(${(order as any).note})` : ""}
+                        {order.note ? `(${order.note})` : ""}
                       </span>
                       <span className="font-semibold">
-                        -{formatCurrency((order as any).discount)}
+                        -{formatCurrency(order.discount)}
                       </span>
                     </div>
                   )}
