@@ -45,7 +45,6 @@ const normalize = (value?: string | null) =>
 export default function DeliveryOptions({
   delivery,
   deliverySettings,
-  vendorLocation,
   customerLocation,
   returnPolicy,
   onChangeLocation,
@@ -56,59 +55,19 @@ export default function DeliveryOptions({
       normalize(customerLocation?.upazila)
   );
 
-  const hasVendorLocation = Boolean(
-    normalize(vendorLocation?.division) &&
-      normalize(vendorLocation?.district) &&
-      normalize(vendorLocation?.upazila)
-  );
+  const deliveryCharge = deliverySettings?.deliveryCharge;
 
-  const scope = deliverySettings?.scope;
-  const nationwideCharge = deliverySettings?.nationwideCharge;
+  const hasDeliveryCharge =
+    deliveryCharge != null &&
+    Number.isFinite(deliveryCharge) &&
+    deliveryCharge >= 0;
 
-  const hasNationwideCharge =
-    nationwideCharge != null &&
-    Number.isFinite(nationwideCharge) &&
-    nationwideCharge >= 0;
-
-  const sameDivision =
-    normalize(customerLocation?.division) ===
-    normalize(vendorLocation?.division);
-
-  const sameDistrict =
-    normalize(customerLocation?.district) ===
-    normalize(vendorLocation?.district);
-
-  const sameUpazila =
-    normalize(customerLocation?.upazila) ===
-    normalize(vendorLocation?.upazila);
-
-  const sameUpazilaLocation =
-    hasCustomerLocation &&
-    hasVendorLocation &&
-    sameDivision &&
-    sameDistrict &&
-    sameUpazila;
-
-  let availabilityMessage = "ডেলিভারি এলাকা নিশ্চিত নয়";
-  let chargeMessage = "নির্ধারিত নয়";
-
-  if (!hasCustomerLocation) {
-    availabilityMessage = "লোকেশন সেট করুন";
-  } else if (scope === "NATIONWIDE") {
-    availabilityMessage = "সারা বাংলাদেশে ডেলিভারি সুবিধা";
-    if (hasNationwideCharge) {
-      chargeMessage = money(nationwideCharge);
-    }
-  } else if (scope === "UPAZILA_BASED") {
-    if (!hasVendorLocation) {
-      availabilityMessage = "বিক্রেতার লোকেশন অপর্যাপ্ত";
-    } else if (sameUpazilaLocation) {
-      availabilityMessage = "আপনার এলাকায় সরাসরি ডেলিভারি প্রযোজ্য";
-      chargeMessage = "দূরত্ব অনুযায়ী নির্ধারিত";
-    } else {
-      availabilityMessage = "উপজেলা ভিত্তিক সীমিত ডেলিভারি";
-    }
-  }
+  const availabilityMessage = hasCustomerLocation
+    ? "সারা বাংলাদেশে ডেলিভারি সুবিধা"
+    : "লোকেশন সেট করুন";
+  const chargeMessage = hasDeliveryCharge
+    ? money(deliveryCharge)
+    : "নির্ধারিত নয়";
 
   const locationText = [
     customerLocation?.area,
@@ -129,7 +88,7 @@ export default function DeliveryOptions({
           </h2>
         </div>
         <span className="text-[10.5px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
-          {scope === "NATIONWIDE" ? "সারাদেশে ডেলিভারি" : "উপজেলা ভিত্তিক"}
+          সারাদেশে ডেলিভারি
         </span>
       </div>
 

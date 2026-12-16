@@ -20,20 +20,6 @@ import {
   LogIn,
 } from "lucide-react";
 
-type DeliveryRate = {
-  minDistanceKm: number;
-  maxDistanceKm: number;
-  firstKgCharge: number;
-  additionalKgCharge: number;
-};
-
-type DeliverySettings = {
-  scope: "UPAZILA_BASED" | "NATIONWIDE" | string;
-  weightKg?: number | null;
-  nationwideCharge?: number | null;
-  rates?: DeliveryRate[];
-};
-
 type CartItem = {
   id: string;
   productId?: string;
@@ -42,137 +28,25 @@ type CartItem = {
   vendor?: {
     id?: string;
     userId?: string;
+    storeName?: string;
+    settings?: {
+      freeDeliveryThreshold?: number | string | null;
+    } | null;
   } | null;
   name: string;
   price: number;
   quantity: number;
   image: string;
-  deliverySettings?: DeliverySettings | null;
-  distanceKm?: number | null;
-  selectedRateMinDistanceKm?: number | null;
-};
-
-type DeliveryResult = {
-  id: string;
-  charge: number | null;
-  error: string | null;
+  deliveryCharge: number;
+  deliverySettings?: {
+    nationwideCharge?: number | null;
+  } | null;
 };
 
 const money = (amount: number) =>
   `৳${amount.toLocaleString("en-BD", {
     maximumFractionDigits: 2,
   })}`;
-
-function getVendorId(item: CartItem): string | null {
-  const id =
-    item.vendorId ?? item.vendorID ?? item.vendor?.id ?? item.vendor?.userId;
-
-  return id ? String(id) : null;
-}
-
-function getRates(item: CartItem): DeliveryRate[] {
-  return [...(item.deliverySettings?.rates ?? [])].sort(
-    (a, b) => Number(a.minDistanceKm) - Number(b.minDistanceKm),
-  );
-}
-
-function calculateDelivery(item: CartItem): DeliveryResult {
-  const settings = item.deliverySettings;
-
-  if (!settings) {
-    return {
-      id: item.id,
-      charge: null,
-      error: `${item.name}: ডেলিভারি সেটিংস পাওয়া যায়নি।`,
-    };
-  }
-
-  const quantity = Math.max(1, Number(item.quantity) || 1);
-
-  if (settings.scope === "NATIONWIDE") {
-    const charge = Number(settings.nationwideCharge);
-
-    if (!Number.isFinite(charge) || charge < 0) {
-      return {
-        id: item.id,
-        charge: null,
-        error: `${item.name}: Nationwide delivery charge সঠিক নয়।`,
-      };
-    }
-
-    return {
-      id: item.id,
-      charge: charge * quantity,
-      error: null,
-    };
-  }
-
-  if (settings.scope === "UPAZILA_BASED") {
-    const rates = getRates(item);
-
-    if (rates.length === 0) {
-      return {
-        id: item.id,
-        charge: null,
-        error: `${item.name}: কোনো ডেলিভারি স্ল্যাব পাওয়া যায়নি।`,
-      };
-    }
-
-    const selectedRate = rates.find(
-      (rate) =>
-        Number(rate.minDistanceKm) === Number(item.selectedRateMinDistanceKm),
-    );
-
-    if (!selectedRate) {
-      return {
-        id: item.id,
-        charge: null,
-        error: `${item.name}: ডেলিভারি স্ল্যাব নির্বাচন করুন।`,
-      };
-    }
-
-    const weightPerUnit = Number(settings.weightKg);
-
-    if (!Number.isFinite(weightPerUnit) || weightPerUnit <= 0) {
-      return {
-        id: item.id,
-        charge: null,
-        error: `${item.name}: পণ্যের ওজন সঠিক নয়।`,
-      };
-    }
-
-    const firstKgCharge = Number(selectedRate.firstKgCharge);
-    const additionalKgCharge = Number(selectedRate.additionalKgCharge);
-
-    if (
-      !Number.isFinite(firstKgCharge) ||
-      !Number.isFinite(additionalKgCharge) ||
-      firstKgCharge < 0 ||
-      additionalKgCharge < 0
-    ) {
-      return {
-        id: item.id,
-        charge: null,
-        error: `${item.name}: নির্বাচিত স্ল্যাবের চার্জ সঠিক নয়।`,
-      };
-    }
-
-    const totalWeight = weightPerUnit * quantity;
-    const additionalKg = Math.max(0, Math.ceil(totalWeight) - 1);
-
-    return {
-      id: item.id,
-      charge: firstKgCharge + additionalKg * additionalKgCharge,
-      error: null,
-    };
-  }
-
-  return {
-    id: item.id,
-    charge: null,
-    error: `${item.name}: Delivery scope সঠিক নয়।`,
-  };
-}
 
 export default function CartPage() {
   const router = useRouter();
@@ -192,7 +66,11 @@ export default function CartPage() {
             parsed.map((item: CartItem) => ({
               ...item,
               quantity: Math.max(1, Number(item.quantity) || 1),
-              selectedRateMinDistanceKm: item.selectedRateMinDistanceKm ?? null,
+              deliveryCharge: Number(
+                item.deliveryCharge ??
+                  item.deliverySettings?.nationwideCharge ??
+                  0,
+              ),
             })),
           );
           return;
@@ -268,8 +146,8 @@ export default function CartPage() {
             price,
             quantity: sItem.quantity,
             image,
-            deliverySettings: product.deliverySettings ?? null,
-            selectedRateMinDistanceKm: null,
+            deliveryCharge: Number(product.deliveryCharge ?? 0),
+            vendor: product.vendor ?? null,
           };
         });
 
@@ -374,43 +252,6 @@ export default function CartPage() {
     }
   };
 
-  // একই Vendor-এর UPAZILA_BASED পণ্যগুলোতে একই slab প্রয়োগ।
-  const selectRate = (id: string, minDistanceKm: number) => {
-    setItems((current) => {
-      const selectedItem = current.find((item) => item.id === id);
-
-      if (!selectedItem) return current;
-
-      const selectedVendorId = getVendorId(selectedItem);
-
-      return current.map((item) => {
-        const sameItem = item.id === id;
-
-        const sameVendor =
-          selectedVendorId !== null && getVendorId(item) === selectedVendorId;
-
-        if (
-          item.deliverySettings?.scope === "UPAZILA_BASED" &&
-          (sameItem || sameVendor)
-        ) {
-          // অন্য পণ্যে একই slab না থাকলে সেটি নির্বাচন করা হবে না।
-          const matchingRate = getRates(item).some(
-            (rate) => Number(rate.minDistanceKm) === Number(minDistanceKm),
-          );
-
-          if (matchingRate) {
-            return {
-              ...item,
-              selectedRateMinDistanceKm: minDistanceKm,
-            };
-          }
-        }
-
-        return item;
-      });
-    });
-  };
-
   const subtotal = useMemo(
     () =>
       items.reduce(
@@ -423,15 +264,50 @@ export default function CartPage() {
     [items],
   );
 
-  const deliveryResults = useMemo(() => items.map(calculateDelivery), [items]);
-
   const deliveryReady =
     items.length > 0 &&
-    deliveryResults.every((result) => result.charge !== null);
+    items.every(
+      (item) =>
+        Number.isFinite(Number(item.deliveryCharge)) &&
+        Number(item.deliveryCharge) >= 0,
+    );
+  const vendorTotals = new Map<
+    string,
+    { subtotal: number; deliveryCharge: number; threshold: number; name: string }
+  >();
 
-  const shippingFee = deliveryReady
-    ? deliveryResults.reduce((sum, result) => sum + (result.charge ?? 0), 0)
-    : null;
+  for (const item of items) {
+    const vendorId = String(item.vendorId ?? item.vendorID ?? item.vendor?.id ?? "");
+    const group = vendorTotals.get(vendorId) ?? {
+      subtotal: 0,
+      deliveryCharge: 0,
+      threshold: Number(item.vendor?.settings?.freeDeliveryThreshold ?? 0),
+      name: item.vendor?.storeName ?? "এই বিক্রেতা",
+    };
+    group.subtotal +=
+      Math.max(0, Number(item.price) || 0) *
+      Math.max(1, Number(item.quantity) || 1);
+    group.deliveryCharge +=
+      Math.max(0, Number(item.deliveryCharge) || 0) *
+      Math.max(1, Number(item.quantity) || 1);
+    vendorTotals.set(vendorId, group);
+  }
+
+  const shippingFee = Array.from(vendorTotals.values()).reduce(
+    (sum, group) =>
+      sum +
+      (group.threshold > 0 && group.subtotal >= group.threshold
+        ? 0
+        : group.deliveryCharge),
+    0,
+  );
+  const deliverySavingsHints = Array.from(vendorTotals.entries()).flatMap(
+    ([vendorId, group]) => {
+      if (!Number.isFinite(group.threshold) || group.threshold <= 0) return [];
+      const remaining = Math.max(0, group.threshold - group.subtotal);
+      return [{ vendorId, name: group.name, remaining, eligible: remaining === 0 }];
+    },
+  );
 
   const total = subtotal + (shippingFee ?? 0);
 
@@ -515,28 +391,6 @@ export default function CartPage() {
 
               <div className="divide-y divide-gray-100">
                 {items.map((item) => {
-                  const settings = item.deliverySettings;
-                  const rates = getRates(item);
-
-                  const vendorId = getVendorId(item);
-
-                  const sameVendorItems = vendorId
-                    ? items.filter(
-                        (other) =>
-                          getVendorId(other) === vendorId &&
-                          other.deliverySettings?.scope === "UPAZILA_BASED",
-                      )
-                    : [item];
-
-                  const hasSharedSlab =
-                    sameVendorItems.length > 1 &&
-                    sameVendorItems.every(
-                      (other) =>
-                        other.selectedRateMinDistanceKm != null &&
-                        Number(other.selectedRateMinDistanceKm) ===
-                          Number(item.selectedRateMinDistanceKm),
-                    );
-
                   return (
                     <div key={item.id} className="group py-5">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -631,80 +485,13 @@ export default function CartPage() {
                         </div>
                       </div>
 
-                      {settings?.scope === "UPAZILA_BASED" && (
-                        <div className="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-4">
-                          <label
-                            htmlFor={`delivery-rate-${item.id}`}
-                            className="mb-2 block text-sm font-bold text-[#0F172A]"
-                          >
-                            ডেলিভারি দূরত্বের স্ল্যাব নির্বাচন করুন
-                          </label>
-
-                          {rates.length > 0 ? (
-                            <select
-                              id={`delivery-rate-${item.id}`}
-                              value={item.selectedRateMinDistanceKm ?? ""}
-                              onChange={(event) => {
-                                if (event.target.value !== "") {
-                                  selectRate(
-                                    item.id,
-                                    Number(event.target.value),
-                                  );
-                                }
-                              }}
-                              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-sm outline-none focus:border-[#F59E0B]"
-                            >
-                              <option value="">স্ল্যাব নির্বাচন করুন</option>
-
-                              {rates.map((rate) => (
-                                <option
-                                  key={rate.minDistanceKm}
-                                  value={rate.minDistanceKm}
-                                >
-                                  {rate.minDistanceKm}–{rate.maxDistanceKm} কিমি
-                                  {" — "}
-                                  প্রথম ১ কেজি{" "}
-                                  {money(Number(rate.firstKgCharge))}
-                                  {"; "}
-                                  অতিরিক্ত প্রতি কেজি{" "}
-                                  {money(Number(rate.additionalKgCharge))}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <p className="text-sm text-red-600">
-                              এই পণ্যের জন্য কোনো ডেলিভারি স্ল্যাব নেই।
-                            </p>
-                          )}
-
-                          {vendorId && sameVendorItems.length > 1 && (
-                            <p className="mt-2 text-xs leading-5 text-blue-700">
-                              একই Vendor-এর পণ্যগুলোর জন্য একই স্ল্যাব ব্যবহার
-                              হবে।
-                              {hasSharedSlab
-                                ? " স্ল্যাব নির্বাচন সংরক্ষিত আছে।"
-                                : " স্ল্যাব নির্বাচন করলে মিল থাকা স্ল্যাবগুলো একসঙ্গে আপডেট হবে।"}
-                            </p>
-                          )}
-
-                          <p className="mt-2 text-xs leading-5 text-gray-500">
-                            নির্বাচিত স্ল্যাবের চার্জ পণ্যের ওজন ও পরিমাণ
-                            অনুযায়ী হিসাব করা হবে।
-                          </p>
-                        </div>
-                      )}
-
-                      {settings?.scope === "NATIONWIDE" && (
-                        <div className="mt-4 rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
-                          দেশব্যাপী ডেলিভারি:{" "}
-                          {Number.isFinite(Number(settings.nationwideCharge))
-                            ? money(
-                                Number(settings.nationwideCharge) *
-                                  Math.max(1, Number(item.quantity) || 1),
-                              )
-                            : "চার্জ পাওয়া যায়নি"}
-                        </div>
-                      )}
+                      <p className="mt-3 text-xs text-gray-500">
+                        Delivery:{" "}
+                        {money(
+                          Math.max(0, Number(item.deliveryCharge) || 0) *
+                            Math.max(1, Number(item.quantity) || 1),
+                        )}
+                      </p>
                     </div>
                   );
                 })}
@@ -728,19 +515,19 @@ export default function CartPage() {
                   <div className="flex items-center justify-between gap-3 text-gray-600">
                     <span>{t("estimatedShipping")}</span>
                     <span className="text-right font-semibold text-[#0F172A]">
-                      {shippingFee === null
-                        ? "হিসাব করা যায়নি"
-                        : money(shippingFee)}
+                      {money(shippingFee)}
                     </span>
                   </div>
 
-                  {!deliveryReady && (
-                    <div className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">
-                      {deliveryResults
-                        .filter((result) => result.error)
-                        .map((result) => (
-                          <p key={result.id}>{result.error}</p>
-                        ))}
+                  {deliverySavingsHints.length > 0 && (
+                    <div className="space-y-1 rounded-lg bg-emerald-50 p-3 text-xs leading-5 text-emerald-800">
+                      {deliverySavingsHints.map((hint) => (
+                        <p key={hint.vendorId}>
+                          {hint.eligible
+                            ? `${hint.name}: lower delivery charge applied.`
+                            : `Buy products worth ${money(hint.remaining)} more from ${hint.name} to get a lower delivery charge.`}
+                        </p>
+                      ))}
                     </div>
                   )}
 

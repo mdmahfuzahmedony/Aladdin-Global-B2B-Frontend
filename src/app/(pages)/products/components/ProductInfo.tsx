@@ -525,6 +525,7 @@ export default function ProductInfo({ product, onColorChange }: Props) {
           price: product.price,
           quantity,
           image: getValidImageUrl(activeColor?.images?.[0]) || productImage,
+          deliveryCharge: Number(product.deliverySettings?.deliveryCharge ?? 0),
           deliverySettings: product.deliverySettings ?? null,
           vendorLocation: product.vendor?.locationDetails ?? null,
         });

@@ -518,32 +518,31 @@ export default function ProductDetailsPage({ params }: Props) {
             ? rawScope
             : null;
 
-        const deliverySettings = rawDeliverySettings
-          ? {
-              scope: deliveryScope,
-
-              weightKg:
-                rawDeliverySettings.weightKg !== null &&
-                rawDeliverySettings.weightKg !== undefined
-                  ? Number(rawDeliverySettings.weightKg)
-                  : null,
-
-              rates: Array.isArray(rawDeliverySettings.rates)
-                ? rawDeliverySettings.rates.map((rate: any) => ({
-                    minDistanceKm: Number(rate.minDistanceKm),
-                    maxDistanceKm: Number(rate.maxDistanceKm),
-                    firstKgCharge: Number(rate.firstKgCharge),
-                    additionalKgCharge: Number(rate.additionalKgCharge),
-                  }))
-                : [],
-
-              nationwideCharge:
-                rawDeliverySettings.nationwideCharge !== null &&
-                rawDeliverySettings.nationwideCharge !== undefined
-                  ? Number(rawDeliverySettings.nationwideCharge)
-                  : null,
-            }
-          : null;
+        const deliverySettings = {
+          scope: deliveryScope ?? "NATIONWIDE",
+          weightKg:
+            rawDeliverySettings?.weightKg !== null &&
+            rawDeliverySettings?.weightKg !== undefined
+              ? Number(rawDeliverySettings.weightKg)
+              : null,
+          rates: Array.isArray(rawDeliverySettings?.rates)
+            ? rawDeliverySettings.rates.map((rate: any) => ({
+                minDistanceKm: Number(rate.minDistanceKm),
+                maxDistanceKm: Number(rate.maxDistanceKm),
+                firstKgCharge: Number(rate.firstKgCharge),
+                additionalKgCharge: Number(rate.additionalKgCharge),
+              }))
+            : [],
+          nationwideCharge:
+            rawDeliverySettings?.nationwideCharge != null
+              ? Number(rawDeliverySettings.nationwideCharge)
+              : null,
+          deliveryCharge: Number(
+            item.deliveryCharge ??
+              rawDeliverySettings?.nationwideCharge ??
+              0,
+          ),
+        };
 
         // SELLER METRICS
         const vendorData = item.vendor as any;

@@ -100,17 +100,7 @@ export default function AddProductPage() {
   const [couponDiscount, setCouponDiscount] = useState("");
 
   const [delivery, setDelivery] = useState<ProductDeliveryData>({
-    scope: "UPAZILA_BASED",
-    weightKg: "",
-    nationwideCharge: "",
-    rates: [
-      {
-        minDistanceKm: "",
-        maxDistanceKm: "",
-        firstKgCharge: "",
-        additionalKgCharge: "",
-      },
-    ],
+    deliveryCharge: "",
   });
 
   const [selectedPlacements, setSelectedPlacements] = useState<PlacementType[]>(
@@ -257,80 +247,12 @@ export default function AddProductPage() {
       }
     }
 
-    if (!delivery.scope) {
-      newErrors.push("Delivery scope is required.");
-    } else if (delivery.scope === "NATIONWIDE") {
-      if (
-        !hasValue(delivery.nationwideCharge) ||
-        !Number.isFinite(Number(delivery.nationwideCharge)) ||
-        Number(delivery.nationwideCharge) < 0
-      ) {
-        newErrors.push(
-          "Nationwide delivery charge must be a valid amount of 0 or greater.",
-        );
-      }
-    } else {
-      if (!hasValue(delivery.weightKg)) {
-        newErrors.push("Delivery weight is required.");
-      } else if (
-        !Number.isFinite(Number(delivery.weightKg)) ||
-        Number(delivery.weightKg) <= 0
-      ) {
-        newErrors.push("Delivery weight must be greater than 0.");
-      }
-
-      if (!delivery.rates || delivery.rates.length === 0) {
-        newErrors.push("At least one delivery rate is required.");
-      }
-
-      delivery.rates.forEach((rate, index) => {
-        const label = `Delivery rate ${index + 1}`;
-
-        if (!hasValue(rate.minDistanceKm)) {
-          newErrors.push(`${label}: minimum distance is required.`);
-        }
-
-        if (!hasValue(rate.maxDistanceKm)) {
-          newErrors.push(`${label}: maximum distance is required.`);
-        }
-
-        if (!hasValue(rate.firstKgCharge)) {
-          newErrors.push(`${label}: first kg charge is required.`);
-        }
-
-        if (!hasValue(rate.additionalKgCharge)) {
-          newErrors.push(`${label}: additional kg charge is required.`);
-        }
-
-        if (
-          hasValue(rate.minDistanceKm) &&
-          hasValue(rate.maxDistanceKm) &&
-          Number(rate.maxDistanceKm) < Number(rate.minDistanceKm)
-        ) {
-          newErrors.push(
-            `${label}: maximum distance cannot be less than minimum distance.`,
-          );
-        }
-
-        if (hasValue(rate.minDistanceKm) && Number(rate.minDistanceKm) < 0) {
-          newErrors.push(`${label}: minimum distance cannot be negative.`);
-        }
-
-        if (hasValue(rate.maxDistanceKm) && Number(rate.maxDistanceKm) < 0) {
-          newErrors.push(`${label}: maximum distance cannot be negative.`);
-        }
-
-        if (hasValue(rate.firstKgCharge) && Number(rate.firstKgCharge) < 0) {
-          newErrors.push(`${label}: first kg charge cannot be negative.`);
-        }
-
-        if (
-          hasValue(rate.additionalKgCharge) &&
-          Number(rate.additionalKgCharge) < 0
-        ) {
-          newErrors.push(`${label}: additional kg charge cannot be negative.`);
-        }
-      });
+    if (
+      !hasValue(delivery.deliveryCharge) ||
+      !Number.isFinite(Number(delivery.deliveryCharge)) ||
+      Number(delivery.deliveryCharge) < 0
+    ) {
+      newErrors.push("Delivery charge must be a valid amount of 0 or greater.");
     }
 
     if (isPlacementSelected("NEW_ARRIVAL")) {
@@ -512,27 +434,7 @@ export default function AddProductPage() {
 
       customFields,
 
-      deliverySettings: {
-        scope: delivery.scope,
-
-        weightKg:
-          delivery.scope === "UPAZILA_BASED" ? Number(delivery.weightKg) : null,
-
-        nationwideCharge:
-          delivery.scope === "NATIONWIDE"
-            ? Number(delivery.nationwideCharge)
-            : null,
-
-        rates:
-          delivery.scope === "UPAZILA_BASED"
-            ? delivery.rates.map((rate) => ({
-                minDistanceKm: Number(rate.minDistanceKm),
-                maxDistanceKm: Number(rate.maxDistanceKm),
-                firstKgCharge: Number(rate.firstKgCharge),
-                additionalKgCharge: Number(rate.additionalKgCharge),
-              }))
-            : [],
-      },
+      deliveryCharge: Number(delivery.deliveryCharge),
 
       placements: {
         newArrival: isPlacementSelected("NEW_ARRIVAL")

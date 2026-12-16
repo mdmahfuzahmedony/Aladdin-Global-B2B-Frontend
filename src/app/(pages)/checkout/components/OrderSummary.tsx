@@ -20,22 +20,6 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 type AnyObject = Record<string, any>;
 type Role = "customer" | "wholesaler" | "dropshipper";
 
-type DeliveryRate = {
-  minDistanceKm: number;
-  maxDistanceKm: number;
-  firstKgCharge: number;
-  additionalKgCharge: number;
-};
-
-type DeliverySettings = {
-  scope?: string;
-  weightKg?: number | null;
-  nationwideCharge?: number | null;
-  rates?: DeliveryRate[];
-  deliveryRates?: DeliveryRate[];
-  [key: string]: any;
-};
-
 type CartItem = {
   id: string;
   cartItemId?: string;
@@ -45,8 +29,7 @@ type CartItem = {
   price: number;
   quantity: number;
   image?: string;
-  deliverySettings?: DeliverySettings | null;
-  selectedRateMinDistanceKm?: number | null;
+  deliveryCharge: number;
   product?: AnyObject;
   vendor?: AnyObject;
 };
@@ -139,36 +122,6 @@ const getVendorId = (item: AnyObject): string => {
   );
 };
 
-const getDeliverySettings = (item: AnyObject): DeliverySettings | null => {
-  const product = item?.product ?? item?.Product ?? {};
-
-  return (
-    product?.deliverySettings ??
-    product?.deliverySetting ??
-    item?.deliverySettings ??
-    item?.deliverySetting ??
-    null
-  );
-};
-
-const getRates = (
-  settings: DeliverySettings | null | undefined,
-): DeliveryRate[] => {
-  const rates = Array.isArray(settings?.rates)
-    ? settings.rates
-    : Array.isArray(settings?.deliveryRates)
-      ? settings.deliveryRates
-      : [];
-
-  return [...rates].sort(
-    (a, b) => Number(a.minDistanceKm) - Number(b.minDistanceKm),
-  );
-};
-
-const getDeliveryScope = (
-  settings: DeliverySettings | null | undefined,
-): string => String(settings?.scope ?? "").toUpperCase();
-
 const normalizeServerCartItem = (
   raw: AnyObject,
   previousItems: CartItem[] = [],
@@ -189,17 +142,6 @@ const normalizeServerCartItem = (
         (item.cartItemId === cartItemId || item.id === cartItemId)) ||
       (productId && item.productId === productId && item.vendorId === vendorId),
   );
-
-  const deliverySettings =
-    getDeliverySettings({ ...raw, product }) ??
-    previousItem?.deliverySettings ??
-    null;
-
-  const rawSlab =
-    raw?.selectedRateMinDistanceKm ??
-    raw?.selectedRate?.minDistanceKm ??
-    raw?.deliverySelection?.selectedRateMinDistanceKm ??
-    null;
 
   const rawImage =
     product?.images?.[0]?.url ??
@@ -228,116 +170,15 @@ const normalizeServerCartItem = (
       Number(raw?.quantity ?? raw?.qty ?? previousItem?.quantity ?? 1),
     ),
     image: typeof image === "string" ? image : "",
-    deliverySettings,
-    selectedRateMinDistanceKm:
-      rawSlab !== null
-        ? Number(rawSlab)
-        : (previousItem?.selectedRateMinDistanceKm ?? null),
+    deliveryCharge: Number(
+      product?.deliveryCharge ??
+        product?.deliverySettings?.nationwideCharge ??
+        previousItem?.deliveryCharge ??
+        0,
+    ),
     product,
     vendor,
   };
-};
-
-const getDeliveryCharge = (item: CartItem): number => {
-  const settings = item.deliverySettings;
-  if (!settings) return 0;
-
-  const quantity = Math.max(1, Number(item.quantity) || 1);
-  const scope = getDeliveryScope(settings);
-
-  if (scope === "NATIONWIDE") {
-    const charge = Number(settings.nationwideCharge);
-
-    return Number.isFinite(charge) && charge >= 0 ? charge * quantity : 0;
-  }
-
-  if (scope === "UPAZILA_BASED") {
-    const slab = item.selectedRateMinDistanceKm;
-    if (slab == null) return 0;
-
-    const rate = getRates(settings).find(
-      (entry) => Number(entry.minDistanceKm) === Number(slab),
-    );
-
-    if (!rate) return 0;
-
-    const weight = Number(settings.weightKg);
-    const firstCharge = Number(rate.firstKgCharge);
-    const additionalCharge = Number(rate.additionalKgCharge);
-
-    if (
-      !Number.isFinite(weight) ||
-      weight <= 0 ||
-      !Number.isFinite(firstCharge) ||
-      !Number.isFinite(additionalCharge) ||
-      firstCharge < 0 ||
-      additionalCharge < 0
-    ) {
-      return 0;
-    }
-
-    const additionalKg = Math.max(0, Math.ceil(weight * quantity) - 1);
-
-    return firstCharge + additionalKg * additionalCharge;
-  }
-
-  return 0;
-};
-
-const getDeliveryError = (item: CartItem): string | null => {
-  const settings = item.deliverySettings;
-
-  if (!settings) {
-    return `${item.name}: ডেলিভারি সেটিংস পাওয়া যায়নি।`;
-  }
-
-  const scope = getDeliveryScope(settings);
-
-  if (scope === "NATIONWIDE") {
-    const charge = Number(settings.nationwideCharge);
-
-    if (!Number.isFinite(charge) || charge < 0) {
-      return `${item.name}: Nationwide delivery charge সঠিক নয়।`;
-    }
-
-    return null;
-  }
-
-  if (scope === "UPAZILA_BASED") {
-    if (item.selectedRateMinDistanceKm == null) {
-      return `${item.name}: Cart Page থেকে Delivery Slab নির্বাচন করো।`;
-    }
-
-    const rate = getRates(settings).find(
-      (entry) =>
-        Number(entry.minDistanceKm) === Number(item.selectedRateMinDistanceKm),
-    );
-
-    if (!rate) {
-      return `${item.name}: নির্বাচিত Delivery Slab পাওয়া যায়নি।`;
-    }
-
-    const weight = Number(settings.weightKg);
-    const firstCharge = Number(rate.firstKgCharge);
-    const additionalCharge = Number(rate.additionalKgCharge);
-
-    if (!Number.isFinite(weight) || weight <= 0) {
-      return `${item.name}: পণ্যের ওজন সঠিক নয়।`;
-    }
-
-    if (
-      !Number.isFinite(firstCharge) ||
-      !Number.isFinite(additionalCharge) ||
-      firstCharge < 0 ||
-      additionalCharge < 0
-    ) {
-      return `${item.name}: Delivery Rate সঠিক নয়।`;
-    }
-
-    return null;
-  }
-
-  return `${item.name}: Delivery Scope সঠিক নয়।`;
 };
 
 export default function OrderSummary({ role, shipping }: Props) {
@@ -433,16 +274,46 @@ export default function OrderSummary({ role, shipping }: Props) {
     0,
   );
 
-  const deliveryCharge = items.reduce(
-    (sum, item) => sum + getDeliveryCharge(item),
+  const vendorGroups = new Map<
+    string,
+    { subtotal: number; deliveryCharge: number; threshold: number; name: string }
+  >();
+
+  for (const item of items) {
+    const key = item.vendorId || item.vendor?.id || item.vendor?.userId || "";
+    const group = vendorGroups.get(String(key)) ?? {
+      subtotal: 0,
+      deliveryCharge: 0,
+      threshold: Number(item.vendor?.settings?.freeDeliveryThreshold ?? 0),
+      name: String(item.vendor?.storeName ?? "এই বিক্রেতা"),
+    };
+    group.subtotal += item.price * item.quantity;
+    group.deliveryCharge += item.deliveryCharge * item.quantity;
+    vendorGroups.set(String(key), group);
+  }
+
+  const deliveryCharge = Array.from(vendorGroups.values()).reduce(
+    (sum, group) =>
+      sum +
+      (group.threshold > 0 && group.subtotal >= group.threshold
+        ? 0
+        : group.deliveryCharge),
     0,
   );
+  const deliverySavingsHints = Array.from(vendorGroups.entries()).flatMap(
+    ([vendorId, group]) => {
+      if (!Number.isFinite(group.threshold) || group.threshold <= 0) return [];
 
-  const deliveryErrors = items
-    .map(getDeliveryError)
-    .filter((message): message is string => Boolean(message));
-
-  const deliveryReady = items.length > 0 && deliveryErrors.length === 0;
+      const remaining = Math.max(0, group.threshold - group.subtotal);
+      return [{ vendorId, name: group.name, remaining, eligible: remaining === 0 }];
+    },
+  );
+  const deliveryReady =
+    items.length > 0 &&
+    items.every(
+      (item) =>
+        Number.isFinite(item.deliveryCharge) && item.deliveryCharge >= 0,
+    );
 
   const discount = appliedCoupon ? Number(appliedCoupon.discount) : 0;
   const total = Math.max(0, subtotal + deliveryCharge - discount);
@@ -528,8 +399,6 @@ export default function OrderSummary({ role, shipping }: Props) {
       return;
     }
 
-    const vendorSlabs = new Map<string, number>();
-
     for (const item of items) {
       if (!item.productId || !item.vendorId) {
         setError(
@@ -537,33 +406,12 @@ export default function OrderSummary({ role, shipping }: Props) {
         );
         return;
       }
-
-      if (item.selectedRateMinDistanceKm == null) continue;
-
-      const slab = Number(item.selectedRateMinDistanceKm);
-      const existingSlab = vendorSlabs.get(item.vendorId);
-
-      if (existingSlab !== undefined && existingSlab !== slab) {
-        setError(
-          "একই Vendor-এর সব Product-এর জন্য একই Delivery Slab নির্বাচন করুন।",
-        );
-        return;
-      }
-
-      vendorSlabs.set(item.vendorId, slab);
     }
 
     setSubmitting(true);
 
     try {
       const token = await getAuthToken();
-
-      const deliverySelections = Array.from(vendorSlabs.entries()).map(
-        ([vendorId, selectedRateMinDistanceKm]) => ({
-          vendorId,
-          selectedRateMinDistanceKm,
-        }),
-      );
 
       const response = await fetch(`${API_BASE_URL}/api/customer/orders/cod`, {
         method: "POST",
@@ -583,7 +431,6 @@ export default function OrderSummary({ role, shipping }: Props) {
             address: shipping.address.trim(),
             note: "",
           },
-          deliverySelections,
           couponCode: appliedCoupon?.couponName ?? undefined,
         }),
       });
@@ -674,20 +521,8 @@ export default function OrderSummary({ role, shipping }: Props) {
                   </p>
 
                   <p className="mt-1 text-xs text-gray-500">
-                    Delivery: {money(getDeliveryCharge(item))}
+                    Delivery: {money(item.deliveryCharge * item.quantity)}
                   </p>
-
-                  {item.selectedRateMinDistanceKm != null && (
-                    <p className="mt-1 text-xs text-gray-500">
-                      Selected Slab: {item.selectedRateMinDistanceKm} km
-                    </p>
-                  )}
-
-                  {getDeliveryError(item) && (
-                    <p className="mt-1 text-xs text-red-600">
-                      {getDeliveryError(item)}
-                    </p>
-                  )}
                 </div>
 
                 <p className="whitespace-nowrap font-bold text-[#12233F]">
@@ -785,14 +620,18 @@ export default function OrderSummary({ role, shipping }: Props) {
           <div className="flex justify-between gap-3">
             <span className="text-gray-600">Delivery Charge</span>
             <span className="font-medium">
-              {deliveryReady ? money(deliveryCharge) : "স্ল্যাব যাচাই করো"}
+              {deliveryReady ? money(deliveryCharge) : "চার্জ পাওয়া যায়নি"}
             </span>
           </div>
 
-          {!deliveryReady && deliveryErrors.length > 0 && (
-            <div className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">
-              {deliveryErrors.map((message, index) => (
-                <p key={`${index}-${message}`}>{message}</p>
+          {deliverySavingsHints.length > 0 && (
+            <div className="space-y-2 rounded-lg bg-emerald-50 p-3 text-xs leading-5 text-emerald-800">
+              {deliverySavingsHints.map((hint) => (
+                <p key={hint.vendorId}>
+                  {hint.eligible
+                    ? `${hint.name}: lower delivery charge applied.`
+                    : `Buy products worth ${money(hint.remaining)} more from ${hint.name} to get a lower delivery charge.`}
+                </p>
               ))}
             </div>
           )}

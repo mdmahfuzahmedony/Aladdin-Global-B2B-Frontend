@@ -32,6 +32,7 @@ import type {
 import { createClient } from "../../../../../../lib/supabase-client";
 
 import ProductDelivery from "./components/ProductDelivery";
+import type { ProductDeliveryData } from "./components/ProductDelivery";
 import ProductImageUploader from "./components/product-field/ProductImageUploader";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -173,18 +174,8 @@ export default function AddProductPage() {
   });
 
   const [images, setImages] = useState<string[]>([]);
-  const [delivery, setDelivery] = useState<any>({
-    scope: "UPAZILA_BASED",
-    weightKg: "",
-    nationwideCharge: "",
-    rates: [
-      {
-        minDistanceKm: "",
-        maxDistanceKm: "",
-        firstKgCharge: "",
-        additionalKgCharge: "",
-      },
-    ],
+  const [delivery, setDelivery] = useState<ProductDeliveryData>({
+    deliveryCharge: "",
   });
 
   // =====================================================
@@ -434,91 +425,12 @@ export default function AddProductPage() {
     // DELIVERY VALIDATION
     // -----------------------------------------------------
 
-    if (delivery.scope === "NATIONWIDE") {
-      if (
-        !hasValue(delivery.nationwideCharge) ||
-        !Number.isFinite(Number(delivery.nationwideCharge)) ||
-        Number(delivery.nationwideCharge) < 0
-      ) {
-        newErrors.push(
-          "Nationwide delivery charge must be a valid amount of 0 or greater.",
-        );
-      }
-    } else {
-      if (
-        !hasValue(delivery.weightKg) ||
-        !Number.isFinite(Number(delivery.weightKg)) ||
-        Number(delivery.weightKg) <= 0
-      ) {
-        newErrors.push("Product delivery weight must be greater than 0 kg.");
-      }
-
-      if (!delivery.rates.length) {
-        newErrors.push("At least one delivery distance slab is required.");
-      }
-
-      delivery.rates.forEach((rate: any, index: number) => {
-        const slabNumber = index + 1;
-        const min = Number(rate.minDistanceKm);
-        const max = Number(rate.maxDistanceKm);
-        const firstCharge = Number(rate.firstKgCharge);
-        const additionalCharge = Number(rate.additionalKgCharge);
-
-        if (
-          !hasValue(rate.minDistanceKm) ||
-          !Number.isInteger(min) ||
-          min < 0
-        ) {
-          newErrors.push(
-            `Delivery slab ${slabNumber}: minimum distance must be a valid non-negative whole number.`,
-          );
-        }
-
-        if (
-          !hasValue(rate.maxDistanceKm) ||
-          !Number.isInteger(max) ||
-          max <= min
-        ) {
-          newErrors.push(
-            `Delivery slab ${slabNumber}: maximum distance must be greater than minimum distance.`,
-          );
-        }
-
-        if (
-          !hasValue(rate.firstKgCharge) ||
-          !Number.isFinite(firstCharge) ||
-          firstCharge < 0
-        ) {
-          newErrors.push(
-            `Delivery slab ${slabNumber}: first kg charge must be a valid non-negative amount.`,
-          );
-        }
-
-        if (
-          !hasValue(rate.additionalKgCharge) ||
-          !Number.isFinite(additionalCharge) ||
-          additionalCharge < 0
-        ) {
-          newErrors.push(
-            `Delivery slab ${slabNumber}: additional kg charge must be a valid non-negative amount.`,
-          );
-        }
-
-        if (index > 0) {
-          const previousRate = delivery.rates[index - 1];
-          const previousMax = Number(previousRate.maxDistanceKm);
-
-          if (
-            Number.isInteger(min) &&
-            Number.isInteger(previousMax) &&
-            min < previousMax
-          ) {
-            newErrors.push(
-              `Delivery slab ${slabNumber}: distance range overlaps with the previous slab.`,
-            );
-          }
-        }
-      });
+    if (
+      !hasValue(delivery.deliveryCharge) ||
+      !Number.isFinite(Number(delivery.deliveryCharge)) ||
+      Number(delivery.deliveryCharge) < 0
+    ) {
+      newErrors.push("Delivery charge must be a valid amount of 0 or greater.");
     }
 
     // -----------------------------------------------------
@@ -739,24 +651,7 @@ export default function AddProductPage() {
       // DELIVERY SETTINGS
       // =================================================
 
-      deliverySettings: {
-        scope: delivery.scope,
-        weightKg:
-          delivery.scope === "NATIONWIDE" ? null : Number(delivery.weightKg),
-        nationwideCharge:
-          delivery.scope === "NATIONWIDE"
-            ? Number(delivery.nationwideCharge)
-            : null,
-        rates:
-          delivery.scope === "NATIONWIDE"
-            ? []
-            : delivery.rates.map((rate: any) => ({
-                minDistanceKm: Number(rate.minDistanceKm),
-                maxDistanceKm: Number(rate.maxDistanceKm),
-                firstKgCharge: Number(rate.firstKgCharge),
-                additionalKgCharge: Number(rate.additionalKgCharge),
-              })),
-      },
+      deliveryCharge: Number(delivery.deliveryCharge),
 
       // =================================================
       // PRODUCT PLACEMENTS

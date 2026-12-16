@@ -133,17 +133,7 @@ export default function ProductEditForm({
 
   // Delivery
   const [delivery, setDelivery] = useState<ProductDeliveryData>({
-    scope: "UPAZILA_BASED",
-    weightKg: "",
-    nationwideCharge: "",
-    rates: [
-      {
-        minDistanceKm: "1",
-        maxDistanceKm: "3",
-        firstKgCharge: "3",
-        additionalKgCharge: "33.98",
-      },
-    ],
+    deliveryCharge: "",
   });
 
   // Placements
@@ -363,23 +353,9 @@ export default function ProductEditForm({
         }
 
         // Delivery
-        if (p.deliverySettings) {
-          const ds = p.deliverySettings;
-          setDelivery({
-            scope: ds.scope === "NATIONWIDE" ? "NATIONWIDE" : "UPAZILA_BASED",
-            weightKg: ds.weightKg != null ? String(ds.weightKg) : "",
-            nationwideCharge:
-              ds.nationwideCharge != null ? String(ds.nationwideCharge) : "",
-            rates: Array.isArray(ds.rates)
-              ? ds.rates.map((r: any) => ({
-                  minDistanceKm: String(r.minDistanceKm ?? ""),
-                  maxDistanceKm: String(r.maxDistanceKm ?? ""),
-                  firstKgCharge: String(r.firstKgCharge ?? ""),
-                  additionalKgCharge: String(r.additionalKgCharge ?? ""),
-                }))
-              : [],
-          });
-        }
+        setDelivery({
+          deliveryCharge: p.deliveryCharge != null ? String(p.deliveryCharge) : "0",
+        });
 
         // Coupon
         if (p.coupon) {
@@ -548,29 +524,12 @@ export default function ProductEditForm({
       }
     }
 
-    if (delivery.scope === "NATIONWIDE") {
-      const charge = Number(delivery.nationwideCharge);
-      if (
-        !hasValue(delivery.nationwideCharge) ||
-        !Number.isFinite(charge) ||
-        charge < 0
-      ) {
-        list.push("Nationwide delivery charge must be 0 or greater.");
-      }
-    } else if (delivery.scope === "UPAZILA_BASED") {
-      const weight = Number(delivery.weightKg);
-      if (
-        !hasValue(delivery.weightKg) ||
-        !Number.isFinite(weight) ||
-        weight <= 0
-      ) {
-        list.push("Product weight (kg) must be greater than 0.");
-      }
-      if (!delivery.rates || delivery.rates.length === 0) {
-        list.push(
-          "At least one delivery distance slab is required for Upazila-based delivery.",
-        );
-      }
+    if (
+      !hasValue(delivery.deliveryCharge) ||
+      !Number.isFinite(Number(delivery.deliveryCharge)) ||
+      Number(delivery.deliveryCharge) < 0
+    ) {
+      list.push("Delivery charge must be a valid amount of 0 or greater.");
     }
 
     setErrors(list);
@@ -636,6 +595,7 @@ export default function ProductEditForm({
         affiliateCommissionValue: form.affiliateCommissionValue
           ? Number(form.affiliateCommissionValue)
           : null,
+        deliveryCharge: Number(delivery.deliveryCharge),
 
         coupon: couponEnabled
           ? {
@@ -644,25 +604,6 @@ export default function ProductEditForm({
               isActive: true,
             }
           : null,
-
-        deliverySettings: {
-          scope: delivery.scope,
-          weightKg:
-            delivery.scope === "NATIONWIDE" ? null : Number(delivery.weightKg),
-          nationwideCharge:
-            delivery.scope === "NATIONWIDE"
-              ? Number(delivery.nationwideCharge)
-              : null,
-          rates:
-            delivery.scope === "NATIONWIDE"
-              ? []
-              : delivery.rates.map((r: any) => ({
-                  minDistanceKm: Number(r.minDistanceKm),
-                  maxDistanceKm: Number(r.maxDistanceKm),
-                  firstKgCharge: Number(r.firstKgCharge),
-                  additionalKgCharge: Number(r.additionalKgCharge),
-                })),
-        },
 
         placements: {
           newArrival: isPlacementSelected("NEW_ARRIVAL")

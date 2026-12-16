@@ -44,6 +44,7 @@ export type ProductDeliverySettings = {
   weightKg?: number | null;
   rates?: ProductDeliveryRate[];
   nationwideCharge?: number | null;
+  deliveryCharge?: number | null;
 };
 
 export type ProductAttributes = {
