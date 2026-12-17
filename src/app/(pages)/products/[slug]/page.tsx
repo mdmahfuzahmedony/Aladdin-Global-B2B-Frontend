@@ -537,6 +537,15 @@ export default function ProductDetailsPage({ params }: Props) {
               ? Number(rawDeliverySettings.nationwideCharge)
               : null,
           deliveryCharge: (() => {
+            if (rawDeliverySettings?.scope === "NATIONWIDE") {
+              const fixedCharge = Number(
+                rawDeliverySettings?.nationwideCharge,
+              );
+              return Number.isFinite(fixedCharge) && fixedCharge >= 0
+                ? fixedCharge
+                : null;
+            }
+
             const price = getCustomerProductPrice(
               item.pricing?.customerRegularPrice ??
                 item.customerRegularPrice,

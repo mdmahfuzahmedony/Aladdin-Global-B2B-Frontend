@@ -35,7 +35,6 @@ type CartItem = {
   price: number;
   quantity: number;
   image: string;
-  deliveryCharge: number | null;
 };
 
 const money = (amount: number) =>
@@ -61,7 +60,6 @@ export default function CartPage() {
             parsed.map((item: CartItem) => ({
               ...item,
               quantity: Math.max(1, Number(item.quantity) || 1),
-              deliveryCharge: calculateDeliveryCharge(Number(item.price)),
             })),
           );
           return;
@@ -137,7 +135,6 @@ export default function CartPage() {
             price,
             quantity: sItem.quantity,
             image,
-            deliveryCharge: calculateDeliveryCharge(price),
             vendor: product.vendor ?? null,
           };
         });
@@ -255,18 +252,15 @@ export default function CartPage() {
     [items],
   );
 
+  const calculatedShippingFee = calculateDeliveryCharge(subtotal);
   const deliveryReady =
     items.length > 0 &&
     items.every(
       (item) =>
-        item.deliveryCharge !== null &&
-        Number.isFinite(Number(item.deliveryCharge)) &&
-        Number(item.deliveryCharge) >= 0,
-    );
-  const shippingFee = items.reduce(
-    (sum, item) => sum + (item.deliveryCharge ?? 0),
-    0,
-  );
+        Number.isFinite(Number(item.price)) && Number(item.price) >= 0,
+    ) &&
+    calculatedShippingFee !== null;
+  const shippingFee = deliveryReady ? calculatedShippingFee ?? 0 : 0;
 
   const total = subtotal + shippingFee;
 
@@ -444,22 +438,6 @@ export default function CartPage() {
                         </div>
                       </div>
 
-                      <p className="mt-3 text-xs text-gray-500">
-                        Delivery:{" "}
-                        {item.deliveryCharge === null
-                          ? "চার্জ পাওয়া যায়নি"
-                          : money(item.deliveryCharge)}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {t("deliveryChargeForPrice")
-                          .replace("{price}", money(Number(item.price) || 0))
-                          .replace(
-                            "{charge}",
-                            item.deliveryCharge === null
-                              ? "—"
-                              : money(item.deliveryCharge),
-                          )}
-                      </p>
                     </div>
                   );
                 })}

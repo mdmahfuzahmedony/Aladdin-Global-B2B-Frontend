@@ -31,6 +31,9 @@ import ProductPlacement from "./../../../admin/products/add-product/components/P
 import ProductInventory from "@/app/(dashboard)/admin/products/add-product/components/ProductInventory";
 import ProductSummary from "@/app/(dashboard)/admin/products/add-product/components/ProductSummary";
 import ProductImageUploader from "@/app/(dashboard)/admin/products/add-product/components/product-field/ProductImageUploader";
+import ProductDeliverySettingsForm, {
+  type ProductDeliveryScope,
+} from "@/components/products/ProductDeliverySettingsForm";
 
 function generateSlug(value: string) {
   return value
@@ -72,6 +75,9 @@ export default function AddProductPage() {
 
   const [errors, setErrors] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [deliveryScope, setDeliveryScope] =
+    useState<ProductDeliveryScope | "">("");
+  const [nationwideCharge, setNationwideCharge] = useState("");
 
   // Product image URLs returned by the uploader API.
   const [images, setImages] = useState<string[]>([]);
@@ -210,6 +216,21 @@ export default function AddProductPage() {
 
     if (!form.categoryId) {
       newErrors.push("Category is required.");
+    }
+
+    if (!deliveryScope) {
+      newErrors.push("Delivery scope is required.");
+    } else if (deliveryScope === "NATIONWIDE") {
+      const charge = Number(nationwideCharge);
+      if (
+        !nationwideCharge.trim() ||
+        !Number.isFinite(charge) ||
+        charge < 0
+      ) {
+        newErrors.push(
+          "Nationwide delivery charge must be a valid non-negative amount.",
+        );
+      }
     }
 
     // Product Coupon validation
@@ -376,6 +397,15 @@ export default function AddProductPage() {
       description: form.description,
       stockQuantity: Number(form.stockQuantity),
       categoryId: form.categoryId,
+      deliverySettings:
+        deliveryScope === "NATIONWIDE"
+          ? {
+              scope: deliveryScope,
+              nationwideCharge: Number(nationwideCharge),
+            }
+          : {
+              scope: deliveryScope,
+            },
 
       // Uploaded image URLs are saved with the product.
       images: images.filter(
@@ -643,6 +673,13 @@ export default function AddProductPage() {
             />
 
             <ProductInventory form={form} onFieldChange={updateField} />
+
+            <ProductDeliverySettingsForm
+              scope={deliveryScope}
+              nationwideCharge={nationwideCharge}
+              onScopeChange={setDeliveryScope}
+              onNationwideChargeChange={setNationwideCharge}
+            />
 
             <ProductPlacement
               selectedPlacements={selectedPlacements}

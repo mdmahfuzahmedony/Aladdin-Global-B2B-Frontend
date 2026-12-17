@@ -15,7 +15,6 @@ import { createClient } from "../../../../../lib/supabase-client";
 import { getValidImageUrl } from "../../../../../lib/image-util";
 import { calculateDeliveryCharge } from "@/lib/delivery-charge";
 import { Package } from "lucide-react";
-import { useLanguage } from "@/context/LanguageContext";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -31,7 +30,6 @@ type CartItem = {
   price: number;
   quantity: number;
   image?: string;
-  deliveryCharge: number | null;
   product?: AnyObject;
   vendor?: AnyObject;
 };
@@ -172,7 +170,6 @@ const normalizeServerCartItem = (
       Number(raw?.quantity ?? raw?.qty ?? previousItem?.quantity ?? 1),
     ),
     image: typeof image === "string" ? image : "",
-    deliveryCharge: calculateDeliveryCharge(getProductPrice(product)),
     product,
     vendor,
   };
@@ -180,7 +177,6 @@ const normalizeServerCartItem = (
 
 export default function OrderSummary({ role, shipping }: Props) {
   const router = useRouter();
-  const { t } = useLanguage();
 
   const [items, setItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -272,18 +268,9 @@ export default function OrderSummary({ role, shipping }: Props) {
     0,
   );
 
-  const deliveryCharge = items.reduce(
-    (sum, item) => sum + (item.deliveryCharge ?? 0),
-    0,
-  );
+  const deliveryCharge = calculateDeliveryCharge(subtotal) ?? 0;
   const deliveryReady =
-    items.length > 0 &&
-    items.every(
-      (item) =>
-        item.deliveryCharge !== null &&
-        Number.isFinite(item.deliveryCharge) &&
-        item.deliveryCharge >= 0,
-    );
+    items.length > 0 && calculateDeliveryCharge(subtotal) !== null;
 
   const discount = appliedCoupon ? Number(appliedCoupon.discount) : 0;
   const total = Math.max(0, subtotal + deliveryCharge - discount);
@@ -490,22 +477,6 @@ export default function OrderSummary({ role, shipping }: Props) {
                     {money(item.price)} × {item.quantity}
                   </p>
 
-                  <p className="mt-1 text-xs text-gray-500">
-                    Delivery:{" "}
-                    {item.deliveryCharge === null
-                      ? "চার্জ পাওয়া যায়নি"
-                      : money(item.deliveryCharge)}
-                  </p>
-                  <p className="mt-1 text-xs text-gray-500">
-                    {t("deliveryChargeForPrice")
-                      .replace("{price}", money(Number(item.price) || 0))
-                      .replace(
-                        "{charge}",
-                        item.deliveryCharge === null
-                          ? "—"
-                          : money(item.deliveryCharge),
-                      )}
-                  </p>
                 </div>
 
                 <p className="whitespace-nowrap font-bold text-[#12233F]">

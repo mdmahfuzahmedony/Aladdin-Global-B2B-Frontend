@@ -16,9 +16,9 @@ export function getCustomerProductPrice(
   return Number.isFinite(regular) && regular >= 0 ? regular : null;
 }
 
-export function calculateDeliveryCharge(price: number): number | null {
-  if (!Number.isFinite(price) || price < 0) return null;
-  if (price < 500) return 20;
-  if (price < 1000) return 25;
+export function calculateDeliveryCharge(subtotal: number): number | null {
+  if (!Number.isFinite(subtotal) || subtotal < 0) return null;
+  if (subtotal < 500) return 20;
+  if (subtotal < 1000) return 25;
   return 30;
 }
