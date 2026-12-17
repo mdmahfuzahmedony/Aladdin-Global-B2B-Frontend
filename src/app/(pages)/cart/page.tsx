@@ -450,6 +450,16 @@ export default function CartPage() {
                           ? "চার্জ পাওয়া যায়নি"
                           : money(item.deliveryCharge)}
                       </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {t("deliveryChargeForPrice")
+                          .replace("{price}", money(Number(item.price) || 0))
+                          .replace(
+                            "{charge}",
+                            item.deliveryCharge === null
+                              ? "—"
+                              : money(item.deliveryCharge),
+                          )}
+                      </p>
                     </div>
                   );
                 })}

@@ -15,6 +15,7 @@ import { createClient } from "../../../../../lib/supabase-client";
 import { getValidImageUrl } from "../../../../../lib/image-util";
 import { calculateDeliveryCharge } from "@/lib/delivery-charge";
 import { Package } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -179,6 +180,7 @@ const normalizeServerCartItem = (
 
 export default function OrderSummary({ role, shipping }: Props) {
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [items, setItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -493,6 +495,16 @@ export default function OrderSummary({ role, shipping }: Props) {
                     {item.deliveryCharge === null
                       ? "চার্জ পাওয়া যায়নি"
                       : money(item.deliveryCharge)}
+                  </p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {t("deliveryChargeForPrice")
+                      .replace("{price}", money(Number(item.price) || 0))
+                      .replace(
+                        "{charge}",
+                        item.deliveryCharge === null
+                          ? "—"
+                          : money(item.deliveryCharge),
+                      )}
                   </p>
                 </div>
 
