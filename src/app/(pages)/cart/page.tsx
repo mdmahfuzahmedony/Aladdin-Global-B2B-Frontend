@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "../../../../lib/supabase-client";
 import { getValidImageUrl } from "../../../../lib/image-util";
 import { useLanguage } from "@/context/LanguageContext";
+import { calculateDeliveryCharge } from "@/lib/delivery-charge";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 import {
@@ -29,18 +30,12 @@ type CartItem = {
     id?: string;
     userId?: string;
     storeName?: string;
-    settings?: {
-      freeDeliveryThreshold?: number | string | null;
-    } | null;
   } | null;
   name: string;
   price: number;
   quantity: number;
   image: string;
-  deliveryCharge: number;
-  deliverySettings?: {
-    nationwideCharge?: number | null;
-  } | null;
+  deliveryCharge: number | null;
 };
 
 const money = (amount: number) =>
@@ -66,11 +61,7 @@ export default function CartPage() {
             parsed.map((item: CartItem) => ({
               ...item,
               quantity: Math.max(1, Number(item.quantity) || 1),
-              deliveryCharge: Number(
-                item.deliveryCharge ??
-                  item.deliverySettings?.nationwideCharge ??
-                  0,
-              ),
+              deliveryCharge: calculateDeliveryCharge(Number(item.price)),
             })),
           );
           return;
@@ -146,7 +137,7 @@ export default function CartPage() {
             price,
             quantity: sItem.quantity,
             image,
-            deliveryCharge: Number(product.deliveryCharge ?? 0),
+            deliveryCharge: calculateDeliveryCharge(price),
             vendor: product.vendor ?? null,
           };
         });
@@ -268,48 +259,16 @@ export default function CartPage() {
     items.length > 0 &&
     items.every(
       (item) =>
+        item.deliveryCharge !== null &&
         Number.isFinite(Number(item.deliveryCharge)) &&
         Number(item.deliveryCharge) >= 0,
     );
-  const vendorTotals = new Map<
-    string,
-    { subtotal: number; deliveryCharge: number; threshold: number; name: string }
-  >();
-
-  for (const item of items) {
-    const vendorId = String(item.vendorId ?? item.vendorID ?? item.vendor?.id ?? "");
-    const group = vendorTotals.get(vendorId) ?? {
-      subtotal: 0,
-      deliveryCharge: 0,
-      threshold: Number(item.vendor?.settings?.freeDeliveryThreshold ?? 0),
-      name: item.vendor?.storeName ?? "এই বিক্রেতা",
-    };
-    group.subtotal +=
-      Math.max(0, Number(item.price) || 0) *
-      Math.max(1, Number(item.quantity) || 1);
-    group.deliveryCharge +=
-      Math.max(0, Number(item.deliveryCharge) || 0) *
-      Math.max(1, Number(item.quantity) || 1);
-    vendorTotals.set(vendorId, group);
-  }
-
-  const shippingFee = Array.from(vendorTotals.values()).reduce(
-    (sum, group) =>
-      sum +
-      (group.threshold > 0 && group.subtotal >= group.threshold
-        ? 0
-        : group.deliveryCharge),
+  const shippingFee = items.reduce(
+    (sum, item) => sum + (item.deliveryCharge ?? 0),
     0,
   );
-  const deliverySavingsHints = Array.from(vendorTotals.entries()).flatMap(
-    ([vendorId, group]) => {
-      if (!Number.isFinite(group.threshold) || group.threshold <= 0) return [];
-      const remaining = Math.max(0, group.threshold - group.subtotal);
-      return [{ vendorId, name: group.name, remaining, eligible: remaining === 0 }];
-    },
-  );
 
-  const total = subtotal + (shippingFee ?? 0);
+  const total = subtotal + shippingFee;
 
   if (!loaded) {
     return (
@@ -487,10 +446,9 @@ export default function CartPage() {
 
                       <p className="mt-3 text-xs text-gray-500">
                         Delivery:{" "}
-                        {money(
-                          Math.max(0, Number(item.deliveryCharge) || 0) *
-                            Math.max(1, Number(item.quantity) || 1),
-                        )}
+                        {item.deliveryCharge === null
+                          ? "চার্জ পাওয়া যায়নি"
+                          : money(item.deliveryCharge)}
                       </p>
                     </div>
                   );
@@ -518,18 +476,6 @@ export default function CartPage() {
                       {money(shippingFee)}
                     </span>
                   </div>
-
-                  {deliverySavingsHints.length > 0 && (
-                    <div className="space-y-1 rounded-lg bg-emerald-50 p-3 text-xs leading-5 text-emerald-800">
-                      {deliverySavingsHints.map((hint) => (
-                        <p key={hint.vendorId}>
-                          {hint.eligible
-                            ? `${hint.name}: lower delivery charge applied.`
-                            : `Buy products worth ${money(hint.remaining)} more from ${hint.name} to get a lower delivery charge.`}
-                        </p>
-                      ))}
-                    </div>
-                  )}
 
                   <div className="flex items-center justify-between border-t border-dashed border-gray-200 pt-4 text-base font-bold text-[#0F172A]">
                     <span>{t("total")}</span>

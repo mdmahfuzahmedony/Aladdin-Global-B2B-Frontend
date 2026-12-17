@@ -46,6 +46,7 @@ export interface StoredCartItem {
   price: number;
   quantity: number;
   image: string;
+  deliveryCharge?: number | null;
   deliverySettings?: ProductDeliverySettings | null;
   vendorLocation?: VendorLocation | null;
   selectedRateMinDistanceKm?: number | null;
@@ -525,7 +526,7 @@ export default function ProductInfo({ product, onColorChange }: Props) {
           price: product.price,
           quantity,
           image: getValidImageUrl(activeColor?.images?.[0]) || productImage,
-          deliveryCharge: Number(product.deliverySettings?.deliveryCharge ?? 0),
+          deliveryCharge: product.deliverySettings?.deliveryCharge ?? null,
           deliverySettings: product.deliverySettings ?? null,
           vendorLocation: product.vendor?.locationDetails ?? null,
         });

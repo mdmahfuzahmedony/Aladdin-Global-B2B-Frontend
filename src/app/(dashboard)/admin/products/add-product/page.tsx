@@ -31,8 +31,6 @@ import type {
 
 import { createClient } from "../../../../../../lib/supabase-client";
 
-import ProductDelivery from "./components/ProductDelivery";
-import type { ProductDeliveryData } from "./components/ProductDelivery";
 import ProductImageUploader from "./components/product-field/ProductImageUploader";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -174,10 +172,6 @@ export default function AddProductPage() {
   });
 
   const [images, setImages] = useState<string[]>([]);
-  const [delivery, setDelivery] = useState<ProductDeliveryData>({
-    deliveryCharge: "",
-  });
-
   // =====================================================
   // LOAD VENDORS
   // =====================================================
@@ -425,14 +419,6 @@ export default function AddProductPage() {
     // DELIVERY VALIDATION
     // -----------------------------------------------------
 
-    if (
-      !hasValue(delivery.deliveryCharge) ||
-      !Number.isFinite(Number(delivery.deliveryCharge)) ||
-      Number(delivery.deliveryCharge) < 0
-    ) {
-      newErrors.push("Delivery charge must be a valid amount of 0 or greater.");
-    }
-
     // -----------------------------------------------------
     // NEW ARRIVAL
     // -----------------------------------------------------
@@ -651,7 +637,7 @@ export default function AddProductPage() {
       // DELIVERY SETTINGS
       // =================================================
 
-      deliveryCharge: Number(delivery.deliveryCharge),
+
 
       // =================================================
       // PRODUCT PLACEMENTS
@@ -1053,8 +1039,6 @@ export default function AddProductPage() {
               />
 
               <ProductInventory form={form} onFieldChange={updateField} />
-
-              <ProductDelivery value={delivery} onChange={setDelivery} />
 
               <ProductPlacement
                 selectedPlacements={selectedPlacements}

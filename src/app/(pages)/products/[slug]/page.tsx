@@ -17,6 +17,10 @@ import ProductBreadcrumb from "../components/ProductBreadcrumb";
 import FrequentlyBought from "../components/FrequentlyBought";
 import ProductChatModal from "@/components/chat/ProductChatModal";
 import { MessageSquare, ShieldAlert } from "lucide-react";
+import {
+  calculateDeliveryCharge,
+  getCustomerProductPrice,
+} from "@/lib/delivery-charge";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -453,11 +457,6 @@ export default function ProductDetailsPage({ params }: Props) {
 
           shippingCharge: Number(deliveryData?.shippingCharge ?? 0),
 
-          freeShippingMinimum:
-            deliveryData?.freeShippingMinimum !== undefined
-              ? Number(deliveryData.freeShippingMinimum)
-              : undefined,
-
           collectionPoint: Boolean(deliveryData?.collectionPoint),
 
           cashOnDelivery: deliveryData?.cashOnDelivery !== false,
@@ -537,11 +536,14 @@ export default function ProductDetailsPage({ params }: Props) {
             rawDeliverySettings?.nationwideCharge != null
               ? Number(rawDeliverySettings.nationwideCharge)
               : null,
-          deliveryCharge: Number(
-            item.deliveryCharge ??
-              rawDeliverySettings?.nationwideCharge ??
-              0,
-          ),
+          deliveryCharge: (() => {
+            const price = getCustomerProductPrice(
+              item.pricing?.customerRegularPrice ??
+                item.customerRegularPrice,
+              item.pricing?.customerSalePrice ?? item.customerSalePrice,
+            );
+            return price === null ? null : calculateDeliveryCharge(price);
+          })(),
         };
 
         // SELLER METRICS

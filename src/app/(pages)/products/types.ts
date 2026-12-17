@@ -114,7 +114,6 @@ export type ProductDetails = {
     location: string;
     deliveryTime: string;
     shippingCharge: number;
-    freeShippingMinimum?: number;
     collectionPoint: boolean;
     cashOnDelivery: boolean;
   };

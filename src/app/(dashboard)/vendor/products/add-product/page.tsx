@@ -30,9 +30,6 @@ import ProductPricing from "@/app/(dashboard)/admin/products/add-product/compone
 import ProductPlacement from "./../../../admin/products/add-product/components/ProductPlacement";
 import ProductInventory from "@/app/(dashboard)/admin/products/add-product/components/ProductInventory";
 import ProductSummary from "@/app/(dashboard)/admin/products/add-product/components/ProductSummary";
-import ProductDelivery from "@/app/(dashboard)/admin/products/add-product/components/ProductDelivery";
-
-import type { ProductDeliveryData } from "@/app/(dashboard)/admin/products/add-product/components/ProductDelivery";
 import ProductImageUploader from "@/app/(dashboard)/admin/products/add-product/components/product-field/ProductImageUploader";
 
 function generateSlug(value: string) {
@@ -98,10 +95,6 @@ export default function AddProductPage() {
   const [couponEnabled, setCouponEnabled] = useState(false);
   const [couponName, setCouponName] = useState("");
   const [couponDiscount, setCouponDiscount] = useState("");
-
-  const [delivery, setDelivery] = useState<ProductDeliveryData>({
-    deliveryCharge: "",
-  });
 
   const [selectedPlacements, setSelectedPlacements] = useState<PlacementType[]>(
     [],
@@ -247,13 +240,7 @@ export default function AddProductPage() {
       }
     }
 
-    if (
-      !hasValue(delivery.deliveryCharge) ||
-      !Number.isFinite(Number(delivery.deliveryCharge)) ||
-      Number(delivery.deliveryCharge) < 0
-    ) {
-      newErrors.push("Delivery charge must be a valid amount of 0 or greater.");
-    }
+
 
     if (isPlacementSelected("NEW_ARRIVAL")) {
       if (!hasValue(newArrival.badgeText)) {
@@ -433,8 +420,6 @@ export default function AddProductPage() {
         : null,
 
       customFields,
-
-      deliveryCharge: Number(delivery.deliveryCharge),
 
       placements: {
         newArrival: isPlacementSelected("NEW_ARRIVAL")
@@ -658,8 +643,6 @@ export default function AddProductPage() {
             />
 
             <ProductInventory form={form} onFieldChange={updateField} />
-
-            <ProductDelivery value={delivery} onChange={setDelivery} />
 
             <ProductPlacement
               selectedPlacements={selectedPlacements}

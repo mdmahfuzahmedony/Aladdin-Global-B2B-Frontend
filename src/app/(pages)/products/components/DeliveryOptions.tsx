@@ -154,15 +154,6 @@ export default function DeliveryOptions({
             </span>
           </div>
 
-          {delivery.freeShippingMinimum !== undefined &&
-            delivery.freeShippingMinimum > 0 && (
-              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 text-[11px] text-emerald-700 bg-emerald-50/70 p-2 rounded-lg border border-emerald-100">
-                <span>ফ্রি ডেলিভারি অফার:</span>
-                <span className="font-bold">
-                  {money(delivery.freeShippingMinimum)}+ অর্ডারে
-                </span>
-              </div>
-            )}
         </div>
 
         {/* Feature Badges */}

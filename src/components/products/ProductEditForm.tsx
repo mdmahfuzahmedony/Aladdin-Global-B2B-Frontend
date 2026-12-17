@@ -33,9 +33,6 @@ import ProductPricing from "@/app/(dashboard)/admin/products/add-product/compone
 import ProductInventory from "@/app/(dashboard)/admin/products/add-product/components/ProductInventory";
 import ProductPlacement from "@/app/(dashboard)/admin/products/add-product/components/ProductPlacement";
 import ProductSummary from "@/app/(dashboard)/admin/products/add-product/components/ProductSummary";
-import ProductDelivery, {
-  type ProductDeliveryData,
-} from "@/app/(dashboard)/admin/products/add-product/components/ProductDelivery";
 import ProductImageUploader from "@/app/(dashboard)/admin/products/add-product/components/product-field/ProductImageUploader";
 import { createClient } from "../../../lib/supabase-client";
 
@@ -130,11 +127,6 @@ export default function ProductEditForm({
   const [couponEnabled, setCouponEnabled] = useState(false);
   const [couponName, setCouponName] = useState("");
   const [couponDiscount, setCouponDiscount] = useState("");
-
-  // Delivery
-  const [delivery, setDelivery] = useState<ProductDeliveryData>({
-    deliveryCharge: "",
-  });
 
   // Placements
   const [selectedPlacements, setSelectedPlacements] = useState<PlacementType[]>(
@@ -352,11 +344,6 @@ export default function ProductEditForm({
           setCustomFields(p.customFields);
         }
 
-        // Delivery
-        setDelivery({
-          deliveryCharge: p.deliveryCharge != null ? String(p.deliveryCharge) : "0",
-        });
-
         // Coupon
         if (p.coupon) {
           setCouponEnabled(true);
@@ -524,14 +511,6 @@ export default function ProductEditForm({
       }
     }
 
-    if (
-      !hasValue(delivery.deliveryCharge) ||
-      !Number.isFinite(Number(delivery.deliveryCharge)) ||
-      Number(delivery.deliveryCharge) < 0
-    ) {
-      list.push("Delivery charge must be a valid amount of 0 or greater.");
-    }
-
     setErrors(list);
     return list;
   };
@@ -595,8 +574,6 @@ export default function ProductEditForm({
         affiliateCommissionValue: form.affiliateCommissionValue
           ? Number(form.affiliateCommissionValue)
           : null,
-        deliveryCharge: Number(delivery.deliveryCharge),
-
         coupon: couponEnabled
           ? {
               couponName: couponName.trim().toUpperCase(),
@@ -984,8 +961,6 @@ export default function ProductEditForm({
               />
 
               <ProductInventory form={form} onFieldChange={updateField} />
-
-              <ProductDelivery value={delivery} onChange={setDelivery} />
 
               <ProductPlacement
                 selectedPlacements={selectedPlacements}

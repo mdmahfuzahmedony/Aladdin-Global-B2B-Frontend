@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { createClient } from "../../../../../lib/supabase-client";
 import { getValidImageUrl } from "../../../../../lib/image-util";
+import { calculateDeliveryCharge } from "@/lib/delivery-charge";
 import { Package } from "lucide-react";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -29,7 +30,7 @@ type CartItem = {
   price: number;
   quantity: number;
   image?: string;
-  deliveryCharge: number;
+  deliveryCharge: number | null;
   product?: AnyObject;
   vendor?: AnyObject;
 };
@@ -170,12 +171,7 @@ const normalizeServerCartItem = (
       Number(raw?.quantity ?? raw?.qty ?? previousItem?.quantity ?? 1),
     ),
     image: typeof image === "string" ? image : "",
-    deliveryCharge: Number(
-      product?.deliveryCharge ??
-        product?.deliverySettings?.nationwideCharge ??
-        previousItem?.deliveryCharge ??
-        0,
-    ),
+    deliveryCharge: calculateDeliveryCharge(getProductPrice(product)),
     product,
     vendor,
   };
@@ -274,45 +270,17 @@ export default function OrderSummary({ role, shipping }: Props) {
     0,
   );
 
-  const vendorGroups = new Map<
-    string,
-    { subtotal: number; deliveryCharge: number; threshold: number; name: string }
-  >();
-
-  for (const item of items) {
-    const key = item.vendorId || item.vendor?.id || item.vendor?.userId || "";
-    const group = vendorGroups.get(String(key)) ?? {
-      subtotal: 0,
-      deliveryCharge: 0,
-      threshold: Number(item.vendor?.settings?.freeDeliveryThreshold ?? 0),
-      name: String(item.vendor?.storeName ?? "এই বিক্রেতা"),
-    };
-    group.subtotal += item.price * item.quantity;
-    group.deliveryCharge += item.deliveryCharge * item.quantity;
-    vendorGroups.set(String(key), group);
-  }
-
-  const deliveryCharge = Array.from(vendorGroups.values()).reduce(
-    (sum, group) =>
-      sum +
-      (group.threshold > 0 && group.subtotal >= group.threshold
-        ? 0
-        : group.deliveryCharge),
+  const deliveryCharge = items.reduce(
+    (sum, item) => sum + (item.deliveryCharge ?? 0),
     0,
-  );
-  const deliverySavingsHints = Array.from(vendorGroups.entries()).flatMap(
-    ([vendorId, group]) => {
-      if (!Number.isFinite(group.threshold) || group.threshold <= 0) return [];
-
-      const remaining = Math.max(0, group.threshold - group.subtotal);
-      return [{ vendorId, name: group.name, remaining, eligible: remaining === 0 }];
-    },
   );
   const deliveryReady =
     items.length > 0 &&
     items.every(
       (item) =>
-        Number.isFinite(item.deliveryCharge) && item.deliveryCharge >= 0,
+        item.deliveryCharge !== null &&
+        Number.isFinite(item.deliveryCharge) &&
+        item.deliveryCharge >= 0,
     );
 
   const discount = appliedCoupon ? Number(appliedCoupon.discount) : 0;
@@ -521,7 +489,10 @@ export default function OrderSummary({ role, shipping }: Props) {
                   </p>
 
                   <p className="mt-1 text-xs text-gray-500">
-                    Delivery: {money(item.deliveryCharge * item.quantity)}
+                    Delivery:{" "}
+                    {item.deliveryCharge === null
+                      ? "চার্জ পাওয়া যায়নি"
+                      : money(item.deliveryCharge)}
                   </p>
                 </div>
 
@@ -623,18 +594,6 @@ export default function OrderSummary({ role, shipping }: Props) {
               {deliveryReady ? money(deliveryCharge) : "চার্জ পাওয়া যায়নি"}
             </span>
           </div>
-
-          {deliverySavingsHints.length > 0 && (
-            <div className="space-y-2 rounded-lg bg-emerald-50 p-3 text-xs leading-5 text-emerald-800">
-              {deliverySavingsHints.map((hint) => (
-                <p key={hint.vendorId}>
-                  {hint.eligible
-                    ? `${hint.name}: lower delivery charge applied.`
-                    : `Buy products worth ${money(hint.remaining)} more from ${hint.name} to get a lower delivery charge.`}
-                </p>
-              ))}
-            </div>
-          )}
 
           {discount > 0 && (
             <div className="flex justify-between gap-3">
