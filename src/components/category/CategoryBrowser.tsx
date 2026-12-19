@@ -504,7 +504,7 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
                     {currentCategory.children.map((category) => (
                       <div
                         key={category.id}
-                        className="w-[calc((min(100vw,1500px)-44px)/3)] shrink-0 snap-start sm:w-[112px] lg:w-[calc((min(100vw,1500px)-74px)/10)]"
+                        className="w-[calc((min(100vw,1500px)-44px)/3)] shrink-0 snap-start sm:w-[12.5%]"
                       >
                         <CategoryCard category={category} size="large" />
                       </div>
