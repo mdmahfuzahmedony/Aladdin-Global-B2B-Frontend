@@ -8,6 +8,7 @@ type HeroBanner = {
   id: string;
   name: string;
   image: string;
+  mobileImage?: string | null;
   link?: string | null;
 };
 
@@ -125,15 +126,21 @@ export default function HeroImageSlider() {
       >
         {sliderImages.map((slide) => (
           <div key={slide.id} className="relative h-full w-full min-w-0 shrink-0 basis-full">
-            <img
-              src={slide.image}
-              alt={slide.name || t("homepageBanner")}
-              className="block h-full w-full object-contain object-center lg:object-cover"
-              loading="eager"
-              onError={() => {
-                console.error("Hero banner image failed to load:", slide.image);
-              }}
-            />
+            <picture className="block h-full w-full">
+              <source
+                media="(min-width: 768px)"
+                srcSet={slide.image}
+              />
+              <img
+                src={slide.mobileImage || slide.image}
+                alt={slide.name || t("homepageBanner")}
+                className="block h-full w-full object-contain object-center lg:object-cover"
+                loading="eager"
+                onError={() => {
+                  console.error("Hero banner image failed to load:", slide.image);
+                }}
+              />
+            </picture>
 
             {/* Banner content */}
             {/* <div className="absolute inset-0 z-10 flex items-end">
