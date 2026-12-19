@@ -515,7 +515,7 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
                     {currentCategory.children.map((category) => (
                       <div
                         key={category.id}
-                        className="w-[25%] shrink-0 snap-start lg:w-[12.5%]"
+                        className="w-[calc((100%-4px)/3)] shrink-0 snap-start sm:w-[112px] lg:w-[calc((100%-18px)/10)]"
                       >
                         <CategoryCard category={category} size="large" />
                       </div>
@@ -554,7 +554,7 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
               {/* Product Grid */}
 
               {loading ? (
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-3.5">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 lg:gap-4">
                   {Array.from({ length: 10 }, (_, index) => (
                     <div
                       key={index}
@@ -571,7 +571,7 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
                   ))}
                 </div>
               ) : displayedProducts.length > 0 ? (
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-3.5">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 lg:gap-4">
                   {displayedProducts.map((product) => {
                     const regularPrice = Number(
                       product.pricing?.customerRegularPrice ?? (product as any).regularPrice ?? (product as any).price ?? 0,
