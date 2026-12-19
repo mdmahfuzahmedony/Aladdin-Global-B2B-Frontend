@@ -17,6 +17,8 @@ import { getValidImageUrl } from "../../../../../lib/image-util";
 import { calculateDeliveryCharge } from "@/lib/delivery-charge";
 import { Package } from "lucide-react";
 import {
+  getAvailableDeliverySlots,
+  getDeliveryDateOptions,
   formatDeliveryDate,
   getDeliverySlotLabel,
 } from "@/lib/delivery-schedule";
@@ -362,8 +364,13 @@ export default function OrderSummary({ role, shipping }: Props) {
       return;
     }
 
-    if (!shipping.deliveryDate?.trim() || !shipping.deliveryTimeSlot?.trim()) {
-      setError("Delivery Date এবং Time Slot নির্বাচন করুন।");
+    if (
+      !getDeliveryDateOptions().includes(shipping.deliveryDate) ||
+      !getAvailableDeliverySlots(shipping.deliveryDate).some(
+        (slot) => slot.value === shipping.deliveryTimeSlot,
+      )
+    ) {
+      setError("এই delivery date বা time slot আর পাওয়া যাচ্ছে না। আবার নির্বাচন করুন।");
       return;
     }
 

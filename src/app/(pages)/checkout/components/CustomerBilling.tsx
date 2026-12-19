@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import { useEffect, useState } from "react";
 import { CalendarDays, MapPin, User, Phone } from "lucide-react";
 import {
-  DELIVERY_SLOTS,
+  getAvailableDeliverySlots,
   formatDeliveryDate,
   getDeliveryDateOptions,
   type DeliveryTimeSlot,
@@ -73,6 +73,7 @@ export default function CustomerBilling({
   const [upazilas, setUpazilas] = useState<Upazila[]>([]);
   const [loadingLocations, setLoadingLocations] = useState(true);
   const [locationError, setLocationError] = useState("");
+  const [currentTime, setCurrentTime] = useState(() => new Date());
 
   const [formData, setFormData] = useState<FormData>({
     fullName: "",
@@ -138,6 +139,14 @@ export default function CustomerBilling({
     };
   }, []);
 
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setCurrentTime(new Date());
+    }, 30_000);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   const filteredDistricts = districts.filter(
     (district) =>
       district.division_id === formData.divisionId
@@ -148,6 +157,10 @@ export default function CustomerBilling({
       upazila.district_id === formData.districtId
   );
   const deliveryDateOptions = getDeliveryDateOptions();
+  const availableDeliverySlots = getAvailableDeliverySlots(
+    formData.deliveryDate,
+    currentTime,
+  );
 
   function handleInputChange(
     field: keyof FormData,
@@ -192,12 +205,16 @@ export default function CustomerBilling({
     const selectedUpazila = upazilas.find(
       (item) => item.id === formData.upazilaId
     );
+    const selectedDeliveryTimeSlot = formData.deliveryTimeSlot;
 
     if (
       !formData.fullName.trim() ||
       !formData.phone.trim() ||
       !deliveryDateOptions.includes(formData.deliveryDate) ||
-      !formData.deliveryTimeSlot ||
+      !selectedDeliveryTimeSlot ||
+      !availableDeliverySlots.some(
+        (slot) => slot.value === selectedDeliveryTimeSlot,
+      ) ||
       !selectedDivision ||
       !selectedDistrict ||
       !selectedUpazila ||
@@ -218,7 +235,7 @@ export default function CustomerBilling({
       address: formData.fullAddress.trim(),
       postalCode: formData.postalCode.trim(),
       deliveryDate: formData.deliveryDate,
-      deliveryTimeSlot: formData.deliveryTimeSlot,
+      deliveryTimeSlot: selectedDeliveryTimeSlot,
     };
 
     // Shipping তথ্য Checkout Page-এ পাঠানো হচ্ছে।
@@ -275,7 +292,7 @@ export default function CustomerBilling({
               Delivery Date & Time Slot
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              অর্ডারের তারিখ থেকে ৫ দিন পরের তারিখগুলো থেকে বেছে নাও।
+              আজ থেকে পরবর্তী ৫ দিনের মধ্যে delivery date বেছে নাও।
             </p>
           </div>
         </div>
@@ -297,7 +314,9 @@ export default function CustomerBilling({
               }`}
             >
               <span className="block text-xs text-slate-500">
-                {formatDeliveryDate(date).split(",")[0]}
+                {date === deliveryDateOptions[0]
+                  ? "Today"
+                  : formatDeliveryDate(date).split(",")[0]}
               </span>
               <span className="mt-1 block text-sm font-semibold">
                 {formatDeliveryDate(date).split(",").slice(1).join(",").trim()}
@@ -309,29 +328,39 @@ export default function CustomerBilling({
         <p className="mb-2 mt-5 text-sm font-semibold text-slate-700">
           Select a time slot
         </p>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {DELIVERY_SLOTS.map((slot) => (
-            <button
-              key={slot.value}
-              type="button"
-              aria-pressed={formData.deliveryTimeSlot === slot.value}
-              onClick={() => {
-                setFormData((current) => ({
-                  ...current,
-                  deliveryTimeSlot: slot.value,
-                }));
-                onDeliveryScheduleChange(formData.deliveryDate, slot.value);
-              }}
-              className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-                formData.deliveryTimeSlot === slot.value
-                  ? "border-amber-500 bg-amber-50 text-[#12233f] ring-2 ring-amber-100"
-                  : "border-slate-200 bg-white text-slate-700 hover:border-amber-300"
-              }`}
-            >
-              {slot.label}
-            </button>
-          ))}
-        </div>
+        {!formData.deliveryDate ? (
+          <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">
+            Time slot বেছে নেওয়ার আগে delivery date নির্বাচন করো।
+          </p>
+        ) : availableDeliverySlots.length > 0 ? (
+          <div className="grid gap-2 sm:grid-cols-3">
+            {availableDeliverySlots.map((slot) => (
+              <button
+                key={slot.value}
+                type="button"
+                aria-pressed={formData.deliveryTimeSlot === slot.value}
+                onClick={() => {
+                  setFormData((current) => ({
+                    ...current,
+                    deliveryTimeSlot: slot.value,
+                  }));
+                  onDeliveryScheduleChange(formData.deliveryDate, slot.value);
+                }}
+                className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+                  formData.deliveryTimeSlot === slot.value
+                    ? "border-amber-500 bg-amber-50 text-[#12233f] ring-2 ring-amber-100"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-amber-300"
+                }`}
+              >
+                {slot.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">
+            এই date-এর আর কোনো delivery time slot পাওয়া যাচ্ছে না। অন্য date বেছে নাও।
+          </p>
+        )}
         <p className="mt-3 text-xs leading-5 text-slate-500">
           নির্বাচিত time slot শুরুর অন্তত ১ ঘণ্টা আগে order করতে হবে।
         </p>
