@@ -535,6 +535,9 @@ export function sendChatMessage({
         return true;
       }
     }
+    if (c.type !== (isComplaint ? "CUSTOMER_ADMIN_COMPLAINT" : "CUSTOMER_VENDOR")) {
+      return false;
+    }
     // Match by product id & customer
     if (productContext?.id && c.product?.id === productContext.id) {
       if (senderId && c.customerId === senderId) return true;
