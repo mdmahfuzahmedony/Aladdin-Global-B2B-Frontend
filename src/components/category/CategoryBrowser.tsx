@@ -310,7 +310,10 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
   const startAutoSlide = useCallback(() => {
     if (autoRef.current) {
       clearInterval(autoRef.current);
+      autoRef.current = null;
     }
+
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
 
     autoRef.current = setInterval(() => {
       const element = scrollRef.current;
@@ -355,13 +358,21 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
       passive: true,
     });
 
-    if (currentCategory && currentCategory.children.length > 0) {
-      startAutoSlide();
-    }
+    const desktopViewport = window.matchMedia("(min-width: 1024px)");
+    const syncAutoSlide = () => {
+      if (currentCategory && currentCategory.children.length > 0) {
+        startAutoSlide();
+      } else {
+        stopAutoSlide();
+      }
+    };
+
+    syncAutoSlide();
+    desktopViewport.addEventListener("change", syncAutoSlide);
 
     return () => {
       element.removeEventListener("scroll", updateScrollButtons);
-
+      desktopViewport.removeEventListener("change", syncAutoSlide);
       stopAutoSlide();
     };
   }, [currentCategory, updateScrollButtons, startAutoSlide, stopAutoSlide]);
@@ -373,12 +384,12 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
 
     stopAutoSlide();
 
-    element.scrollBy({
-      left:
-        direction === "left"
-          ? -element.clientWidth * 0.75
-          : element.clientWidth * 0.75,
+    const scrollAmount =
+      element.clientWidth *
+      (window.matchMedia("(min-width: 1024px)").matches ? 0.75 : 1);
 
+    element.scrollBy({
+      left: direction === "left" ? -scrollAmount : scrollAmount,
       behavior: "smooth",
     });
 
