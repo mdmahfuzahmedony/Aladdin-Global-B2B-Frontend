@@ -5,6 +5,7 @@ import * as appAuth from "@/lib/auth-session";
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  CalendarDays,
   CheckCircle2,
   ShieldCheck,
   Tag,
@@ -15,6 +16,10 @@ import { createClient } from "../../../../../lib/supabase-client";
 import { getValidImageUrl } from "../../../../../lib/image-util";
 import { calculateDeliveryCharge } from "@/lib/delivery-charge";
 import { Package } from "lucide-react";
+import {
+  formatDeliveryDate,
+  getDeliverySlotLabel,
+} from "@/lib/delivery-schedule";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -37,12 +42,13 @@ type CartItem = {
 export type CustomerShippingData = {
   fullName: string;
   phone: string;
-  email: string;
   division: string;
   district: string;
   upazila: string;
   address: string;
   postalCode?: string;
+  deliveryDate: string;
+  deliveryTimeSlot: string;
 };
 
 type Props = {
@@ -356,6 +362,11 @@ export default function OrderSummary({ role, shipping }: Props) {
       return;
     }
 
+    if (!shipping.deliveryDate?.trim() || !shipping.deliveryTimeSlot?.trim()) {
+      setError("Delivery Date এবং Time Slot নির্বাচন করুন।");
+      return;
+    }
+
     for (const item of items) {
       if (!item.productId || !item.vendorId) {
         setError(
@@ -380,13 +391,14 @@ export default function OrderSummary({ role, shipping }: Props) {
           shipping: {
             fullName: shipping.fullName.trim(),
             phone: shipping.phone.trim(),
-            email: shipping.email?.trim() ?? "",
             division: shipping.division.trim(),
             district: shipping.district.trim(),
             upazila: shipping.upazila.trim(),
             area: shipping.postalCode?.trim() ?? "",
             address: shipping.address.trim(),
             note: "",
+            deliveryDate: shipping.deliveryDate,
+            deliveryTimeSlot: shipping.deliveryTimeSlot,
           },
           couponCode: appliedCoupon?.couponName ?? undefined,
         }),
@@ -487,6 +499,21 @@ export default function OrderSummary({ role, shipping }: Props) {
           </div>
         )}
       </section>
+
+      {shipping.deliveryDate && shipping.deliveryTimeSlot && (
+        <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm">
+          <h2 className="mb-2 flex items-center gap-2 text-base font-bold text-[#12233F]">
+            <CalendarDays className="h-5 w-5 text-amber-600" />
+            Scheduled Delivery
+          </h2>
+          <p className="text-sm font-semibold text-slate-800">
+            {formatDeliveryDate(shipping.deliveryDate)}
+          </p>
+          <p className="mt-1 text-sm text-slate-600">
+            {getDeliverySlotLabel(shipping.deliveryTimeSlot)}
+          </p>
+        </section>
+      )}
 
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="mb-3 text-lg font-bold text-[#12233F] flex items-center gap-2">

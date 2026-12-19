@@ -15,6 +15,10 @@ import {
 } from "lucide-react";
 import { createClient } from "../../../../lib/supabase-client";
 import { getValidImageUrl } from "../../../../lib/image-util";
+import {
+  formatDeliveryDate,
+  getDeliverySlotLabel,
+} from "@/lib/delivery-schedule";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -42,6 +46,8 @@ interface Order {
   shippingName?: string;
   shippingPhone?: string;
   shippingAddress?: string;
+  deliveryDate?: string;
+  deliveryTimeSlot?: string;
   itemsCount: number;
   items: OrderItem[];
 }
@@ -130,6 +136,12 @@ const normalizeOrder = (raw: any): Order => {
     ]
       .filter(Boolean)
       .join(", "),
+    deliveryDate: raw.deliveryDate
+      ? String(raw.deliveryDate)
+      : undefined,
+    deliveryTimeSlot: raw.deliveryTimeSlot
+      ? String(raw.deliveryTimeSlot)
+      : undefined,
     itemsCount: items.reduce((total, item) => total + item.quantity, 0),
     items,
   };
@@ -477,6 +489,12 @@ export default function OrdersPage() {
                 <p className="text-gray-500 mt-0.5">
                   {selectedOrder.shippingAddress}
                 </p>
+                {selectedOrder.deliveryDate && selectedOrder.deliveryTimeSlot && (
+                  <p className="mt-2 font-semibold text-[#12233F]">
+                    Delivery: {formatDeliveryDate(selectedOrder.deliveryDate)} ·{" "}
+                    {getDeliverySlotLabel(selectedOrder.deliveryTimeSlot)}
+                  </p>
+                )}
               </div>
             )}
 

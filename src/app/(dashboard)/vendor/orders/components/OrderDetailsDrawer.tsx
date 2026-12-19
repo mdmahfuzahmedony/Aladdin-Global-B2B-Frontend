@@ -22,6 +22,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { getValidImageUrl } from "../../../../../../lib/image-util";
+import {
+  formatDeliveryDate,
+  getDeliverySlotLabel,
+} from "@/lib/delivery-schedule";
 
 /* -------------------------------------------------------------------------- */
 /*                                    TYPES                                   */
@@ -57,6 +61,8 @@ export type VendorOrderDetails = {
   shippingUpazila?: string | null;
   shippingArea?: string | null;
   shippingAddress?: string | null;
+  deliveryDate?: string | null;
+  deliveryTimeSlot?: string | null;
 
   courierShipment?: {
     id?: string;
@@ -986,6 +992,14 @@ export default function OrderDetailsDrawer({
                     label="Delivery address"
                     value={fullAddress}
                   />
+
+                  {order.deliveryDate && order.deliveryTimeSlot && (
+                    <InfoRow
+                      icon={<CalendarDays size={17} />}
+                      label="Scheduled delivery"
+                      value={`${formatDeliveryDate(order.deliveryDate)} · ${getDeliverySlotLabel(order.deliveryTimeSlot)}`}
+                    />
+                  )}
                 </div>
               </section>
 

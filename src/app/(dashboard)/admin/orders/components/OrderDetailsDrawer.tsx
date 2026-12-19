@@ -2,6 +2,10 @@
 
 
 import { X, UserRound, CalendarDays } from "lucide-react";
+import {
+  formatDeliveryDate,
+  getDeliverySlotLabel,
+} from "@/lib/delivery-schedule";
 
 type OrderItem = {
   id: string;
@@ -52,6 +56,8 @@ export type OrderDetails = {
   shippingUpazila?: string | null;
   shippingArea?: string | null;
   shippingAddress?: string | null;
+  deliveryDate?: string | null;
+  deliveryTimeSlot?: string | null;
 };
 
 type Props = {
@@ -339,6 +345,12 @@ export default function OrderDetailsDrawer({
                   .filter(Boolean)
                   .join(", ") || "Shipping address not available."}
               </p>
+              {order.deliveryDate && order.deliveryTimeSlot && (
+                <p className="mt-3 text-xs font-semibold text-[#12233F]">
+                  Scheduled Delivery: {formatDeliveryDate(order.deliveryDate)} ·{" "}
+                  {getDeliverySlotLabel(order.deliveryTimeSlot)}
+                </p>
+              )}
             </section>
 
             {(() => {

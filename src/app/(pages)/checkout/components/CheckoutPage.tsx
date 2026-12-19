@@ -18,23 +18,25 @@ type Props = {
 export type CustomerShippingData = {
   fullName: string;
   phone: string;
-  email: string;
   division: string;
   district: string;
   upazila: string;
   address: string;
   postalCode?: string;
+  deliveryDate: string;
+  deliveryTimeSlot: string;
 };
 
 const emptyShipping: CustomerShippingData = {
   fullName: "",
   phone: "",
-  email: "",
   division: "",
   district: "",
   upazila: "",
   address: "",
   postalCode: "",
+  deliveryDate: "",
+  deliveryTimeSlot: "",
 };
 
 export default function CheckoutPage({ role }: Props) {
@@ -82,7 +84,16 @@ export default function CheckoutPage({ role }: Props) {
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <section className="min-w-0">
             {role === "customer" && (
-              <CustomerBilling onShippingChange={setShipping} />
+              <CustomerBilling
+                onShippingChange={setShipping}
+                onDeliveryScheduleChange={(deliveryDate, deliveryTimeSlot) =>
+                  setShipping((current) => ({
+                    ...current,
+                    deliveryDate,
+                    deliveryTimeSlot,
+                  }))
+                }
+              />
             )}
 
             {role === "wholesaler" && <WholesalerBilling />}

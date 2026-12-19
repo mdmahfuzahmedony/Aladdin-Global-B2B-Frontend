@@ -16,6 +16,10 @@ import {
   XCircle,
   ArrowRight,
 } from "lucide-react";
+import {
+  formatDeliveryDate,
+  getDeliverySlotLabel,
+} from "@/lib/delivery-schedule";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL;
@@ -42,6 +46,8 @@ type Order = {
   status: string;
   createdAt?: string;
   estimatedDelivery?: string;
+  deliveryDate?: string;
+  deliveryTimeSlot?: string;
   totalAmount?: number;
   items?: OrderItem[];
   shippingAddress?: string;
@@ -413,6 +419,16 @@ export default function TrackOrderPage() {
                   {order.trackingNumber || "Not assigned yet"}
                 </p>
               </div>
+
+              {order.deliveryDate && order.deliveryTimeSlot && (
+                <div>
+                  <p className="text-xs text-slate-500">Scheduled Delivery</p>
+                  <p className="mt-1 text-sm font-medium text-[#12233F]">
+                    {formatDeliveryDate(order.deliveryDate)} ·{" "}
+                    {getDeliverySlotLabel(order.deliveryTimeSlot)}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
