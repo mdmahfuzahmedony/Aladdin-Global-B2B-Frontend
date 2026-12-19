@@ -44,6 +44,9 @@ type Product = {
 
     customerSalePrice?: number | string | null;
   } | null;
+  regularPrice?: number | string | null;
+  price?: number | string | null;
+  salePrice?: number | string | null;
 
   attributes?: {
     colors?: {
@@ -255,6 +258,21 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
 
   const currentCategory = categoryPath.at(-1);
 
+  const subcategoryCards = useMemo(() => {
+    if (!currentCategory) return [];
+
+    if (currentCategory.children.length > 0) {
+      return currentCategory.children;
+    }
+
+    const parentCategory = categoryPath.at(-2);
+    if (!parentCategory) return [];
+
+    return parentCategory.children.filter(
+      (category) => category.id !== currentCategory.id,
+    );
+  }, [categoryPath, currentCategory]);
+
   const selectedCategoryIds = currentCategory
     ? getCategoryIds(currentCategory)
     : null;
@@ -360,7 +378,7 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
 
     const desktopViewport = window.matchMedia("(min-width: 1024px)");
     const syncAutoSlide = () => {
-      if (currentCategory && currentCategory.children.length > 0) {
+      if (subcategoryCards.length > 0) {
         startAutoSlide();
       } else {
         stopAutoSlide();
@@ -375,7 +393,13 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
       desktopViewport.removeEventListener("change", syncAutoSlide);
       stopAutoSlide();
     };
-  }, [currentCategory, updateScrollButtons, startAutoSlide, stopAutoSlide]);
+  }, [
+    currentCategory?.id,
+    subcategoryCards.length,
+    updateScrollButtons,
+    startAutoSlide,
+    stopAutoSlide,
+  ]);
 
   const manualScroll = (direction: "left" | "right") => {
     const element = scrollRef.current;
@@ -484,12 +508,16 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
 
               {/* Subcategory Auto Slider */}
 
-              {currentCategory && currentCategory.children.length > 0 && (
+              {subcategoryCards.length > 0 && (
                 <div
                   className="relative mb-6 rounded-xl border border-slate-200 bg-white p-4"
                   onMouseEnter={stopAutoSlide}
                   onMouseLeave={startAutoSlide}
                 >
+                  <h2 className="mb-3 pr-12 text-sm font-bold text-[#12233F] sm:text-base">
+                    Subcategories
+                  </h2>
+
                   {/* Left Button */}
 
                   <button
@@ -512,7 +540,7 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
                     ref={scrollRef}
                     className="mx-8 flex snap-x snap-mandatory gap-0.5 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                   >
-                    {currentCategory.children.map((category) => (
+                    {subcategoryCards.map((category) => (
                       <div
                         key={category.id}
                         className="w-[calc((100%-4px)/3)] shrink-0 snap-start sm:w-[112px] lg:w-[calc((100%-18px)/10)]"
@@ -541,7 +569,7 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
                   {/* Dot Indicators */}
 
                   <div className="mt-3 flex justify-center gap-1.5">
-                    {currentCategory.children.map((category) => (
+                    {subcategoryCards.map((category) => (
                       <span
                         key={category.id}
                         className="h-1.5 w-1.5 rounded-full bg-slate-200"
@@ -574,11 +602,11 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 lg:gap-4">
                   {displayedProducts.map((product) => {
                     const regularPrice = Number(
-                      product.pricing?.customerRegularPrice ?? (product as any).regularPrice ?? (product as any).price ?? 0,
+                      product.pricing?.customerRegularPrice ?? product.regularPrice ?? product.price ?? 0,
                     );
 
                     const salePrice = Number(
-                      product.pricing?.customerSalePrice ?? (product as any).salePrice ?? 0,
+                      product.pricing?.customerSalePrice ?? product.salePrice ?? 0,
                     );
 
                     const flashSalePrice = Number(
