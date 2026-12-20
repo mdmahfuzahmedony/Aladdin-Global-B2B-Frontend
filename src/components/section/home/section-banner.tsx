@@ -125,7 +125,7 @@ export default function SectionBanner({ placement }: SectionBannerProps) {
    */
   const ratioClass = hasMobileImage
     ? "aspect-[800/250] md:aspect-[1500/60]"
-    : "aspect-[1500/60]";
+    : "aspect-[1500/150]";
 
   const imageElement = (
     <picture className="block h-full w-full">
