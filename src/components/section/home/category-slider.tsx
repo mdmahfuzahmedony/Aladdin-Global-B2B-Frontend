@@ -159,11 +159,11 @@ export default function CategorySlider() {
 
         {/* LOADING */}
         {loading && (
-          <div className="flex gap-0.5 overflow-hidden lg:px-4">
+          <div className="flex gap-0 overflow-hidden lg:px-4">
             {Array.from({ length: 10 }, (_, item) => (
               <div
                 key={item}
-                className="flex w-[calc((100%-4px)/3)] shrink-0 justify-center sm:w-[112px] lg:w-[calc((100%-18px)/10)]"
+                className="flex w-1/3 shrink-0 justify-center sm:w-[112px] lg:w-[10%]"
               >
                 <div className="aspect-square h-auto w-[90%] animate-pulse rounded-full bg-white" />
               </div>
@@ -179,7 +179,7 @@ export default function CategorySlider() {
         )}
 
         {/* CATEGORY SLIDER */}
-        {/* The desktop card width divides the available track into 10 slots. */}
+        {/* The desktop track shows ten evenly sized cards at a time. */}
         {!loading && !error && categories.length > 0 && (
           <div className="relative flex min-w-0 items-center px-3 sm:px-4">
 
@@ -210,7 +210,7 @@ export default function CategorySlider() {
               onMouseLeave={autoStart}
               className="
                 flex w-full min-w-0
-                gap-0.5
+                gap-0
                 overflow-x-auto
                 pb-2 pt-1
                 scroll-smooth
@@ -224,10 +224,10 @@ export default function CategorySlider() {
                 <div
                   key={category.id}
                   className="
-                    w-[calc((100%-4px)/3)]
+                    w-1/3
                     shrink-0 snap-start
                     sm:w-[112px]
-                    lg:w-[calc((100%-18px)/10)]
+                    lg:w-[10%]
                   "
                 >
                   <CategoryCard category={category} size="large" />
