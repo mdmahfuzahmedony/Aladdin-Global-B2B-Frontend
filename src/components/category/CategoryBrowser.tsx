@@ -347,9 +347,16 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
     const element = scrollRef.current;
     if (!element) return;
 
-    const amount = element.clientWidth * 0.85;
+    const firstCard = element.firstElementChild as HTMLElement | null;
+    const cardWidth = firstCard?.getBoundingClientRect().width || 80;
+    const gap = parseFloat(window.getComputedStyle(element).columnGap) || 2;
+    const cardsPerScroll = window.matchMedia("(max-width: 639px)").matches
+      ? 3
+      : 2;
+    const distance = (cardWidth + gap) * cardsPerScroll;
+
     element.scrollBy({
-      left: direction === "left" ? -amount : amount,
+      left: direction === "left" ? -distance : distance,
       behavior: "smooth",
     });
   };
@@ -395,52 +402,57 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
         ))}
       </nav>
 
-      {/* Subcategory Slider (মোবাইলে ঠিক ৩টি কার্ড ও ছোট অ্যারো) */}
+      {/* Subcategory Slider (Shop by Category-র মতো বড় গোল কার্ড, দুই পাশে অ্যারো) */}
       {subcategoryCards.length > 0 && (
-        <section className="relative mb-5">
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-[#12233F] sm:text-base">
-              {currentCategory
-                ? `${currentCategory.name} Subcategories`
-                : "Subcategories"}
-            </h2>
+        <section className="mb-5">
+          <h2 className="mb-2 text-sm font-bold text-[#12233F] sm:text-base">
+            {currentCategory
+              ? `${currentCategory.name} Subcategories`
+              : "Subcategories"}
+          </h2>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+          <div className="relative flex min-w-0 items-center px-3 sm:px-4">
+            {/* LEFT ARROW */}
+            {(canLeft || canRight) && (
               <button
                 type="button"
                 onClick={() => scrollSubcategories("left")}
                 disabled={!canLeft}
                 aria-label="Scroll left"
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-amber-400 hover:text-amber-600 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:w-8"
+                className="absolute left-0 top-1/2 z-20 flex h-7 w-6 -translate-y-1/2 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-md transition hover:bg-slate-50 active:scale-95 disabled:opacity-40 sm:h-9 sm:w-8 lg:-left-1"
               >
-                <ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <ChevronLeft size={18} />
               </button>
+            )}
 
+            {/* SCROLLABLE SUBCATEGORIES */}
+            <div
+              ref={scrollRef}
+              onScroll={updateScrollButtons}
+              className="flex w-full min-w-0 snap-x snap-mandatory gap-0.5 overflow-x-auto scroll-smooth pb-2 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {subcategoryCards.map((sub) => (
+                <div
+                  key={sub.id}
+                  className="w-[calc((100%-4px)/3)] shrink-0 snap-start sm:w-[112px] lg:w-[calc((100%-18px)/10)]"
+                >
+                  <CategoryCard category={sub} size="large" />
+                </div>
+              ))}
+            </div>
+
+            {/* RIGHT ARROW */}
+            {(canLeft || canRight) && (
               <button
                 type="button"
                 onClick={() => scrollSubcategories("right")}
                 disabled={!canRight}
                 aria-label="Scroll right"
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-amber-400 hover:text-amber-600 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:w-8"
+                className="absolute right-0 top-1/2 z-20 flex h-7 w-6 -translate-y-1/2 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-md transition hover:bg-slate-50 active:scale-95 disabled:opacity-40 sm:h-9 sm:w-8 lg:-right-1"
               >
-                <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <ChevronRight size={18} />
               </button>
-            </div>
-          </div>
-
-          <div
-            ref={scrollRef}
-            onScroll={updateScrollButtons}
-            className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-3"
-          >
-            {subcategoryCards.map((sub) => (
-              <div
-                key={sub.id}
-                className="w-[calc((100%-16px)/3)] shrink-0 snap-start sm:w-[calc((100%-36px)/4)] md:w-[calc((100%-48px)/5)] lg:w-[calc((100%-60px)/6)]"
-              >
-                <CategoryCard category={sub} />
-              </div>
-            ))}
+            )}
           </div>
         </section>
       )}
