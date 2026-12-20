@@ -3,7 +3,7 @@
 import * as appAuth from "@/lib/auth-session";
 import { toast } from "react-toastify";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ShoppingCart,
   Clock3,
@@ -284,6 +284,7 @@ export default function VendorOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
+  const ordersFetchInFlight = useRef(false);
 
   const [selectedOrder, setSelectedOrder] = useState<ApiOrder | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -297,9 +298,14 @@ export default function VendorOrdersPage() {
 
   const pageSize = 10;
 
-  const fetchVendorOrders = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const fetchVendorOrders = useCallback(async (silent = false) => {
+    if (ordersFetchInFlight.current) return;
+    ordersFetchInFlight.current = true;
+
+    if (!silent) {
+      setLoading(true);
+      setError("");
+    }
 
     try {
       const { data, error: sessionError } = await appAuth.getAuthSession();
@@ -365,19 +371,41 @@ export default function VendorOrdersPage() {
       setOrders(
         result.filter((order) => Boolean(order?.id)).map(normalizeOrder),
       );
+      setError("");
 
-      setSelectedIds([]);
-      setPage(1);
+      if (!silent) {
+        setSelectedIds([]);
+        setPage(1);
+      }
     } catch (err) {
       console.error("fetchVendorOrders:", err);
       setError(err instanceof Error ? err.message : "অর্ডার লোড করা যায়নি।");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
+      ordersFetchInFlight.current = false;
     }
   }, []);
 
   useEffect(() => {
     void fetchVendorOrders();
+  }, [fetchVendorOrders]);
+
+  useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") {
+        void fetchVendorOrders(true);
+      }
+    };
+
+    const intervalId = window.setInterval(refreshWhenVisible, 30_000);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
   }, [fetchVendorOrders]);
 
   const openOrderDetails = useCallback(async (orderId: string) => {
