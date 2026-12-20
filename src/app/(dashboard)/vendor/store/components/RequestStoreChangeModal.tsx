@@ -5,7 +5,6 @@ import * as appAuth from "@/lib/auth-session";
 import React, { useState } from "react";
 import { toast } from "react-toastify";
 import { X, Send, Store, AlertCircle, ShieldAlert, Check } from "lucide-react";
-import { createClient } from "../../../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -30,7 +29,6 @@ export default function RequestStoreChangeModal({
   currentData,
   onSuccess,
 }: Props) {
-  const [supabase] = useState(() => createClient());
 
   const [newStoreName, setNewStoreName] = useState(currentData.storeName || "");
   const [newOwnerName, setNewOwnerName] = useState(currentData.ownerName || "");

@@ -10,7 +10,6 @@ import React, {
   useState,
 } from "react";
 import { toast } from "react-toastify";
-import { createClient } from "../../lib/supabase-client";
 
 export type WishlistProduct = {
   id: string;
@@ -76,7 +75,6 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!isHydrated) return;
     const syncBackend = async () => {
       try {
-        const supabase = createClient();
         const {
           data: { session },
         } = await appAuth.getAuthSession();
@@ -136,7 +134,6 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({
 
       // Sync backend
       try {
-        const supabase = createClient();
         const {
           data: { session },
         } = await appAuth.getAuthSession();
@@ -165,7 +162,6 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({
 
     // Sync backend
     try {
-      const supabase = createClient();
       const {
         data: { session },
       } = await appAuth.getAuthSession();

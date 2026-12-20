@@ -17,7 +17,6 @@ import {
   RefreshCw,
   X,
 } from "lucide-react";
-import { createClient } from "../../../../../lib/supabase-client";
 import AdminStatCard from "@/components/cards/AdminStatCard";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -82,7 +81,6 @@ const STATUS_STYLE: Record<ReviewStatus, string> = {
   HIDDEN: "bg-slate-100 text-slate-600 border-slate-200",
 };
 
-const supabase = createClient();
 
 export default function VendorReviewsPage() {
   const [reviews, setReviews] = useState<Review[]>([]);

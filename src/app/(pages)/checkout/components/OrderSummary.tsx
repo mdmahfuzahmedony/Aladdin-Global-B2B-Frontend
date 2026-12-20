@@ -12,7 +12,6 @@ import {
   Banknote,
   AlertCircle,
 } from "lucide-react";
-import { createClient } from "../../../../../lib/supabase-client";
 import { getValidImageUrl } from "../../../../../lib/image-util";
 import { calculateDeliveryCharge } from "@/lib/delivery-charge";
 import { Package } from "lucide-react";
@@ -65,7 +64,6 @@ const money = (value: number) =>
   })}`;
 
 const getAuthToken = async (): Promise<string> => {
-  const supabase = createClient();
   const {
     data: { session },
     error,

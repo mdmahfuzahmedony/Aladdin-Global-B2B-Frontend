@@ -16,7 +16,6 @@ import {
   Menu,
   MessageSquare,
 } from "lucide-react";
-import { createClient } from "../../../lib/supabase-client";
 import { useDashboardNavigation } from "@/components/dashboard/dashboard-navigation";
 import {
   getVendorUnreadCount,
@@ -140,23 +139,10 @@ export function SellerNavbar() {
       void syncUnread();
     }, 4000);
 
-    const supabase = createClient();
-    const channel = supabase
-      .channel("vendor_navbar_chat_realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_messages" },
-        () => {
-          void syncUnread();
-        }
-      )
-      .subscribe();
-
     return () => {
       clearInterval(interval);
       window.removeEventListener("aladdin_chat_update", handleUpdate);
       window.removeEventListener("storage", handleUpdate);
-      void supabase.removeChannel(channel);
     };
   }, [storeName, vendorName]);
 
@@ -165,7 +151,6 @@ export function SellerNavbar() {
     setLoadError("");
 
     try {
-      const supabase = createClient();
 
       const {
         data: { session },

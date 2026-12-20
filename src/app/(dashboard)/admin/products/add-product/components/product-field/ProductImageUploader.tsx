@@ -3,7 +3,6 @@
 
 import * as appAuth from "@/lib/auth-session";
 import React, { useRef, useState } from "react";
-import { createClient } from "../../../../../../../../lib/supabase-client";
 
 type ProductImageUploaderProps = {
   images: string[];
@@ -26,7 +25,6 @@ export default function ProductImageUploader({
   const [error, setError] = useState("");
 
   const getAccessToken = async () => {
-    const supabase = createClient();
 
     const {
       data: { session },

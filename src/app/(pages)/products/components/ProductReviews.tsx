@@ -3,7 +3,6 @@
 
 import * as appAuth from "@/lib/auth-session";
 import React, { useCallback, useEffect, useState } from "react";
-import { createClient } from "../../../../../lib/supabase-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -74,7 +73,6 @@ export default function ProductReview({ productId }: Props) {
   const [success, setSuccess] = useState("");
 
   // তোমার বিদ্যমান createClient() ব্যবহার করা হচ্ছে।
-  const [supabase] = useState(() => createClient());
 
   // প্রকাশিত রিভিউ লোড করা।
   const fetchReviews = useCallback(async () => {
@@ -149,7 +147,7 @@ export default function ProductReview({ productId }: Props) {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [supabase]);
+  }, []);
 
   // নতুন রিভিউ জমা করা।
   const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {

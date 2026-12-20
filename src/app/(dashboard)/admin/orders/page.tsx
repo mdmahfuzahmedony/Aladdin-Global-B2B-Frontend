@@ -21,7 +21,6 @@ import AdminStatCard from "@/components/cards/AdminStatCard";
 import OrderDetailsDrawer, {
   OrderDetails,
 } from "./components/OrderDetailsDrawer";
-import { createClient } from "../../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -234,7 +233,6 @@ function mapOrder(order: ApiOrder): Order {
 }
 
 export default function OrdersPage() {
-  const [supabase] = useState(() => createClient());
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [searchInput, setSearchInput] = useState("");
@@ -331,7 +329,7 @@ export default function OrdersPage() {
     } finally {
       setLoading(false);
     }
-  }, [supabase, page, limit, search, statusFilter, paymentFilter, refreshKey]);
+  }, [page, limit, search, statusFilter, paymentFilter, refreshKey]);
 
   useEffect(() => {
     void fetchOrders();
@@ -382,7 +380,7 @@ export default function OrdersPage() {
         setDetailsLoading(false);
       }
     },
-    [supabase],
+    [],
   );
 
   const toggleSelected = (id: string) => {

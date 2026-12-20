@@ -6,7 +6,6 @@ import { toast } from "react-toastify";
 import { useState } from "react";
 import Link from "next/link";
 import { Heart, Star, ShoppingCart } from "lucide-react";
-import { createClient } from "../../../../lib/supabase-client";
 import { useLanguage } from "@/context/LanguageContext";
 
 export type FeaturedProduct = {
@@ -35,7 +34,6 @@ export default function FeaturedCard({
   const API_BASE_URL =
     process.env.NEXT_PUBLIC_API_URL;
 
-  const supabase = createClient();
 
   const getAccessToken = async () => {
     const {

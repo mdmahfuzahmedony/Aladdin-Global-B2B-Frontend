@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 
 import AdminStatCard from "@/components/cards/AdminStatCard";
-import { createClient } from "../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -114,7 +113,6 @@ type OverviewData = {
 };
 
 export default function AdminOverviewPage() {
-  const supabase = createClient();
 
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);

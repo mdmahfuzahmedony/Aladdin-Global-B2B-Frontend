@@ -21,8 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { useDashboardNavigation } from "@/components/dashboard/dashboard-navigation";
-import { getAdminUnreadCount } from "@/lib/chat-store";
-import { createClient } from "@/lib/supabase-client";
+import { getAdminUnreadCount, fetchLiveConversations } from "@/lib/chat-store";
 
 const NAV_ITEMS = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
@@ -51,32 +50,35 @@ export function AdminSidebar() {
   const [adminUnread, setAdminUnread] = useState(0);
 
   useEffect(() => {
+    let active = true;
+
     const syncCount = () => {
-      setAdminUnread(getAdminUnreadCount());
+      if (active) setAdminUnread(getAdminUnreadCount());
     };
-    syncCount();
+
+    const syncFromBackend = async () => {
+      syncCount();
+      try {
+        await fetchLiveConversations({ role: "ADMIN" });
+        syncCount();
+      } catch {
+        // ignore
+      }
+    };
+
+    void syncFromBackend();
     window.addEventListener("aladdin_chat_update", syncCount);
     window.addEventListener("storage", syncCount);
 
-    const interval = setInterval(syncCount, 4000);
-
-    const supabase = createClient();
-    const channel = supabase
-      .channel("admin_sidebar_chat_realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_messages" },
-        () => {
-          syncCount();
-        }
-      )
-      .subscribe();
+    const interval = setInterval(() => {
+      void syncFromBackend();
+    }, 5000);
 
     return () => {
+      active = false;
       clearInterval(interval);
       window.removeEventListener("aladdin_chat_update", syncCount);
       window.removeEventListener("storage", syncCount);
-      void supabase.removeChannel(channel);
     };
   }, []);
 

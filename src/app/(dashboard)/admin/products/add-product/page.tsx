@@ -29,7 +29,6 @@ import type {
   TrustedData,
 } from "./components/product-placement/types";
 
-import { createClient } from "../../../../../../lib/supabase-client";
 
 import ProductImageUploader from "./components/product-field/ProductImageUploader";
 import ProductDeliverySettingsForm, {
@@ -190,7 +189,6 @@ export default function AddProductPage() {
       setVendorLoadError("");
 
       try {
-        const supabase = createClient();
 
         const {
           data: { session },
@@ -747,7 +745,6 @@ export default function AddProductPage() {
     setIsSaving(true);
 
     try {
-      const supabase = createClient();
 
       const {
         data: { session },

@@ -17,7 +17,6 @@ import {
   Image as ImageIcon,
   Check,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase-client";
 
 export type FashionType = "clothing" | "footwear" | "accessories";
 
@@ -679,7 +678,6 @@ function ColorVariantSection({
   const [uploadError, setUploadError] = useState("");
 
   const getAccessToken = async () => {
-    const supabase = createClient();
     const {
       data: { session },
     } = await appAuth.getAuthSession();

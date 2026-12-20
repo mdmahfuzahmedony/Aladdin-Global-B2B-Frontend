@@ -24,7 +24,6 @@ import type {
   TrustedData,
 } from "@/app/(dashboard)/admin/products/add-product/components/product-placement/types";
 
-import { createClient } from "../../../../../../lib/supabase-client";
 
 import ProductPricing from "@/app/(dashboard)/admin/products/add-product/components/ProductPricing";
 import ProductPlacement from "./../../../admin/products/add-product/components/ProductPlacement";
@@ -522,7 +521,6 @@ export default function AddProductPage() {
     setIsSaving(true);
 
     try {
-      const supabase = createClient();
 
       const {
         data: { session },

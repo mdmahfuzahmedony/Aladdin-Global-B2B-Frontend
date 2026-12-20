@@ -7,7 +7,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { X, Trash2, ShoppingBag, Plus, Minus, LogIn } from "lucide-react";
-import { createClient } from "../../../lib/supabase-client";
 import { getValidImageUrl } from "../../../lib/image-util";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -44,7 +43,6 @@ export default function CartSidebar({
 }: CartSidebarProps) {
   const router = useRouter();
   const { t } = useLanguage();
-  const supabase = createClient();
 
   const [items, setItems] = useState<CartApiItem[]>([]);
   const [loading, setLoading] = useState(false);

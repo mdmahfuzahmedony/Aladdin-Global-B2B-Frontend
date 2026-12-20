@@ -17,7 +17,6 @@ import {
   ExternalLink,
   Tag,
 } from "lucide-react";
-import { createClient } from "../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -61,7 +60,6 @@ export default function MyPointsPage() {
       setLoading(true);
       setError(null);
 
-      const supabase = createClient();
       const {
         data: { session },
         error: sessionError,

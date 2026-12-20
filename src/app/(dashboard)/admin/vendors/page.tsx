@@ -22,7 +22,6 @@ import { toast } from "react-toastify";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import AdminStatCard from "@/components/cards/AdminStatCard";
 import VendorDetailsSidebar from "./sidebar/VendorDetailsSidebar";
-import { createClient } from "../../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -97,7 +96,6 @@ export default function VendorsPage() {
   // SUPABASE
   // =====================================================
 
-  const supabase = createClient();
 
   const getAccessToken = async () => {
     const {

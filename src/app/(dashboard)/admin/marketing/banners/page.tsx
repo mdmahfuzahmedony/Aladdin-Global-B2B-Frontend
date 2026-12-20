@@ -1355,7 +1355,6 @@ import {
 import { toast } from "react-toastify";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import AdminStatCard from "@/components/cards/AdminStatCard";
-import { createClient } from "../../../../../../lib/supabase-client";
 
 // =====================================================
 // TYPES
@@ -1486,7 +1485,6 @@ const EMPTY_FORM: BannerForm = {
 const placementLabel = (placement: BannerPlacement) =>
   PLACEMENTS.find((item) => item.value === placement)?.label ?? placement;
 
-const supabase = createClient();
 
 // =====================================================
 // PAGE

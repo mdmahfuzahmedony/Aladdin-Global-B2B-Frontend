@@ -24,7 +24,7 @@ import {
 import {
   getStoredConversations,
   fetchLiveConversations,
-  sendChatMessage,
+  sendChatMessageAsync,
   markConversationAsReadForCustomer,
   formatChatTime,
   formatConversationTime,
@@ -33,7 +33,6 @@ import {
   ChatConversation,
   ChatMessage,
 } from "@/lib/chat-store";
-import { createClient } from "@/lib/supabase-client";
 import { toast } from "react-toastify";
 
 export default function CustomerMessagesPage() {
@@ -53,7 +52,6 @@ export default function CustomerMessagesPage() {
     let mounted = true;
     async function checkUser() {
       try {
-        const supabase = createClient();
         const {
           data: { session },
         } = await appAuth.getAuthSession();
@@ -72,19 +70,9 @@ export default function CustomerMessagesPage() {
 
   // Load conversations
   useEffect(() => {
-    const load = async () => {
-      const cached = getStoredConversations();
-      // Only keep customer-relevant conversations
-      setConversations(cached);
-      setSelectedConvId((prev) => {
-        if (prev && cached.some((c) => c.id === prev)) return prev;
-        if (cached.length > 0) {
-          return cached[0].id;
-        }
-        return prev;
-      });
-      setLoading(false);
+    let active = true;
 
+    const load = async () => {
       try {
         const userName =
           session?.user?.user_metadata?.fullName ||
@@ -99,17 +87,25 @@ export default function CustomerMessagesPage() {
           userId: customerId,
           customerName: userName,
         });
-        if (live && live.length > 0) {
-          setConversations(live);
-          setSelectedConvId((prev) => {
-            if (prev && live.some((c) => c.id === prev)) return prev;
-            return live[0].id;
-          });
-        }
+        if (!active) return;
+        setConversations(live);
+        setSelectedConvId((prev) => {
+          if (prev && live.some((c) => c.id === prev)) return prev;
+          return live.length > 0 ? live[0].id : "";
+        });
       } catch (err) {
         console.warn("Live fetch conversations:", err);
+      } finally {
+        if (active) setLoading(false);
       }
     };
+
+    const cached = getStoredConversations();
+    if (cached.length > 0) {
+      setConversations(cached);
+      setSelectedConvId((prev) => prev || cached[0].id);
+      setLoading(false);
+    }
 
     void load();
 
@@ -121,36 +117,16 @@ export default function CustomerMessagesPage() {
     window.addEventListener("aladdin_chat_update", handleUpdate);
     window.addEventListener("storage", handleUpdate);
 
-    // Guaranteed interval poll every 3 seconds for instant vendor responses
+    // Guaranteed interval poll every 4 seconds for instant vendor responses
     const pollInterval = setInterval(() => {
       void load();
-    }, 3000);
-
-    // Realtime Supabase listener
-    const supabase = createClient();
-    const channel = supabase
-      .channel("customer_messages_realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_messages" },
-        () => {
-          void load();
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_conversations" },
-        () => {
-          void load();
-        }
-      )
-      .subscribe();
+    }, 4000);
 
     return () => {
+      active = false;
       clearInterval(pollInterval);
       window.removeEventListener("aladdin_chat_update", handleUpdate);
       window.removeEventListener("storage", handleUpdate);
-      void supabase.removeChannel(channel);
     };
   }, [session]);
 
@@ -184,12 +160,13 @@ export default function CustomerMessagesPage() {
     filteredConversations[0] ||
     conversations[0];
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = inputText.trim();
     if (!text || !selectedConv) return;
 
     setSecurityWarning(null);
+    setInputText("");
 
     const userName =
       session?.user?.user_metadata?.fullName ||
@@ -200,7 +177,7 @@ export default function CustomerMessagesPage() {
 
     const customerId = session?.user?.id || selectedConv.customerId || getGuestCustomerId();
 
-    const { securityResult } = sendChatMessage({
+    const result = await sendChatMessageAsync({
       conversationId: selectedConv.id,
       senderRole: "CUSTOMER",
       senderName: userName,
@@ -210,12 +187,16 @@ export default function CustomerMessagesPage() {
       isComplaint: selectedConv.type === "CUSTOMER_ADMIN_COMPLAINT",
     });
 
-    if (securityResult.hasSensitiveData && securityResult.warningMessage) {
-      setSecurityWarning(securityResult.warningMessage);
-      toast.warning("ব্যক্তিগত ফোন নম্বর ফিল্টার করা হয়েছে!");
+    if (!result.ok) {
+      setInputText(text);
+      toast.error(result.error || "বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।");
+      return;
     }
 
-    setInputText("");
+    if (result.securityResult.hasSensitiveData && result.securityResult.warningMessage) {
+      setSecurityWarning(result.securityResult.warningMessage);
+      toast.warning("ব্যক্তিগত ফোন নম্বর ফিল্টার করা হয়েছে!");
+    }
   };
 
   return (

@@ -22,14 +22,12 @@ import {
 } from "lucide-react";
 import {
   getStoredConversations,
-  saveStoredConversations,
   fetchLiveConversations,
   ChatConversation,
   ChatMessage,
-  sendChatMessage,
+  sendChatMessageAsync,
   markConversationAsReadForAdmin,
 } from "@/lib/chat-store";
-import { createClient } from "@/lib/supabase-client";
 import { toast } from "react-toastify";
 
 export default function AdminMessagesAuditPage() {
@@ -40,70 +38,65 @@ export default function AdminMessagesAuditPage() {
   const [adminReplyText, setAdminReplyText] = useState("");
   const [revealRawText, setRevealRawText] = useState(false);
 
-  // Load conversations and subscribe to live updates
+  // Load conversations from backend API and poll for live updates
   useEffect(() => {
-    const load = async () => {
-      const cached = getStoredConversations();
-      setConversations(cached);
-      if (!selectedConvId && cached.length > 0) {
-        setSelectedConvId(cached[0].id);
-      }
+    let active = true;
 
+    const load = async () => {
       try {
         const live = await fetchLiveConversations({
           role: "ADMIN",
-          filter: filterType === "SUSPICIOUS" ? "SUSPICIOUS" : filterType === "COMPLAINT" ? "COMPLAINT" : undefined,
+          filter:
+            filterType === "SUSPICIOUS"
+              ? "SUSPICIOUS"
+              : filterType === "COMPLAINT"
+              ? "COMPLAINT"
+              : undefined,
         });
-        if (live && live.length > 0) {
-          setConversations(live);
-          if (!selectedConvId) {
-            setSelectedConvId(live[0].id);
-          }
-        }
+        if (!active) return;
+        setConversations(live);
+        setSelectedConvId((prev) => {
+          if (prev && live.some((c) => c.id === prev)) return prev;
+          return live.length > 0 ? live[0].id : "";
+        });
       } catch (e) {
         console.warn("Live admin audit fetch:", e);
       }
     };
 
+    const cached = getStoredConversations();
+    if (cached.length > 0 && filterType === "ALL") {
+      setConversations(cached);
+      setSelectedConvId((prev) => prev || cached[0].id);
+    }
+
     void load();
 
     const handleUpdate = () => {
+      if (filterType !== "ALL") return;
       const data = getStoredConversations();
       setConversations(data);
-      if (!selectedConvId && data.length > 0) {
-        setSelectedConvId(data[0].id);
-      }
+      setSelectedConvId((prev) => {
+        if (prev && data.some((c) => c.id === prev)) return prev;
+        return data.length > 0 ? data[0].id : "";
+      });
     };
 
     window.addEventListener("aladdin_chat_update", handleUpdate);
     window.addEventListener("storage", handleUpdate);
 
-    // Realtime Supabase Database listener
-    const supabase = createClient();
-    const channel = supabase
-      .channel("admin_realtime_chat")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_conversations" },
-        () => {
-          void load();
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_messages" },
-        () => {
-          void load();
-        }
-      )
-      .subscribe();
+    // Poll backend PostgreSQL API every 4 seconds for real-time updates
+    const pollInterval = setInterval(() => {
+      void load();
+    }, 4000);
 
     return () => {
+      active = false;
+      clearInterval(pollInterval);
       window.removeEventListener("aladdin_chat_update", handleUpdate);
       window.removeEventListener("storage", handleUpdate);
-      void supabase.removeChannel(channel);
     };
-  }, [selectedConvId, filterType]);
+  }, [filterType]);
 
   // Derived stats
   const totalCount = conversations.length;
@@ -130,33 +123,44 @@ export default function AdminMessagesAuditPage() {
   const selectedConv =
     conversations.find((c) => c.id === selectedConvId) || filteredConversations[0] || conversations[0];
 
-  const handleSendAdminIntervention = (e: React.FormEvent) => {
+  const handleSendAdminIntervention = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adminReplyText.trim() || !selectedConv) return;
 
-    sendChatMessage({
+    const text = adminReplyText.trim();
+    setAdminReplyText("");
+
+    const result = await sendChatMessageAsync({
       conversationId: selectedConv.id,
       senderRole: "ADMIN",
       senderName: "Aladdin Official Admin",
-      text: adminReplyText.trim(),
+      text,
     });
 
-    setAdminReplyText("");
-    toast.success("অ্যাডমিন বার্তা সফলভাবে পাঠানো হয়েছে!");
+    if (result.ok) {
+      toast.success("অ্যাডমিন বার্তা সফলভাবে পাঠানো হয়েছে!");
+    } else {
+      setAdminReplyText(text);
+      toast.error(result.error || "বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।");
+    }
   };
 
-  const handleIssueWarning = () => {
+  const handleIssueWarning = async () => {
     if (!selectedConv) return;
     const warningText = `[অফিসিয়াল সতর্কতা]: প্রিয় ${selectedConv.vendorName}, প্ল্যাটফর্মের বাইরে কাস্টমারকে ব্যক্তিগত যোগাযোগের তথ্য দেওয়া বা লেনদেন করা কঠোরভাবে নিষিদ্ধ। ভবিষ্যতে এমন হলে আপনার স্টোর স্থায়ীভাবে বন্ধ করা হবে।`;
 
-    sendChatMessage({
+    const result = await sendChatMessageAsync({
       conversationId: selectedConv.id,
       senderRole: "ADMIN",
       senderName: "Aladdin Compliance Team",
       text: warningText,
     });
 
-    toast.warning("ভেন্ডরকে অফিশিয়াল সতর্কতা পাঠানো হয়েছে!");
+    if (result.ok) {
+      toast.warning("ভেন্ডরকে অফিশিয়াল সতর্কতা পাঠানো হয়েছে!");
+    } else {
+      toast.error(result.error || "সতর্কবার্তা পাঠানো যায়নি।");
+    }
   };
 
   return (

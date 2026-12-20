@@ -13,7 +13,6 @@ import { getFashionFieldComponent } from "./product-field/Fashion/fieldRegistry"
 
 import type { ProductBasicInfo } from "../components/product-placement/types";
 
-import { createClient } from "../../../../../../../lib/supabase-client";
 
 // Grocery - Bakery & Biscuits
 import Bread from "./product-field/Grocery/Bakery/Bread";
@@ -156,7 +155,6 @@ import JamJelly from "./product-field/Grocery/BreakFast/Jam-jelly";
 import LocalBreakfast from "./product-field/Grocery/BreakFast/LocalBreakfast";
 import OatmealGrits from "./product-field/Grocery/BreakFast/Oatmeats and grits";
 
-const supabase = createClient();
 
 export type Category = {
   id: string;

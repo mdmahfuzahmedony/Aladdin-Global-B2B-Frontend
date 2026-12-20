@@ -28,7 +28,6 @@ import type {
   VendorLocation,
   ProductAttributes,
 } from "../types";
-import { createClient } from "../../../../../lib/supabase-client";
 import {
   ProductCategoryHighlights,
   detectCategoryDomain,
@@ -85,7 +84,6 @@ const getValidImageUrl = (image: any): string => {
 export default function ProductInfo({ product, onColorChange }: Props) {
   const router = useRouter();
   const { t } = useLanguage();
-  const supabase = useMemo(() => createClient(), []);
 
   const [quantity, setQuantity] = useState(1);
   const [liked, setLiked] = useState(false);
@@ -242,7 +240,7 @@ export default function ProductInfo({ product, onColorChange }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [supabase]);
+  }, []);
 
   // ------------------------------------------------------------
   // LOCATION & DELIVERY CALCULATION

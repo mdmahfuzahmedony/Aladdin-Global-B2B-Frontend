@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 
 import AdminStatCard from "@/components/cards/AdminStatCard";
-import { createClient } from "../../../../../lib/supabase-client";
 import OrderDetailsDrawer from "./components/OrderDetailsDrawer";
 
 type OrderStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "CANCELLED";
@@ -113,7 +112,6 @@ type ApiResponse = {
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const VENDOR_ORDERS_URL = `${API_BASE_URL}/api/vendor/orders`;
-const supabase = createClient();
 
 function mapOrderStatus(status?: string | null): OrderStatus {
   switch (status?.toUpperCase()) {

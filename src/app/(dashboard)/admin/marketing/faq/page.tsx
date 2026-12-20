@@ -21,7 +21,6 @@ import {
 
 import { toast } from "react-toastify";
 import AdminStatCard from "@/components/cards/AdminStatCard";
-import { createClient } from "../../../../../../lib/supabase-client";
 import FAQAddModal, { FAQModalData } from "./Components/FAQAddModal";
 
 const API_URL =
@@ -46,7 +45,6 @@ export default function FAQManagementPage() {
   const [faqToDelete, setFaqToDelete] = useState<FAQ | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const supabase = useMemo(() => createClient(), []);
 
   // =========================================
   // GET ACCESS TOKEN
@@ -68,7 +66,7 @@ export default function FAQManagementPage() {
     }
 
     return session.access_token;
-  }, [supabase]);
+  }, []);
 
   // =========================================
   // SAFE API RESPONSE

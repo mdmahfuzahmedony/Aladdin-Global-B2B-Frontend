@@ -16,7 +16,6 @@ import {
   Settings,
   Clock3,
 } from "lucide-react";
-import { createClient } from "../../../../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -257,7 +256,6 @@ export default function EditVendorPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const supabase = createClient();
 
   useEffect(() => {
     if (!vendorId) return;

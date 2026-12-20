@@ -12,7 +12,6 @@ import {
   LoaderCircle,
   Package,
 } from "lucide-react";
-import { createClient } from "../../../../lib/supabase-client";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface WishlistProduct {
@@ -46,7 +45,6 @@ export default function WishlistPage() {
     setError("");
 
     try {
-      const supabase = createClient();
       const {
         data: { session },
       } = await appAuth.getAuthSession();
@@ -88,7 +86,6 @@ export default function WishlistPage() {
     setError("");
 
     try {
-      const supabase = createClient();
       const {
         data: { session },
       } = await appAuth.getAuthSession();
@@ -122,7 +119,6 @@ export default function WishlistPage() {
     setError("");
 
     try {
-      const supabase = createClient();
       const {
         data: { session },
       } = await appAuth.getAuthSession();

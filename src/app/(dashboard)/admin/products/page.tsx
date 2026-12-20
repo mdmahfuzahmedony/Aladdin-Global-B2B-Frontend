@@ -26,7 +26,6 @@ import {
 
 import AdminStatCard from "@/components/cards/AdminStatCard";
 import { CategoryDeleteWarningModal } from "@/components/modals/Warning/CategoryWarningModal";
-import { createClient } from "../../../../../lib/supabase-client";
 import CategoryModal from "@/app/(dashboard)/admin/products/add-product/components/CategoryModal";
 
 import ProductDetailsSidebar from "@/app/(dashboard)/vendor/products/components/ProductDetailsSidebar";
@@ -35,7 +34,6 @@ import type {
   ProductCoupon,
 } from "@/app/(dashboard)/vendor/products/components/ProductDetailsSidebar";
 
-const supabase = createClient();
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 

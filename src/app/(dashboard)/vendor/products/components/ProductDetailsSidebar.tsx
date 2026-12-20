@@ -21,9 +21,7 @@ import {
   Save,
   Loader2,
 } from "lucide-react";
-import { createClient } from "../../../../../../lib/supabase-client";
 
-const supabase = createClient();
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL

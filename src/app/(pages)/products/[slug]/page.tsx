@@ -6,7 +6,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 import LocationModal from "@/app/(pages)/set-location/LocationModal";
-import { createClient } from "../../../../../lib/supabase-client";
 import { ProductDetails, ProductVariant, ProductImage, RelatedProduct } from "../types";
 import ProductTabs from "../components/ProductTabs";
 import RelatedProducts from "../components/RelatedProducts";
@@ -45,7 +44,6 @@ type CustomerLocationResponse = {
   message?: string;
 };
 
-const supabase = createClient();
 
 export default function ProductDetailsPage({ params }: Props) {
   const rawParams = React.use(params);

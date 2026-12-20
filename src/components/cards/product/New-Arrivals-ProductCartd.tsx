@@ -15,7 +15,6 @@ import {
 import { useCompare } from "@/context/CompareContext";
 import { useWishlist } from "@/context/WishlistContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { createClient } from "../../../../lib/supabase-client";
 
 type ProductCardProps = {
   id: string;
@@ -69,7 +68,6 @@ export default function ProductCard({
   const API_BASE_URL =
     process.env.NEXT_PUBLIC_API_URL;
 
-  const supabase = createClient();
 
   // Ensure slug is never empty - fallback to id if slug is missing
   const rawIdentifier = (slug && String(slug).trim()) || (id && String(id).trim()) || "";

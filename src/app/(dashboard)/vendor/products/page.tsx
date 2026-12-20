@@ -42,7 +42,6 @@ import {
 import AdminStatCard from "@/components/cards/AdminStatCard";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import { toast } from "react-toastify";
-import { createClient } from "../../../../../lib/supabase-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -387,7 +386,6 @@ function ProductDetailsSidebar({
       : [];
 
   async function getToken(): Promise<string> {
-    const supabase = createClient();
     const {
       data: { session },
       error,
@@ -1016,7 +1014,6 @@ export default function VendorProductsPage() {
     setError("");
 
     try {
-      const supabase = createClient();
       const {
         data: { session },
         error: sessionError,
@@ -1312,7 +1309,6 @@ export default function VendorProductsPage() {
       setDeleteError("");
       setSuccessMessage("");
 
-      const supabase = createClient();
       const {
         data: { session },
         error: sessionError,

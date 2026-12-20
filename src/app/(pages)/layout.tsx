@@ -10,11 +10,9 @@ import MainNavbar from "@/components/layout/Navbar";
 import MaintenanceScreen from "@/components/common/MaintenanceScreen";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
 
-import { createClient } from "../../../lib/supabase-client";
 import LocationModal from "./set-location/LocationModal";
 import FloatingChatWidget from "@/components/chat/FloatingChatWidget";
 
-const supabase = createClient();
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 

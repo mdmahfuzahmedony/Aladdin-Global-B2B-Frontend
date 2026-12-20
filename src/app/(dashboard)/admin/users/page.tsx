@@ -25,7 +25,6 @@ import UserTable from "@/components/admin/users/UserTable";
 import UserSidePanel from "@/components/admin/users/UserSidePanel/UserSidePanel";
 import AddUserModal from "@/components/admin/users/AddUserModal";
 
-import { createClient } from "../../../../../lib/supabase-client";
 
 /* =========================================================
    TYPES
@@ -162,7 +161,6 @@ export default function UsersPage() {
       try {
         setLoading(true);
 
-        const supabase = createClient();
 
         /* ---------------------------------------------------
            Get current Supabase session
@@ -518,7 +516,6 @@ export default function UsersPage() {
   async function handleDeleteConfirmed() {
     try {
       setIsDeleting(true);
-      const supabase = createClient();
       const {
         data: { session },
         error: sessionError,

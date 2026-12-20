@@ -34,7 +34,6 @@ import ProductInventory from "@/app/(dashboard)/admin/products/add-product/compo
 import ProductPlacement from "@/app/(dashboard)/admin/products/add-product/components/ProductPlacement";
 import ProductSummary from "@/app/(dashboard)/admin/products/add-product/components/ProductSummary";
 import ProductImageUploader from "@/app/(dashboard)/admin/products/add-product/components/product-field/ProductImageUploader";
-import { createClient } from "../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -210,7 +209,6 @@ export default function ProductEditForm({
     async function loadVendors() {
       try {
         setIsLoadingVendors(true);
-        const supabase = createClient();
         const {
           data: { session },
         } = await appAuth.getAuthSession();
@@ -259,7 +257,6 @@ export default function ProductEditForm({
       setFetchError("");
 
       try {
-        const supabase = createClient();
         const {
           data: { session },
         } = await appAuth.getAuthSession();
@@ -528,7 +525,6 @@ export default function ProductEditForm({
     setIsSaving(true);
 
     try {
-      const supabase = createClient();
       const {
         data: { session },
       } = await appAuth.getAuthSession();

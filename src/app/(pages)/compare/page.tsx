@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { useCompare, CompareProduct } from "@/context/CompareContext";
-import { createClient } from "../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -91,7 +90,6 @@ export default function ComparePage() {
     setAddingCartId(product.id);
 
     try {
-      const supabase = createClient();
       const {
         data: { session },
       } = await appAuth.getAuthSession();

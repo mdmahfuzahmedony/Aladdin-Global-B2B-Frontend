@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 
 import AdminStatCard from "@/components/cards/AdminStatCard";
-import { createClient } from "../../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -241,7 +240,6 @@ function OrderStatusBadge({ status }: { status: string }) {
 /* VENDOR OVERVIEW */
 
 export default function SellerOverviewPage() {
-  const [supabase] = useState(() => createClient());
 
   const [dashboard, setDashboard] =
     useState<DashboardOverview>(EMPTY_DASHBOARD);
@@ -342,7 +340,7 @@ export default function SellerOverviewPage() {
     } finally {
       setLoading(false);
     }
-  }, [supabase]);
+  }, []);
 
   useEffect(() => {
     void loadDashboard();

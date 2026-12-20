@@ -10,7 +10,6 @@ import AffiliateDetails from "./AffiliateDetails";
 import CustomerDetails from "./CustomerDetails";
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "react-toastify";
-import { createClient } from "../../../../../lib/supabase-client";
 import { Loader2 } from "lucide-react";
 
 /* =========================================================
@@ -134,7 +133,6 @@ export default function UserSidePanel({
     const fetchUserDetails = async () => {
       try {
         setLoadingDetails(true);
-        const supabase = createClient();
         const {
           data: { session },
         } = await appAuth.getAuthSession();
@@ -212,7 +210,6 @@ export default function UserSidePanel({
     if (!mergedUser || updatingStatus) return;
     try {
       setUpdatingStatus(true);
-      const supabase = createClient();
       const {
         data: { session },
         error: sessionError,

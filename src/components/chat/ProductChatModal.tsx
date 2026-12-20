@@ -17,17 +17,14 @@ import {
   Paperclip,
   Info,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase-client";
 import {
-  sendChatMessage,
-  getStoredConversations,
+  sendChatMessageAsync,
   fetchLiveConversations,
   findConversationForProduct,
   markConversationAsReadForCustomer,
   formatChatTime,
   getGuestCustomerId,
   getGuestCustomerName,
-  ChatConversation,
 } from "@/lib/chat-store";
 
 export type ChatProductContext = {
@@ -82,7 +79,6 @@ export default function ProductChatModal({
     let isMounted = true;
     async function checkAuth() {
       try {
-        const supabase = createClient();
         const {
           data: { session },
         } = await appAuth.getAuthSession();
@@ -107,9 +103,10 @@ export default function ProductChatModal({
     };
   }, [isOpen]);
 
-  // Load conversation & messages
+  // Load conversation & messages from backend PostgreSQL API
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !session?.access_token) return;
+    let active = true;
 
     const userName =
       session?.user?.user_metadata?.fullName ||
@@ -119,8 +116,8 @@ export default function ProductChatModal({
 
     const customerId = session?.user?.id || getGuestCustomerId();
 
-    const load = async () => {
-      let found = findConversationForProduct({
+    const renderFromCache = () => {
+      const found = findConversationForProduct({
         productId: product.id,
         productSku: product.sku,
         productName: product.name,
@@ -129,25 +126,7 @@ export default function ProductChatModal({
         isComplaint: mode === "ADMIN",
       });
 
-      if (!found) {
-        try {
-          await fetchLiveConversations({
-            role: "CUSTOMER",
-            userId: customerId,
-            customerName: userName,
-          });
-          found = findConversationForProduct({
-            productId: product.id,
-            productSku: product.sku,
-            productName: product.name,
-            customerId,
-            customerName: userName,
-            isComplaint: mode === "ADMIN",
-          });
-        } catch {
-          // ignore
-        }
-      }
+      if (!active) return;
 
       if (found && found.messages && found.messages.length > 0) {
         setCurrentConvId(found.id);
@@ -193,60 +172,52 @@ export default function ProductChatModal({
       }
     };
 
-    void load();
+    const syncFromBackend = async () => {
+      try {
+        await fetchLiveConversations({
+          role: "CUSTOMER",
+          userId: customerId,
+          customerName: userName,
+        });
+      } catch {
+        // ignore
+      }
+      renderFromCache();
+    };
 
-    // Also fetch live from Supabase
-    void fetchLiveConversations({
-      role: "CUSTOMER",
-      userId: customerId,
-      customerName: userName,
-    }).then(() => void load());
+    renderFromCache();
+    void syncFromBackend();
 
     const handleUpdate = () => {
-      void load();
+      renderFromCache();
     };
 
     window.addEventListener("aladdin_chat_update", handleUpdate);
     window.addEventListener("storage", handleUpdate);
 
-    // Polling fallback to guarantee instant receipt of vendor replies even if websocket drops
+    // Polling fallback to guarantee instant receipt of vendor/admin replies
     const pollInterval = setInterval(() => {
-      void load();
-    }, 3000);
-
-    // Realtime channel
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`chat_modal_${product.id}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_messages" },
-        () => {
-          void fetchLiveConversations({
-            role: "CUSTOMER",
-            userId: customerId,
-            customerName: userName,
-          }).then(() => void load());
-        }
-      )
-      .subscribe();
+      void syncFromBackend();
+    }, 4000);
 
     return () => {
+      active = false;
       clearInterval(pollInterval);
       window.removeEventListener("aladdin_chat_update", handleUpdate);
       window.removeEventListener("storage", handleUpdate);
-      void supabase.removeChannel(channel);
     };
-  }, [isOpen, mode, product.id, product.name, product.sku, session]);
+  }, [isOpen, mode, product.id, product.name, product.sku, product.vendorName, session]);
 
   if (!isOpen) return null;
 
-  const handleSendMessage = (e?: React.FormEvent) => {
+  const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const text = inputMessage.trim();
     if (!text || isSending) return;
 
     setSecurityWarning(null);
+    setIsSending(true);
+    setInputMessage("");
 
     const userName =
       session?.user?.user_metadata?.fullName ||
@@ -256,8 +227,7 @@ export default function ProductChatModal({
 
     const customerId = session?.user?.id || getGuestCustomerId();
 
-    // Perform security inspection & persistence into shared store
-    const { conversation, securityResult } = sendChatMessage({
+    const result = await sendChatMessageAsync({
       conversationId: currentConvId || undefined,
       senderRole: "CUSTOMER",
       senderName: userName,
@@ -275,24 +245,36 @@ export default function ProductChatModal({
       isComplaint: mode === "ADMIN",
     });
 
-    if (conversation?.id) {
-      setCurrentConvId(conversation.id);
+    if (result.conversation?.id) {
+      setCurrentConvId(result.conversation.id);
     }
 
-    if (securityResult.hasSensitiveData && securityResult.warningMessage) {
-      setSecurityWarning(securityResult.warningMessage);
+    if (!result.ok) {
+      setInputMessage(text);
+      setSecurityWarning(
+        result.error || "মেসেজটি সার্ভারে পাঠানো যায়নি। দয়া করে আবার চেষ্টা করুন।"
+      );
+      setIsSending(false);
+      return;
     }
 
-    const newMsg: MessageItem = {
-      id: `msg_${Date.now()}`,
-      sender: "USER",
-      text: securityResult.filteredText,
-      time: formatChatTime(new Date()),
-      isComplaint: mode === "ADMIN",
-    };
+    if (result.securityResult.hasSensitiveData && result.securityResult.warningMessage) {
+      setSecurityWarning(result.securityResult.warningMessage);
+    }
 
-    setMessages((prev) => [...prev, newMsg]);
-    setInputMessage("");
+    if (result.conversation?.messages) {
+      setMessages(
+        result.conversation.messages.map((m) => ({
+          id: m.id,
+          sender: m.senderRole === "CUSTOMER" ? "USER" : "OTHER",
+          senderName: m.senderName,
+          text: m.text,
+          time: formatChatTime(m.createdAt || m.timeFormatted),
+          isComplaint: m.isComplaint,
+        }))
+      );
+    }
+
     setIsSending(false);
   };
 

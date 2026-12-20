@@ -13,7 +13,6 @@ import {
   X,
   RefreshCw,
 } from "lucide-react";
-import { createClient } from "../../../../lib/supabase-client";
 import { getValidImageUrl } from "../../../../lib/image-util";
 import {
   formatDeliveryDate,
@@ -160,7 +159,6 @@ export default function OrdersPage() {
     setError("");
 
     try {
-      const supabase = createClient();
       const {
         data: { session },
         error: sessionError,

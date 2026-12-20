@@ -25,10 +25,8 @@ import { toast } from "react-toastify";
 
 import AdminStatCard from "@/components/cards/AdminStatCard";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
-import { createClient } from "../../../../../lib/supabase-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
-const supabase = createClient();
 
 type ReportCategory =
   | "Overview"

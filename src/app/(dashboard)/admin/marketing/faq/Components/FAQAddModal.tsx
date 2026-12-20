@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
 import { HelpCircle, Loader2, Plus, X } from "lucide-react";
-import { createClient } from "../../../../../../../lib/supabase-client";
 
 // =====================================================
 // API
@@ -40,7 +39,6 @@ export default function FAQAddModal({
   onClose,
   onSave,
 }: FAQAddModalProps) {
-  const supabase = createClient();
 
   // ===================================================
   // STATE

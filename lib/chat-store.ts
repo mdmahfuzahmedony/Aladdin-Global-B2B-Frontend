@@ -1,7 +1,8 @@
 "use client";
 
 import { sanitizeAndInspectMessage, MessageSecurityCheck } from "./chat-security";
-import { createClient } from "@/lib/supabase-client";
+import { getApiUrl } from "./api-url";
+import { getAuthSession } from "./auth-session";
 
 export interface ChatMessage {
   id: string;
@@ -34,6 +35,7 @@ export interface ChatConversation {
   };
   lastMessageText: string;
   lastMessageTime: string;
+  lastMessageAt?: string;
   unreadForVendor: number;
   unreadForAdmin: number;
   unreadForCustomer: number;
@@ -43,9 +45,49 @@ export interface ChatConversation {
 }
 
 const STORAGE_KEY = "aladdin_chat_conversations_v1";
+const CACHE_OWNER_KEY = "aladdin_chat_cache_owner";
 const ADMIN_READ_KEY = "aladdin_chat_admin_reads";
 const CUSTOMER_READ_KEY = "aladdin_chat_customer_reads";
 const VENDOR_READ_KEY = "aladdin_chat_vendor_reads";
+
+// Track in-flight optimistic messages so concurrent polls don't erase them
+const pendingMessages = new Map<string, ChatMessage>();
+
+async function getAuthHeaders(): Promise<{
+  headers: Record<string, string>;
+  token: string | null;
+  userId: string | null;
+}> {
+  try {
+    const {
+      data: { session },
+    } = await getAuthSession();
+    const token = session?.access_token ?? null;
+    const userId = session?.user?.id ?? null;
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    return { headers, token, userId };
+  } catch {
+    return { headers: { "Content-Type": "application/json" }, token: null, userId: null };
+  }
+}
+
+function ensureCacheOwner(ownerKey: string) {
+  if (typeof window === "undefined") return;
+  try {
+    const current = localStorage.getItem(CACHE_OWNER_KEY);
+    if (current && current !== ownerKey) {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+    localStorage.setItem(CACHE_OWNER_KEY, ownerKey);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function getAdminReadMap(): Record<string, number> {
   if (typeof window === "undefined") return {};
@@ -149,13 +191,15 @@ if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
   }
 }
 
-export function notifyChatUpdate() {
+export function notifyChatUpdate(broadcastAcrossTabs = true) {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("aladdin_chat_update"));
-    try {
-      chatBroadcast?.postMessage({ type: "CHAT_UPDATE", timestamp: Date.now() });
-    } catch {
-      // ignore
+    if (broadcastAcrossTabs) {
+      try {
+        chatBroadcast?.postMessage({ type: "CHAT_UPDATE", timestamp: Date.now() });
+      } catch {
+        // ignore
+      }
     }
   }
 }
@@ -238,20 +282,30 @@ export function formatConversationTime(dateInput?: string | Date | null): string
 }
 
 export function mapDbConversationToClient(conv: any): ChatConversation {
-  const msgs: ChatMessage[] = (conv.messages || conv.chat_messages || []).map((m: any) => ({
-    id: m.id,
-    conversationId: m.conversationId,
-    senderRole: m.senderRole,
-    senderName: m.senderName,
-    text: m.text,
-    rawText: m.rawText || undefined,
-    hasSensitiveData: Boolean(m.hasSensitiveData),
-    isSuspicious: Boolean(m.isSuspicious),
-    suspiciousReasons: m.suspiciousReasons || [],
-    createdAt: m.createdAt,
-    timeFormatted: formatChatTime(m.createdAt),
-    isComplaint: Boolean(m.isComplaint),
-  }));
+  const rawMsgs = Array.isArray(conv.messages)
+    ? conv.messages
+    : Array.isArray(conv.chat_messages)
+    ? conv.chat_messages
+    : [];
+
+  const msgs: ChatMessage[] = rawMsgs
+    .map((m: any) => ({
+      id: m.id,
+      conversationId: m.conversationId,
+      senderRole: m.senderRole,
+      senderName: m.senderName,
+      text: m.text,
+      rawText: m.rawText || undefined,
+      hasSensitiveData: Boolean(m.hasSensitiveData),
+      isSuspicious: Boolean(m.isSuspicious),
+      suspiciousReasons: Array.isArray(m.suspiciousReasons) ? m.suspiciousReasons : [],
+      createdAt: m.createdAt,
+      timeFormatted: formatChatTime(m.createdAt),
+      isComplaint: Boolean(m.isComplaint),
+    }))
+    .sort((a: ChatMessage, b: ChatMessage) => {
+      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    });
 
   const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
   const lastMsgTime = lastMsg ? new Date(lastMsg.createdAt).getTime() : 0;
@@ -274,14 +328,20 @@ export function mapDbConversationToClient(conv: any): ChatConversation {
       if (lastMsgTime > lastVendorReadAt) {
         unreadForVendor = 1;
       }
-      if (lastMsgTime > lastAdminReadAt && (conv.type === "CUSTOMER_ADMIN_COMPLAINT" || conv.hasSuspiciousActivity)) {
+      if (
+        lastMsgTime > lastAdminReadAt &&
+        (conv.type === "CUSTOMER_ADMIN_COMPLAINT" || conv.hasSuspiciousActivity)
+      ) {
         unreadForAdmin = 1;
       }
     } else if (lastMsg.senderRole === "VENDOR") {
       if (lastMsgTime > lastCustomerReadAt) {
         unreadForCustomer = 1;
       }
-      if (lastMsgTime > lastAdminReadAt && (conv.type === "CUSTOMER_ADMIN_COMPLAINT" || conv.hasSuspiciousActivity)) {
+      if (
+        lastMsgTime > lastAdminReadAt &&
+        (conv.type === "CUSTOMER_ADMIN_COMPLAINT" || conv.hasSuspiciousActivity)
+      ) {
         unreadForAdmin = 1;
       }
     } else if (lastMsg.senderRole === "ADMIN") {
@@ -295,6 +355,10 @@ export function mapDbConversationToClient(conv: any): ChatConversation {
   } else if (conv.hasSuspiciousActivity && !lastAdminReadAt) {
     unreadForAdmin = 1;
   }
+
+  const allReasons = Array.from(
+    new Set(msgs.flatMap((m) => (Array.isArray(m.suspiciousReasons) ? m.suspiciousReasons : [])))
+  );
 
   return {
     id: conv.id,
@@ -314,11 +378,12 @@ export function mapDbConversationToClient(conv: any): ChatConversation {
       : undefined,
     lastMessageText: lastMsg ? lastMsg.text : "কোনো বার্তা নেই",
     lastMessageTime: lastMsg ? formatConversationTime(lastMsg.createdAt) : "এইমাত্র",
+    lastMessageAt: lastMsg ? lastMsg.createdAt : conv.lastMessageAt || conv.createdAt,
     unreadForVendor,
     unreadForAdmin,
     unreadForCustomer,
-    isSuspicious: Boolean(conv.hasSuspiciousActivity),
-    suspiciousReasons: [],
+    isSuspicious: Boolean(conv.hasSuspiciousActivity || allReasons.length > 0),
+    suspiciousReasons: allReasons,
     messages: msgs,
   };
 }
@@ -344,11 +409,14 @@ export function getStoredConversations(): ChatConversation[] {
   }
 }
 
-export function saveStoredConversations(convs: ChatConversation[]) {
+export function saveStoredConversations(
+  convs: ChatConversation[],
+  broadcastAcrossTabs = true
+) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(convs));
-    notifyChatUpdate();
+    notifyChatUpdate(broadcastAcrossTabs);
   } catch (err) {
     console.error("Failed to save chat store:", err);
   }
@@ -364,17 +432,21 @@ export function mergeConversations(
   const vendorReads = getVendorReadMap();
 
   for (const c of dbConvs) {
-    map.set(c.id, { ...c });
+    map.set(c.id, { ...c, messages: [...c.messages] });
   }
 
+  // Only keep local conversations/messages that are actively pending send to server
   for (const loc of localConvs) {
+    const locPending = loc.messages.filter((m) => pendingMessages.has(m.id));
+    if (locPending.length === 0) continue;
+
     if (map.has(loc.id)) {
       const existing = map.get(loc.id)!;
       const msgMap = new Map<string, ChatMessage>();
       for (const m of existing.messages) {
         msgMap.set(m.id, m);
       }
-      for (const m of loc.messages) {
+      for (const m of locPending) {
         if (!msgMap.has(m.id)) {
           msgMap.set(m.id, m);
         }
@@ -387,25 +459,17 @@ export function mergeConversations(
       if (last) {
         existing.lastMessageText = last.text;
         existing.lastMessageTime = formatConversationTime(last.createdAt);
+        existing.lastMessageAt = last.createdAt;
       }
 
       const lastMsgTime = last ? new Date(last.createdAt).getTime() : 0;
-      const adminReadAt = adminReads[existing.id] || 0;
-      const customerReadAt = customerReads[existing.id] || 0;
-      const vendorReadAt = vendorReads[existing.id] || 0;
-
-      // Preserve Admin read state
-      if (last?.senderRole === "ADMIN" || adminReadAt >= lastMsgTime) {
+      if (last?.senderRole === "ADMIN" || (adminReads[existing.id] || 0) >= lastMsgTime) {
         existing.unreadForAdmin = 0;
       }
-
-      // Preserve Customer read state
-      if (last?.senderRole === "CUSTOMER" || customerReadAt >= lastMsgTime) {
+      if (last?.senderRole === "CUSTOMER" || (customerReads[existing.id] || 0) >= lastMsgTime) {
         existing.unreadForCustomer = 0;
       }
-
-      // Preserve Vendor read state
-      if (last?.senderRole === "VENDOR" || vendorReadAt >= lastMsgTime) {
+      if (last?.senderRole === "VENDOR" || (vendorReads[existing.id] || 0) >= lastMsgTime) {
         existing.unreadForVendor = 0;
       }
     } else {
@@ -414,14 +478,22 @@ export function mergeConversations(
   }
 
   return Array.from(map.values()).sort((a, b) => {
-    const tA = a.messages.length > 0 ? new Date(a.messages[a.messages.length - 1].createdAt).getTime() : 0;
-    const tB = b.messages.length > 0 ? new Date(b.messages[b.messages.length - 1].createdAt).getTime() : 0;
+    const tA = a.lastMessageAt
+      ? new Date(a.lastMessageAt).getTime()
+      : a.messages.length > 0
+      ? new Date(a.messages[a.messages.length - 1].createdAt).getTime()
+      : 0;
+    const tB = b.lastMessageAt
+      ? new Date(b.lastMessageAt).getTime()
+      : b.messages.length > 0
+      ? new Date(b.messages[b.messages.length - 1].createdAt).getTime()
+      : 0;
     return tB - tA;
   });
 }
 
 /**
- * Fetch live conversations directly from Supabase PostgreSQL database
+ * Fetch live conversations from backend PostgreSQL API (/api/chat/conversations)
  */
 export async function fetchLiveConversations(params?: {
   role?: "CUSTOMER" | "VENDOR" | "ADMIN";
@@ -432,80 +504,114 @@ export async function fetchLiveConversations(params?: {
   filter?: "ALL" | "SUSPICIOUS" | "COMPLAINT" | "VENDOR";
 }): Promise<ChatConversation[]> {
   try {
-    const supabase = createClient();
-    let query = supabase
-      .from("chat_conversations")
-      .select("*, chat_messages(*)")
-      .order("lastMessageAt", { ascending: false });
-
-    if (params?.role === "VENDOR") {
-      const orParts: string[] = [];
-      if (params.vendorId) {
-        orParts.push(`vendorId.eq.${params.vendorId}`);
-      }
-      if (params.userId) {
-        orParts.push(`vendorId.eq.${params.userId}`);
-      }
-      if (params.storeName && params.storeName.trim() && params.storeName !== "আমার স্টোর") {
-        const safeStore = params.storeName.replace(/[^\p{L}\p{N}\s]/gu, "").trim();
-        if (safeStore) {
-          orParts.push(`vendorName.ilike."%${safeStore}%"`);
-        }
-      }
-      if (orParts.length > 0) {
-        query = query.or(orParts.join(","));
-      }
-    } else if (params?.role === "CUSTOMER") {
-      const orParts: string[] = [];
-      if (params.userId) {
-        orParts.push(`customerId.eq.${params.userId}`);
-      }
-      const guestId = getGuestCustomerId();
-      if (guestId && guestId !== params.userId) {
-        orParts.push(`customerId.eq.${guestId}`);
-      }
-      if (params.customerName && !params.customerName.includes("(") && params.customerName.trim().length > 1) {
-        const safeName = params.customerName.replace(/[^\p{L}\p{N}\s]/gu, "").trim();
-        if (safeName) {
-          orParts.push(`customerName.ilike."%${safeName}%"`);
-        }
-      }
-      if (orParts.length > 0) {
-        query = query.or(orParts.join(","));
-      }
-    } else if (params?.role === "ADMIN") {
-      if (params.filter === "SUSPICIOUS") {
-        query = query.eq("hasSuspiciousActivity", true);
-      } else if (params.filter === "COMPLAINT") {
-        query = query.eq("type", "CUSTOMER_ADMIN_COMPLAINT");
-      }
+    const { headers, token, userId } = await getAuthHeaders();
+    if (!token || !userId) {
+      return [];
     }
 
-    const { data, error } = await query;
-    if (!error && Array.isArray(data)) {
-      const mapped = data.map((conv: any) =>
-        mapDbConversationToClient({
-          ...conv,
-          messages: (conv.chat_messages || []).sort(
-            (a: any, b: any) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-          ),
-        })
-      );
-      const merged = mergeConversations(getStoredConversations(), mapped);
-      saveStoredConversations(merged);
+    const ownerKey = `${userId}:${params?.role || "AUTO"}`;
+    ensureCacheOwner(ownerKey);
+
+    const search = new URLSearchParams();
+    if (params?.role) search.set("role", params.role);
+    if (params?.filter && params.filter !== "ALL") search.set("filter", params.filter);
+
+    const res = await fetch(
+      `${getApiUrl()}/api/chat/conversations${search.toString() ? `?${search.toString()}` : ""}`,
+      {
+        method: "GET",
+        headers,
+        cache: "no-store",
+      }
+    );
+
+    if (!res.ok) {
+      console.warn("Chat API fetch failed:", res.status, res.statusText);
+      return getStoredConversations();
+    }
+
+    const payload = await res.json();
+    if (payload?.success && Array.isArray(payload.data)) {
+      const mapped = payload.data.map((conv: any) => mapDbConversationToClient(conv));
+      // Do NOT keep stale localStorage conversations from other users/filters;
+      // only preserve in-flight pending messages.
+      const merged =
+        params?.filter && params.filter !== "ALL"
+          ? mapped
+          : mergeConversations(getStoredConversations(), mapped);
+
+      if (!params?.filter || params.filter === "ALL") {
+        saveStoredConversations(merged, false);
+      }
       return merged;
     }
   } catch (err) {
-    console.warn("Direct Supabase fetch error, using cache:", err);
+    console.warn("Backend chat fetch error, using cache:", err);
   }
 
   return getStoredConversations();
 }
 
-/**
- * Send a message with local optimistic instant UI + direct Supabase DB push
- */
-export function sendChatMessage({
+async function postMessageToBackend(params: {
+  conversationId: string;
+  messageId: string;
+  senderRole: "CUSTOMER" | "VENDOR" | "ADMIN";
+  senderName: string;
+  text: string;
+  productContext?: ChatConversation["product"] & { vendorName?: string; vendorId?: string };
+  isComplaint?: boolean;
+}): Promise<{ ok: boolean; conversation?: ChatConversation; error?: string }> {
+  const { headers, token } = await getAuthHeaders();
+  if (!token) {
+    return { ok: false, error: "মেসেজ পাঠাতে সাইন ইন প্রয়োজন।" };
+  }
+
+  try {
+    const res = await fetch(`${getApiUrl()}/api/chat/messages`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        conversationId: params.conversationId,
+        messageId: params.messageId,
+        senderRole: params.senderRole,
+        senderName: params.senderName,
+        customerName: params.senderRole === "CUSTOMER" ? params.senderName : undefined,
+        text: params.text,
+        isComplaint: Boolean(params.isComplaint),
+        type: params.isComplaint ? "CUSTOMER_ADMIN_COMPLAINT" : "CUSTOMER_VENDOR",
+        productId: params.productContext?.id || undefined,
+        productTitle: params.productContext?.name || undefined,
+        productSku: params.productContext?.sku || undefined,
+        productPrice:
+          params.productContext?.price !== undefined ? params.productContext.price : undefined,
+        productImage: params.productContext?.image || undefined,
+        vendorId: params.productContext?.vendorId || undefined,
+        vendorName: params.productContext?.vendorName || undefined,
+      }),
+    });
+
+    const payload = await res.json().catch(() => null);
+    if (!res.ok || !payload?.success) {
+      return {
+        ok: false,
+        error: payload?.message || payload?.error || `Failed (${res.status})`,
+      };
+    }
+
+    const mappedConv = payload.conversation
+      ? mapDbConversationToClient(payload.conversation)
+      : undefined;
+
+    return { ok: true, conversation: mappedConv };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err?.message || "Network error while sending message",
+    };
+  }
+}
+
+function applyOptimisticMessage({
   conversationId,
   senderRole,
   senderName,
@@ -521,44 +627,24 @@ export function sendChatMessage({
   text: string;
   productContext?: ChatConversation["product"] & { vendorName?: string; vendorId?: string };
   isComplaint?: boolean;
-}): { conversation: ChatConversation; securityResult: MessageSecurityCheck } {
+}) {
   const securityResult = sanitizeAndInspectMessage(text);
   const convs = getStoredConversations();
-
   const now = new Date();
   const timeFormatted = formatChatTime(now);
 
   let targetConv = convs.find((c) => {
-    // If conversationId is provided AND matches, check if productContext also aligns
     if (conversationId && c.id === conversationId) {
-      if (!productContext?.id || !c.product?.id || c.product.id === productContext.id) {
-        return true;
-      }
+      return true;
     }
     if (c.type !== (isComplaint ? "CUSTOMER_ADMIN_COMPLAINT" : "CUSTOMER_VENDOR")) {
       return false;
     }
-    // Match by product id & customer
-    if (productContext?.id && c.product?.id === productContext.id) {
+    if (senderRole === "CUSTOMER" && productContext?.id && c.product?.id === productContext.id) {
       if (senderId && c.customerId === senderId) return true;
-      if (senderName && c.customerName.toLowerCase() === senderName.toLowerCase()) return true;
-      if (!senderId && !senderName) return true;
     }
-    // Match by product sku & customer
-    if (productContext?.sku && c.product?.sku === productContext.sku) {
+    if (senderRole === "CUSTOMER" && productContext?.sku && c.product?.sku === productContext.sku) {
       if (senderId && c.customerId === senderId) return true;
-      if (senderName && c.customerName.toLowerCase() === senderName.toLowerCase()) return true;
-      if (!senderId && !senderName) return true;
-    }
-    // Match by product name & customer
-    if (
-      productContext?.name &&
-      c.product?.name &&
-      c.product.name.trim().toLowerCase() === productContext.name.trim().toLowerCase()
-    ) {
-      if (senderId && c.customerId === senderId) return true;
-      if (senderName && c.customerName.toLowerCase() === senderName.toLowerCase()) return true;
-      if (!senderId && !senderName) return true;
     }
     return false;
   });
@@ -581,15 +667,16 @@ export function sendChatMessage({
       isComplaint,
     };
 
+    pendingMessages.set(newMsgId, newMsg);
     targetConv.messages.push(newMsg);
     targetConv.lastMessageText = newMsg.text;
     targetConv.lastMessageTime = timeFormatted;
+    targetConv.lastMessageAt = now.toISOString();
     if (securityResult.isSuspicious) {
       targetConv.isSuspicious = true;
-      targetConv.suspiciousReasons = [
-        ...(targetConv.suspiciousReasons || []),
-        ...securityResult.suspiciousReasons,
-      ];
+      targetConv.suspiciousReasons = Array.from(
+        new Set([...(targetConv.suspiciousReasons || []), ...securityResult.suspiciousReasons])
+      );
     }
     if (senderRole === "CUSTOMER") {
       targetConv.unreadForVendor = (targetConv.unreadForVendor || 0) + 1;
@@ -608,7 +695,6 @@ export function sendChatMessage({
       setAdminRead(targetConv.id, now.getTime());
     }
   } else {
-    // Generate valid standard UUID for new conversation immediately
     const newConvId =
       conversationId && conversationId.includes("-") && conversationId.length > 25
         ? conversationId
@@ -629,6 +715,8 @@ export function sendChatMessage({
       isComplaint,
     };
 
+    pendingMessages.set(newMsgId, newMsg);
+
     targetConv = {
       id: newConvId,
       type: isComplaint ? "CUSTOMER_ADMIN_COMPLAINT" : "CUSTOMER_VENDOR",
@@ -647,6 +735,7 @@ export function sendChatMessage({
         : undefined,
       lastMessageText: newMsg.text,
       lastMessageTime: timeFormatted,
+      lastMessageAt: now.toISOString(),
       unreadForVendor: senderRole === "CUSTOMER" ? 1 : 0,
       unreadForAdmin: isComplaint || securityResult.isSuspicious ? 1 : 0,
       unreadForCustomer: senderRole === "VENDOR" || senderRole === "ADMIN" ? 1 : 0,
@@ -662,96 +751,121 @@ export function sendChatMessage({
     convs.unshift(targetConv);
   }
 
-  saveStoredConversations(convs);
+  saveStoredConversations(convs, true);
+  return { targetConv, newMsgId, securityResult };
+}
 
-  // Background direct push to Supabase PostgreSQL with matching UUIDs
+function reconcileAfterBackendSend(
+  convId: string,
+  newMsgId: string,
+  result: { ok: boolean; conversation?: ChatConversation; error?: string }
+) {
+  pendingMessages.delete(newMsgId);
+  const latestConvs = getStoredConversations();
+
+  if (result.ok && result.conversation) {
+    const serverConv = result.conversation;
+    const filtered = latestConvs.filter(
+      (c) => c.id !== convId && c.id !== serverConv.id
+    );
+    const merged = [serverConv, ...filtered].sort((a, b) => {
+      const tA = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
+      const tB = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
+      return tB - tA;
+    });
+    saveStoredConversations(merged, true);
+  } else if (!result.ok) {
+    console.error("Failed to save chat message to backend:", result.error);
+    // Remove failed optimistic message so UI doesn't lie about delivery
+    const cleaned = latestConvs
+      .map((c) => {
+        if (c.id !== convId) return c;
+        const msgs = c.messages.filter((m) => m.id !== newMsgId);
+        if (msgs.length === 0) return null;
+        const last = msgs[msgs.length - 1];
+        return {
+          ...c,
+          messages: msgs,
+          lastMessageText: last.text,
+          lastMessageTime: formatConversationTime(last.createdAt),
+          lastMessageAt: last.createdAt,
+        };
+      })
+      .filter(Boolean) as ChatConversation[];
+    saveStoredConversations(cleaned, true);
+  }
+}
+
+/**
+ * Send a message with optimistic UI + backend PostgreSQL persistence (fire-and-forget)
+ */
+export function sendChatMessage(params: {
+  conversationId?: string;
+  senderRole: "CUSTOMER" | "VENDOR" | "ADMIN";
+  senderName: string;
+  senderId?: string;
+  text: string;
+  productContext?: ChatConversation["product"] & { vendorName?: string; vendorId?: string };
+  isComplaint?: boolean;
+}): { conversation: ChatConversation; securityResult: MessageSecurityCheck } {
+  const { targetConv, newMsgId, securityResult } = applyOptimisticMessage(params);
+
   if (typeof window !== "undefined") {
-    (async () => {
-      try {
-        const supabase = createClient();
-        const convId = targetConv!.id;
-
-        // 1. Check if conversation row already exists in Supabase
-        const { data: existing } = await supabase
-          .from("chat_conversations")
-          .select("id")
-          .eq("id", convId)
-          .maybeSingle();
-
-        if (!existing?.id) {
-          await supabase.from("chat_conversations").insert({
-            id: convId,
-            type: targetConv?.type || "CUSTOMER_VENDOR",
-            customerId: targetConv?.customerId || null,
-            customerName: targetConv?.customerName || "ক্রেতা",
-            vendorId: targetConv?.vendorId || null,
-            vendorName: targetConv?.vendorName || "ভেন্ডর",
-            productId: targetConv?.product?.id || null,
-            productTitle: targetConv?.product?.name || null,
-            productSku: targetConv?.product?.sku || null,
-            productPrice: targetConv?.product?.price ? String(targetConv.product.price) : null,
-            productImage: targetConv?.product?.image || null,
-            hasSuspiciousActivity: Boolean(securityResult.isSuspicious),
-            lastMessageAt: now.toISOString(),
-            createdAt: now.toISOString(),
-            updatedAt: now.toISOString(),
-          });
-        } else {
-          await supabase
-            .from("chat_conversations")
-            .update({
-              lastMessageAt: now.toISOString(),
-              updatedAt: now.toISOString(),
-              ...(securityResult.isSuspicious ? { hasSuspiciousActivity: true } : {}),
-            })
-            .eq("id", convId);
-        }
-
-        // 2. Insert chat message
-        await supabase.from("chat_messages").insert({
-          id: newMsgId,
-          conversationId: convId,
-          senderId: senderId || null,
-          senderRole,
-          senderName,
-          text: securityResult.filteredText,
-          rawText: securityResult.hasSensitiveData ? securityResult.originalText : null,
-          hasSensitiveData: securityResult.hasSensitiveData,
-          isSuspicious: securityResult.isSuspicious,
-          suspiciousReasons: securityResult.suspiciousReasons,
-          isComplaint,
-          createdAt: now.toISOString(),
-        });
-
-        // 3. If vendor replied, trigger a customer notification in Supabase
-        if (senderRole === "VENDOR" && targetConv?.customerId) {
-          try {
-            await supabase.from("Notification").insert({
-              userId: targetConv.customerId,
-              type: "CHAT_MESSAGE",
-              title: `${senderName || "ভেন্ডর"} থেকে নতুন মেসেজ`,
-              message: securityResult.filteredText.slice(0, 100),
-              entityId: convId,
-              entityType: "CHAT_CONVERSATION",
-              isRead: false,
-              createdAt: now.toISOString(),
-              updatedAt: now.toISOString(),
-            });
-          } catch (err) {
-            // non-blocking
-          }
-        }
-      } catch (e) {
-        console.warn("Direct Supabase message insert deferred:", e);
-      }
-    })();
+    void postMessageToBackend({
+      conversationId: targetConv.id,
+      messageId: newMsgId,
+      senderRole: params.senderRole,
+      senderName: params.senderName,
+      text: params.text,
+      productContext: params.productContext,
+      isComplaint: params.isComplaint,
+    }).then((result) => reconcileAfterBackendSend(targetConv.id, newMsgId, result));
   }
 
   return { conversation: targetConv, securityResult };
 }
 
 /**
- * Send Admin Official Warning with Supabase DB sync
+ * Send a message and await backend PostgreSQL confirmation
+ */
+export async function sendChatMessageAsync(params: {
+  conversationId?: string;
+  senderRole: "CUSTOMER" | "VENDOR" | "ADMIN";
+  senderName: string;
+  senderId?: string;
+  text: string;
+  productContext?: ChatConversation["product"] & { vendorName?: string; vendorId?: string };
+  isComplaint?: boolean;
+}): Promise<{
+  ok: boolean;
+  conversation: ChatConversation;
+  securityResult: MessageSecurityCheck;
+  error?: string;
+}> {
+  const { targetConv, newMsgId, securityResult } = applyOptimisticMessage(params);
+
+  const result = await postMessageToBackend({
+    conversationId: targetConv.id,
+    messageId: newMsgId,
+    senderRole: params.senderRole,
+    senderName: params.senderName,
+    text: params.text,
+    productContext: params.productContext,
+    isComplaint: params.isComplaint,
+  });
+
+  reconcileAfterBackendSend(targetConv.id, newMsgId, result);
+
+  return {
+    ok: result.ok,
+    conversation: result.conversation || targetConv,
+    securityResult,
+    error: result.error,
+  };
+}
+
+/**
+ * Send Admin Official Warning via backend API
  */
 export async function sendAdminWarningAction({
   conversationId,
@@ -760,52 +874,24 @@ export async function sendAdminWarningAction({
   conversationId: string;
   warningText: string;
 }) {
-  const convs = getStoredConversations();
-  const conv = convs.find((c) => c.id === conversationId);
-
-  const now = new Date();
-  const timeFormatted = formatChatTime(now);
-
-  const warnMsgId = generateUUID();
-  const warnMsg: ChatMessage = {
-    id: warnMsgId,
-    conversationId,
-    senderRole: "ADMIN",
-    senderName: "Aladdin Security Team",
-    text: `⚠️ [অফিসিয়াল সতর্কবার্তা]: ${warningText}`,
-    createdAt: now.toISOString(),
-    timeFormatted,
-  };
-
-  if (conv) {
-    conv.messages.push(warnMsg);
-    conv.lastMessageText = warnMsg.text;
-    conv.lastMessageTime = timeFormatted;
-    conv.isSuspicious = true;
-    saveStoredConversations(convs);
+  const { headers, token } = await getAuthHeaders();
+  if (!token) {
+    throw new Error("Authentication required");
   }
 
-  try {
-    const supabase = createClient();
-    await supabase.from("chat_messages").insert({
-      id: warnMsgId,
-      conversationId,
-      senderRole: "ADMIN",
-      senderName: "Aladdin Security Team",
-      text: `⚠️ [অফিসিয়াল সতর্কবার্তা]: ${warningText}`,
-      createdAt: now.toISOString(),
-    });
-    await supabase
-      .from("chat_conversations")
-      .update({
-        hasSuspiciousActivity: true,
-        lastMessageAt: now.toISOString(),
-        updatedAt: now.toISOString(),
-      })
-      .eq("id", conversationId);
-  } catch (e) {
-    console.warn("Admin warning DB sync deferred:", e);
+  const res = await fetch(`${getApiUrl()}/api/chat/admin-warning`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ conversationId, warningText }),
+  });
+
+  const payload = await res.json().catch(() => null);
+  if (!res.ok || !payload?.success) {
+    throw new Error(payload?.message || "Failed to send admin warning");
   }
+
+  await fetchLiveConversations({ role: "ADMIN" });
+  notifyChatUpdate(true);
 }
 
 /**
@@ -820,53 +906,47 @@ export function findConversationForProduct(params: {
   isComplaint?: boolean;
 }): ChatConversation | undefined {
   const convs = getStoredConversations();
-  const guestId = getGuestCustomerId();
 
   return convs.find((c) => {
     if (params.isComplaint && c.type !== "CUSTOMER_ADMIN_COMPLAINT") return false;
     if (!params.isComplaint && c.type !== "CUSTOMER_VENDOR") return false;
 
-    // Check product matching (by ID, SKU, or Name)
     const matchesProduct =
       (params.productId && c.product?.id === params.productId) ||
       (params.productSku && c.product?.sku && c.product.sku === params.productSku) ||
       (params.productName &&
         c.product?.name &&
-        (c.product.name.trim().toLowerCase() === params.productName.trim().toLowerCase() ||
-          c.product.name.trim().toLowerCase().includes(params.productName.trim().toLowerCase()) ||
-          params.productName.trim().toLowerCase().includes(c.product.name.trim().toLowerCase())));
+        c.product.name.trim().toLowerCase() === params.productName.trim().toLowerCase());
 
     if (!matchesProduct) return false;
 
-    // Customer matching:
-    // 1. Direct match by customerId
     if (params.customerId && c.customerId && c.customerId === params.customerId) {
       return true;
     }
-    // 2. Match with guest ID on this browser
-    if (guestId && c.customerId && c.customerId === guestId) {
-      return true;
-    }
-    // 3. Match by customer name (exact or substring)
+
     if (params.customerName && c.customerName) {
       const pName = params.customerName.trim().toLowerCase();
       const cName = c.customerName.trim().toLowerCase();
-      if (pName === cName || pName.includes(cName) || cName.includes(pName)) {
-        return true;
-      }
-    }
-    // 4. If no customer info specified
-    if (!params.customerId && !params.customerName) {
-      return true;
-    }
-
-    // 5. Fallback: If this browser has a conversation for this exact product and it's customer-vendor, return it
-    if (c.type === "CUSTOMER_VENDOR" && !params.isComplaint) {
-      return true;
+      if (pName === cName) return true;
     }
 
     return false;
   });
+}
+
+async function markReadOnBackend(conversationId: string, role: "CUSTOMER" | "VENDOR" | "ADMIN") {
+  if (typeof window === "undefined") return;
+  try {
+    const { headers, token } = await getAuthHeaders();
+    if (!token) return;
+    await fetch(`${getApiUrl()}/api/chat/conversations/${conversationId}/read`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ role }),
+    });
+  } catch {
+    // non-blocking
+  }
 }
 
 /**
@@ -878,8 +958,9 @@ export function markConversationAsReadForCustomer(conversationId: string) {
   const target = convs.find((c) => c.id === conversationId);
   if (target) {
     target.unreadForCustomer = 0;
-    saveStoredConversations(convs);
+    saveStoredConversations(convs, false);
   }
+  void markReadOnBackend(conversationId, "CUSTOMER");
 }
 
 /**
@@ -959,12 +1040,13 @@ export function markConversationAsReadForVendor(conversationId: string) {
   const target = convs.find((c) => c.id === conversationId);
   if (target) {
     target.unreadForVendor = 0;
-    saveStoredConversations(convs);
+    saveStoredConversations(convs, false);
   }
+  void markReadOnBackend(conversationId, "VENDOR");
 }
 
 /**
- * Calculate total unread complaints for admin
+ * Calculate total unread complaints/flagged chats for admin
  */
 export function getAdminUnreadCount(): number {
   const convs = getStoredConversations();
@@ -989,16 +1071,7 @@ export function markConversationAsReadForAdmin(conversationId: string) {
   const target = convs.find((c) => c.id === conversationId);
   if (target) {
     target.unreadForAdmin = 0;
-    saveStoredConversations(convs);
+    saveStoredConversations(convs, false);
   }
-  // Sync to database in background
-  if (typeof window !== "undefined") {
-    try {
-      const supabase = createClient();
-      void supabase
-        .from("chat_messages")
-        .update({ isRead: true })
-        .eq("conversationId", conversationId);
-    } catch {}
-  }
+  void markReadOnBackend(conversationId, "ADMIN");
 }

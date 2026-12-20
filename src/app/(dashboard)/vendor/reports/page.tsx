@@ -23,7 +23,6 @@ import {
 
 import AdminStatCard from "@/components/cards/AdminStatCard";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
-import { createClient } from "../../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 const REPORTS_URL = `${API_BASE_URL}/api/vendors/reports`;
@@ -75,7 +74,6 @@ type ReportsResponse = {
   };
 };
 
-const supabase = createClient();
 
 const EMPTY_SUMMARY: Summary = {
   totalOrders: 0,

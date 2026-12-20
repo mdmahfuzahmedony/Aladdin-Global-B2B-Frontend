@@ -31,10 +31,8 @@ import PayoutTable, {
 import CommissionConfig from "@/components/admin/finance/CommissionConfig";
 import ExportReports from "@/components/admin/finance/ExportReports";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
-import { createClient } from "../../../../../lib/supabase-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
-const supabase = createClient();
 
 type ReportPeriod = "7D" | "30D" | "90D" | "1Y" | "ALL";
 

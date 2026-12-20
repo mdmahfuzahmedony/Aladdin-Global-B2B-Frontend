@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 
 import { Award, X, Check, Loader2, ImageIcon } from "lucide-react";
 
-import { createClient } from "../../../../lib/supabase-client";
 
 type MediaType = "IMAGE" | "VIDEO";
 
@@ -100,7 +99,6 @@ export default function BrandModal({
 
   const [showMediaSection, setShowMediaSection] = useState(false);
 
-  const supabase = createClient();
 
   // =====================================================
   // FETCH MEDIA

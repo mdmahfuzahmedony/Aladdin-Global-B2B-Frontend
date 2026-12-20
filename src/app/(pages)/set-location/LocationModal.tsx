@@ -4,9 +4,7 @@
 import * as appAuth from "@/lib/auth-session";
 import { useEffect, useState } from "react";
 import { MapPin, ArrowRight, X } from "lucide-react";
-import { createClient } from "../../../../lib/supabase-client";
 
-const supabase = createClient();
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 

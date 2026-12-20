@@ -5,7 +5,6 @@ import * as appAuth from "@/lib/auth-session";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 
-import { createClient } from "../../../../../../../lib/supabase-client";
 
 type CategoryModalProps = {
   open: boolean;
@@ -34,7 +33,6 @@ export default function CategoryModal({
   onClose,
   onCreated,
 }: CategoryModalProps) {
-  const supabase = createClient();
 
   /* =======================================================
      STATES

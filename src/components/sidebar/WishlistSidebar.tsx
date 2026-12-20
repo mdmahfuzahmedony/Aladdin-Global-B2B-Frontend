@@ -13,7 +13,6 @@ import {
   ArrowRight,
   LoaderCircle,
 } from "lucide-react";
-import { createClient } from "../../../lib/supabase-client";
 import { useLanguage } from "../../context/LanguageContext";
 
 interface WishlistProductPricing {
@@ -58,7 +57,6 @@ export default function WishlistSidebar({
     process.env.NEXT_PUBLIC_API_URL;
 
   const getAccessToken = useCallback(async () => {
-    const supabase = createClient();
     const {
       data: { session },
     } = await appAuth.getAuthSession();

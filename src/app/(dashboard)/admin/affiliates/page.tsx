@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 
 import AdminStatCard from "@/components/cards/AdminStatCard";
-import { createClient } from "../../../../../lib/supabase-client";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL;
@@ -78,7 +77,6 @@ export default function AffiliatesPage() {
     setError("");
 
     try {
-      const supabase = createClient();
       const {
         data: { session },
         error: sessionError,

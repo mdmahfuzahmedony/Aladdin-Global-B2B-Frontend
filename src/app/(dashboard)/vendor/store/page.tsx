@@ -33,7 +33,6 @@ import {
   WifiOff,
 } from "lucide-react";
 import RequestStoreChangeModal from "./components/RequestStoreChangeModal";
-import { createClient } from "../../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -75,7 +74,6 @@ type Day = {
 type MediaType = "logo" | "banner";
 
 export default function StoreSettingsPage() {
-  const [supabase] = useState(() => createClient());
 
   const [storeName, setStoreName] = useState("Mizan Store");
   const [description, setDescription] = useState(

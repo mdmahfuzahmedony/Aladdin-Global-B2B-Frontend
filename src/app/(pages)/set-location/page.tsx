@@ -17,7 +17,6 @@ import {
 
 import { useRouter } from "next/navigation";
 import { setOptions, importLibrary } from "@googlemaps/js-api-loader";
-import { createClient } from "../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -37,7 +36,6 @@ type SelectedLocation = {
 
 export default function SetLocationPage() {
   const router = useRouter();
-  const supabase = createClient();
 
   // =====================================================
   // FORM

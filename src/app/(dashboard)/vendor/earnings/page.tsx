@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 
 import AdminStatCard from "@/components/cards/AdminStatCard";
-import { createClient } from "../../../../../lib/supabase-client";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -187,7 +186,6 @@ function EarningStatusBadge({ status }: { status: EarningStatus }) {
 }
 
 export default function VendorEarningsPage() {
-  const [supabase] = useState(() => createClient());
 
   const [earnings, setEarnings] = useState<Earning[]>([]);
   const [summary, setSummary] = useState<EarningsSummary>(EMPTY_SUMMARY);
@@ -322,7 +320,7 @@ export default function VendorEarningsPage() {
     } finally {
       setLoading(false);
     }
-  }, [supabase, page, search, statusFilter]);
+  }, [page, search, statusFilter]);
 
   useEffect(() => {
     void fetchEarnings();

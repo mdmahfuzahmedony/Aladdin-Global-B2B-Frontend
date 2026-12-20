@@ -5,7 +5,6 @@ import * as appAuth from "@/lib/auth-session";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createClient } from "../../../../lib/supabase-client";
 import { getValidImageUrl } from "../../../../lib/image-util";
 import { useLanguage } from "@/context/LanguageContext";
 import { calculateDeliveryCharge } from "@/lib/delivery-charge";
@@ -77,7 +76,6 @@ export default function CartPage() {
       let isAuthenticated = false;
 
       try {
-        const supabase = createClient();
         const {
           data: { session },
         } = await appAuth.getAuthSession();
@@ -184,7 +182,6 @@ export default function CartPage() {
     );
 
     try {
-      const supabase = createClient();
       const {
         data: { session },
       } = await appAuth.getAuthSession();
@@ -213,7 +210,6 @@ export default function CartPage() {
     window.dispatchEvent(new Event("cartUpdated"));
 
     try {
-      const supabase = createClient();
       const {
         data: { session },
       } = await appAuth.getAuthSession();

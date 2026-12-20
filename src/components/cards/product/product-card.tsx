@@ -8,7 +8,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { Heart, Star, ShoppingCart, GitCompareArrows } from "lucide-react";
 import { useCompare } from "../../../context/CompareContext";
-import { createClient } from "../../../../lib/supabase-client";
 import { useLanguage } from "@/context/LanguageContext";
 
 type ProductCardProps = {
@@ -69,7 +68,6 @@ export default function ProductCard({
   const API_BASE_URL =
     process.env.NEXT_PUBLIC_API_URL;
 
-  const supabase = createClient();
 
   const getAccessToken = async () => {
     const {

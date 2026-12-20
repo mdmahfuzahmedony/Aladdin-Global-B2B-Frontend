@@ -11,7 +11,6 @@ import ManagerPermissionForm, {
   ManagerPermission,
 } from "./ManagerPermissionForm";
 
-import { createClient } from "../../../../lib/supabase-client";
 
 type Props = {
   isOpen: boolean;
@@ -97,7 +96,6 @@ export default function AddUserModal({ isOpen, onClose, onCreated, onSuccess }: 
       // SUPABASE SESSION
       // ==========================================
 
-      const supabase = createClient();
 
       const {
         data: { session },

@@ -19,14 +19,13 @@ import {
 import {
   getStoredConversations,
   fetchLiveConversations,
-  sendChatMessage,
+  sendChatMessageAsync,
   markConversationAsReadForVendor,
   formatChatTime,
   formatConversationTime,
   ChatConversation,
   ChatMessage,
 } from "@/lib/chat-store";
-import { createClient } from "@/lib/supabase-client";
 import { toast } from "react-toastify";
 
 export default function VendorMessagesPage() {
@@ -42,12 +41,20 @@ export default function VendorMessagesPage() {
   useEffect(() => {
     async function loadVendorProfile() {
       try {
-        const supabase = createClient();
         const {
           data: { session },
         } = await appAuth.getAuthSession();
         if (!session?.access_token) return;
+        if (session.user?.id) setVendorId(session.user.id);
+        const metaStore = String(
+          session.user?.user_metadata?.storeName ||
+            session.user?.user_metadata?.store_name ||
+            session.user?.user_metadata?.shopName ||
+            ""
+        );
+        if (metaStore) setStoreName(metaStore);
         const API_URL = process.env.NEXT_PUBLIC_API_URL;
+        if (!API_URL) return;
         const res = await fetch(`${API_URL}/api/vendors/store/settings`, {
           headers: { Authorization: `Bearer ${session.access_token}` },
         });
@@ -63,31 +70,31 @@ export default function VendorMessagesPage() {
   }, []);
 
   useEffect(() => {
-    const load = async () => {
-      const cached = getStoredConversations();
-      setConversations(cached);
-      setSelectedConvId((prev) => {
-        if (prev && cached.some((c) => c.id === prev)) return prev;
-        return cached.length > 0 ? cached[0].id : prev;
-      });
+    let active = true;
 
+    const load = async () => {
       try {
         const live = await fetchLiveConversations({
           role: "VENDOR",
           vendorId: vendorId || undefined,
           storeName: storeName || undefined,
         });
-        if (live && live.length > 0) {
-          setConversations(live);
-          setSelectedConvId((prev) => {
-            if (prev && live.some((c) => c.id === prev)) return prev;
-            return live[0].id;
-          });
-        }
+        if (!active) return;
+        setConversations(live);
+        setSelectedConvId((prev) => {
+          if (prev && live.some((c) => c.id === prev)) return prev;
+          return live.length > 0 ? live[0].id : "";
+        });
       } catch (e) {
         console.warn("Live conversations fetch:", e);
       }
     };
+
+    const cached = getStoredConversations();
+    if (cached.length > 0) {
+      setConversations(cached);
+      setSelectedConvId((prev) => prev || cached[0].id);
+    }
 
     void load();
 
@@ -99,38 +106,18 @@ export default function VendorMessagesPage() {
     window.addEventListener("aladdin_chat_update", handleUpdate);
     window.addEventListener("storage", handleUpdate);
 
-    // Guaranteed polling interval every 3 seconds for instant customer inquiries
+    // Guaranteed polling interval every 4 seconds for instant customer inquiries
     const pollInterval = setInterval(() => {
       void load();
-    }, 3000);
-
-    // Realtime Supabase Database listener
-    const supabase = createClient();
-    const channel = supabase
-      .channel("vendor_realtime_chat")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_conversations" },
-        () => {
-          void load();
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_messages" },
-        () => {
-          void load();
-        }
-      )
-      .subscribe();
+    }, 4000);
 
     return () => {
+      active = false;
       clearInterval(pollInterval);
       window.removeEventListener("aladdin_chat_update", handleUpdate);
       window.removeEventListener("storage", handleUpdate);
-      void supabase.removeChannel(channel);
     };
-  }, []);
+  }, [vendorId, storeName]);
 
   const filteredConversations = conversations.filter((c) => {
     if (activeTab === "CUSTOMER" && c.type !== "CUSTOMER_VENDOR") return false;
@@ -151,14 +138,15 @@ export default function VendorMessagesPage() {
   const selectedConv =
     conversations.find((c) => c.id === selectedConvId) || filteredConversations[0] || conversations[0];
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = inputText.trim();
     if (!text || !selectedConv) return;
 
     setSecurityWarning(null);
+    setInputText("");
 
-    const { securityResult } = sendChatMessage({
+    const result = await sendChatMessageAsync({
       conversationId: selectedConv.id,
       senderRole: "VENDOR",
       senderName: storeName || selectedConv.vendorName || "আমার স্টোর",
@@ -166,14 +154,18 @@ export default function VendorMessagesPage() {
       text,
     });
 
-    if (securityResult.hasSensitiveData && securityResult.warningMessage) {
-      setSecurityWarning(securityResult.warningMessage);
+    if (!result.ok) {
+      setInputText(text);
+      toast.error(result.error || "বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।");
+      return;
+    }
+
+    if (result.securityResult.hasSensitiveData && result.securityResult.warningMessage) {
+      setSecurityWarning(result.securityResult.warningMessage);
       toast.warning("ব্যক্তিগত ফোন নম্বর ফিল্টার করা হয়েছে!");
     } else {
       toast.success("বার্তা সফলভাবে পাঠানো হয়েছে!");
     }
-
-    setInputText("");
   };
 
   return (

@@ -17,7 +17,6 @@ import {
   Check,
 } from "lucide-react";
 
-import { createClient } from "../../../../../../../lib/supabase-client";
 import CategoryIcon from "@/components/category/CategoryIcon";
 import {
   FASHION_CATEGORY_TREE_TEXT,
@@ -48,7 +47,6 @@ type PasteNode = {
   children: PasteNode[];
 };
 
-const supabase = createClient();
 
 function normalizeCategoryName(name: string) {
   return name

@@ -16,7 +16,6 @@ import {
   MessageSquare,
   X,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase-client";
 import { useDashboardNavigation } from "@/components/dashboard/dashboard-navigation";
 import {
   getVendorUnreadCount,
@@ -50,9 +49,11 @@ export function SellerSidebar() {
 
   // Sync unread messages count for vendor
   useEffect(() => {
+    let active = true;
+
     const syncUnread = async () => {
       const count = getVendorUnreadCount(vendorId || undefined, storeName || vendorName);
-      setUnreadMessages(count);
+      if (active) setUnreadMessages(count);
 
       try {
         await fetchLiveConversations({
@@ -61,7 +62,7 @@ export function SellerSidebar() {
           storeName: storeName || vendorName || undefined,
         });
         const updated = getVendorUnreadCount(vendorId || undefined, storeName || vendorName);
-        setUnreadMessages(updated);
+        if (active) setUnreadMessages(updated);
       } catch {
         // ignore
       }
@@ -71,7 +72,7 @@ export function SellerSidebar() {
 
     const handleUpdate = () => {
       const count = getVendorUnreadCount(vendorId || undefined, storeName || vendorName);
-      setUnreadMessages(count);
+      if (active) setUnreadMessages(count);
     };
 
     window.addEventListener("aladdin_chat_update", handleUpdate);
@@ -79,34 +80,21 @@ export function SellerSidebar() {
 
     const interval = setInterval(() => {
       void syncUnread();
-    }, 4000);
-
-    const supabase = createClient();
-    const channel = supabase
-      .channel("vendor_sidebar_chat_realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_messages" },
-        () => {
-          void syncUnread();
-        }
-      )
-      .subscribe();
+    }, 5000);
 
     return () => {
+      active = false;
       clearInterval(interval);
       window.removeEventListener("aladdin_chat_update", handleUpdate);
       window.removeEventListener("storage", handleUpdate);
-      void supabase.removeChannel(channel);
     };
-  }, [storeName, vendorName]);
+  }, [vendorId, storeName, vendorName]);
 
   useEffect(() => {
     let isMounted = true;
 
     async function loadProfile() {
       try {
-        const supabase = createClient();
         const {
           data: { session },
         } = await appAuth.getAuthSession();

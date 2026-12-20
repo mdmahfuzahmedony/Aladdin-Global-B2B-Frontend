@@ -24,7 +24,6 @@ import {
 import AdminStatCard from "@/components/cards/AdminStatCard";
 import BrandModal from "@/components/modals/Add/BrandModal";
 import ConfirmModal from "@/components/common/ConfirmModal";
-import { createClient } from "../../../../../../lib/supabase-client";
 
 // =====================================================
 // API
@@ -59,7 +58,6 @@ type BrandModalData = {
 // =====================================================
 
 export default function BrandManagementPage() {
-  const supabase = createClient();
 
   // ===================================================
   // STATE

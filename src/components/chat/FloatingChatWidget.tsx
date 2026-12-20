@@ -24,13 +24,12 @@ import {
   User,
   ShieldCheck,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase-client";
 import {
   ChatConversation,
   ChatMessage,
   getStoredConversations,
   fetchLiveConversations,
-  sendChatMessage,
+  sendChatMessageAsync,
   markConversationAsReadForCustomer,
   markConversationAsReadForVendor,
   markConversationAsReadForAdmin,
@@ -92,7 +91,6 @@ export default function FloatingChatWidget() {
     let mounted = true;
     async function checkAuthAndRole() {
       try {
-        const supabase = createClient();
         const {
           data: { session },
         } = await appAuth.getAuthSession();
@@ -102,6 +100,7 @@ export default function FloatingChatWidget() {
         if (!session?.access_token) {
           setUserRole("CUSTOMER");
           setStoreName("");
+          setVendorProfileId("");
           return;
         }
 
@@ -143,6 +142,7 @@ export default function FloatingChatWidget() {
               "",
           );
           if (metaStore) setStoreName(metaStore);
+          if (session.user.id) setVendorProfileId(session.user.id);
 
           try {
             const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -172,7 +172,6 @@ export default function FloatingChatWidget() {
 
     void checkAuthAndRole();
 
-    const supabase = createClient();
     const {
       data: { subscription },
     } = appAuth.onAuthStateChange(() => {
@@ -187,26 +186,38 @@ export default function FloatingChatWidget() {
 
   // Load conversations & sync unread count based on detected role
   useEffect(() => {
-    const load = async () => {
+    if (!session?.access_token) {
+      setConversations([]);
+      setUnreadCount(0);
+      prevUnreadCountRef.current = 0;
+      return;
+    }
+
+    let active = true;
+
+    const userName =
+      session?.user?.user_metadata?.fullName ||
+      session?.user?.user_metadata?.name ||
+      session?.user?.email?.split("@")[0] ||
+      getGuestCustomerName();
+    const customerId = session?.user?.id || getGuestCustomerId();
+
+    const refreshFromCache = () => {
+      if (!active) return;
       const cached = getStoredConversations();
       setConversations(cached);
-
-      const userName =
-        session?.user?.user_metadata?.fullName ||
-        session?.user?.user_metadata?.name ||
-        session?.user?.email?.split("@")[0] ||
-        getGuestCustomerName();
-      const customerId = session?.user?.id || getGuestCustomerId();
-
-      // Update unread count according to active role
       if (userRole === "VENDOR") {
-        setUnreadCount(getVendorUnreadCount(vendorProfileId || undefined, storeName, session?.user?.id));
+        setUnreadCount(
+          getVendorUnreadCount(vendorProfileId || undefined, storeName, session?.user?.id)
+        );
       } else if (userRole === "ADMIN") {
         setUnreadCount(getAdminUnreadCount());
       } else {
         setUnreadCount(getCustomerUnreadCount(customerId, userName));
       }
+    };
 
+    const load = async () => {
       try {
         let live: ChatConversation[] = [];
         if (userRole === "VENDOR") {
@@ -228,9 +239,8 @@ export default function FloatingChatWidget() {
           });
         }
 
-        if (live && live.length > 0) {
-          setConversations(live);
-        }
+        if (!active) return;
+        setConversations(live);
 
         // If the user already has a conversation open and active, auto-mark it as read
         if (isOpen && selectedConvId) {
@@ -245,7 +255,11 @@ export default function FloatingChatWidget() {
 
         let currentUnread = 0;
         if (userRole === "VENDOR") {
-          currentUnread = getVendorUnreadCount(vendorProfileId || undefined, storeName, session?.user?.id);
+          currentUnread = getVendorUnreadCount(
+            vendorProfileId || undefined,
+            storeName,
+            session?.user?.id
+          );
         } else if (userRole === "ADMIN") {
           currentUnread = getAdminUnreadCount();
         } else {
@@ -254,7 +268,11 @@ export default function FloatingChatWidget() {
 
         if (currentUnread > prevUnreadCountRef.current) {
           playMessengerPopSound();
-          if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+          if (
+            typeof window !== "undefined" &&
+            "Notification" in window &&
+            Notification.permission === "granted"
+          ) {
             try {
               new Notification("Aladdin নতুন চ্যাট বার্তা", {
                 body: "আপনার ইনবক্সে একটি নতুন মেসেজ এসেছে!",
@@ -270,47 +288,29 @@ export default function FloatingChatWidget() {
       }
     };
 
+    refreshFromCache();
     void load();
 
+    // IMPORTANT: only read from local cache on update events (prevents infinite fetch loop)
     const handleUpdate = () => {
-      void load();
+      refreshFromCache();
     };
 
     window.addEventListener("aladdin_chat_update", handleUpdate);
     window.addEventListener("storage", handleUpdate);
 
-    // Guaranteed polling interval every 3 seconds for instant notifications
+    // Guaranteed polling interval every 4 seconds against backend PostgreSQL API
     const pollInterval = setInterval(() => {
       void load();
-    }, 3000);
-
-    // Supabase Realtime channel
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`floating_chat_${userRole.toLowerCase()}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_messages" },
-        () => {
-          void load();
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "chat_conversations" },
-        () => {
-          void load();
-        }
-      )
-      .subscribe();
+    }, 4000);
 
     return () => {
+      active = false;
       clearInterval(pollInterval);
       window.removeEventListener("aladdin_chat_update", handleUpdate);
       window.removeEventListener("storage", handleUpdate);
-      void supabase.removeChannel(channel);
     };
-  }, [session, userRole, storeName]);
+  }, [session, userRole, storeName, vendorProfileId, isOpen, selectedConvId]);
 
   // Scroll to bottom when viewing messages
   useEffect(() => {
@@ -447,12 +447,13 @@ export default function FloatingChatWidget() {
     setInputText(chipText);
   };
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = inputText.trim();
     if (!text || !selectedConv) return;
 
     setSecurityWarning(null);
+    setInputText("");
 
     let senderRole: "CUSTOMER" | "VENDOR" | "ADMIN" = userRole;
     let senderName = "";
@@ -477,7 +478,7 @@ export default function FloatingChatWidget() {
       session?.user?.id ||
       (userRole === "CUSTOMER" ? getGuestCustomerId() : undefined);
 
-    const { securityResult } = sendChatMessage({
+    const result = await sendChatMessageAsync({
       conversationId: selectedConv.id,
       senderRole,
       senderName,
@@ -487,11 +488,15 @@ export default function FloatingChatWidget() {
       isComplaint: selectedConv.type === "CUSTOMER_ADMIN_COMPLAINT",
     });
 
-    if (securityResult.hasSensitiveData && securityResult.warningMessage) {
-      setSecurityWarning(securityResult.warningMessage);
+    if (!result.ok) {
+      setInputText(text);
+      setSecurityWarning(result.error || "বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।");
+      return;
     }
 
-    setInputText("");
+    if (result.securityResult.hasSensitiveData && result.securityResult.warningMessage) {
+      setSecurityWarning(result.securityResult.warningMessage);
+    }
   };
 
   // Quick Chips customized per Role
@@ -934,15 +939,21 @@ export default function FloatingChatWidget() {
                         <button
                           type="button"
                           disabled={!adminNoticeText.trim()}
-                          onClick={() => {
+                          onClick={async () => {
                             if (!adminNoticeText.trim()) return;
-                            sendChatMessage({
+                            const noticeText = adminNoticeText.trim();
+                            setAdminNoticeText("");
+                            const result = await sendChatMessageAsync({
                               conversationId: selectedConv.id,
                               senderRole: "ADMIN",
                               senderName: "Aladdin কমপ্লায়েন্স টিম",
-                              text: `⚠️ [অফিসিয়াল সতর্কবার্তা - ${adminNoticeTarget === "VENDOR" ? selectedConv.vendorName : selectedConv.customerName}]: ${adminNoticeText.trim()}`,
+                              text: `⚠️ [অফিসিয়াল সতর্কবার্তা - ${adminNoticeTarget === "VENDOR" ? selectedConv.vendorName : selectedConv.customerName}]: ${noticeText}`,
                             });
-                            setAdminNoticeText("");
+                            if (!result.ok) {
+                              setAdminNoticeText(noticeText);
+                              setSecurityWarning(result.error || "নোটিশ পাঠানো যায়নি।");
+                              return;
+                            }
                             setShowAdminNoticeBox(false);
                           }}
                           className="rounded-lg bg-red-600 px-3 py-1 text-[10px] font-bold text-white shadow-2xs hover:bg-red-700 transition disabled:opacity-40"
