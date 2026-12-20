@@ -85,6 +85,16 @@ function getCategoryIds(category: CategoryNode): Set<string> {
   return ids;
 }
 
+function getRegularPrice(product: Product): number {
+  const regular = Number(
+    product.pricing?.customerRegularPrice ??
+      product.regularPrice ??
+      product.price ??
+      0,
+  );
+  return Number.isFinite(regular) ? regular : 0;
+}
+
 function getEffectivePrice(product: Product): number {
   const sale =
     product.pricing?.customerSalePrice ??
@@ -104,12 +114,7 @@ function getEffectivePrice(product: Product): number {
 }
 
 function getDiscountPercent(product: Product): number {
-  const regular = Number(
-    product.pricing?.customerRegularPrice ??
-      product.regularPrice ??
-      product.price ??
-      0,
-  );
+  const regular = getRegularPrice(product);
   const effective = getEffectivePrice(product);
   if (regular > 0 && effective > 0 && effective < regular) {
     return ((regular - effective) / regular) * 100;
@@ -120,6 +125,7 @@ function getDiscountPercent(product: Product): number {
 /* ─── Main Component ───────────────────────────────────────────────────── */
 export default function CategoryBrowser({ slug }: { slug?: string }) {
   const { t } = useLanguage();
+  void t;
 
   const [categories, setCategories] = useState<CategoryNode[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -394,7 +400,9 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
         <section className="relative mb-5">
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-[#12233F] sm:text-base">
-              {currentCategory ? `${currentCategory.name} Subcategories` : "Subcategories"}
+              {currentCategory
+                ? `${currentCategory.name} Subcategories`
+                : "Subcategories"}
             </h2>
 
             <div className="flex shrink-0 items-center gap-1.5">
@@ -511,15 +519,48 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
             </div>
           ) : displayedProducts.length > 0 ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {displayedProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={{
-                    ...product,
-                    image: getProductImage(product),
-                  }}
-                />
-              ))}
+              {displayedProducts.map((product) => {
+                const isFlashSale = Boolean(product.flashSaleAttribute);
+                const regularPrice = getRegularPrice(product);
+                const flashPrice = Number(
+                  product.flashSaleAttribute?.flashSalePrice ?? 0,
+                );
+                const effectivePrice = getEffectivePrice(product);
+
+                return (
+                  <ProductCard
+                    key={product.id}
+                    id={product.id}
+                    slug={product.slug}
+                    title={product.title}
+                    image={getProductImage(product)}
+                    price={
+                      isFlashSale && flashPrice > 0 ? flashPrice : effectivePrice
+                    }
+                    regularPrice={regularPrice > 0 ? regularPrice : undefined}
+                    rating={Number(product.topRatedAttribute?.averageRating ?? 0)}
+                    reviewsCount={Number(
+                      product.topRatedAttribute?.totalReviews ?? 0,
+                    )}
+                    moq={
+                      product.attributes?.colors?.[0]?.sizes?.[0]?.size || "1"
+                    }
+                    isNew={Boolean(product.newArrivalAttribute)}
+                    discountBadge={
+                      isFlashSale
+                        ? product.flashSaleAttribute?.discountBadge
+                        : product.newArrivalAttribute?.badgeText
+                    }
+                    flashSalePrice={flashPrice > 0 ? flashPrice : undefined}
+                    flashSaleStock={
+                      product.flashSaleAttribute?.flashSaleStock != null
+                        ? Number(product.flashSaleAttribute.flashSaleStock)
+                        : undefined
+                    }
+                    isFlashSale={isFlashSale}
+                  />
+                );
+              })}
             </div>
           ) : (
             <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
