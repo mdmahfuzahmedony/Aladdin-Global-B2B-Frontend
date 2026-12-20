@@ -124,7 +124,7 @@ export default function SectionBanner({ placement }: SectionBannerProps) {
    *  - Tablet / laptop (768px and up): 1500 x 60 image.
    */
   const ratioClass = hasMobileImage
-    ? "aspect-[800/250] md:aspect-[1500/60]"
+    ? "aspect-[800/250] md:aspect-[1500/150]"
     : "aspect-[1500/150]";
 
   const imageElement = (
