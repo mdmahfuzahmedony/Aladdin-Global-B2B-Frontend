@@ -14,7 +14,8 @@ type BannerPlacement =
 type SectionBannerItem = {
   id: string;
   name: string;
-  image: string;
+  image: string; // Laptop / desktop image (1500 x 60)
+  mobileImage?: string | null; // Mobile image (800 x 250)
   link: string | null;
   placementKey?: string;
   status?: "ACTIVE" | "INACTIVE";
@@ -112,27 +113,48 @@ export default function SectionBanner({ placement }: SectionBannerProps) {
 
   const imageFailed = failedImageIds.includes(banner.id);
 
-  const imageElement = (
-    <img
-      src={banner.image}
-      alt={banner.name || t("promotionalBanner")}
-      loading="eager"
-      onError={() => {
-        console.error(`Banner image failed: ${banner.name}`, banner.image);
+  const mobileSrc = banner.mobileImage?.trim() || "";
+  const hasMobileImage = mobileSrc.length > 0;
 
-        setFailedImageIds((previous) =>
-          previous.includes(banner.id) ? previous : [...previous, banner.id],
-        );
-      }}
-      className="block h-full w-full object-cover transition-transform duration-500 hover:scale-[1.01]"
-    />
+  /*
+   * Box height follows the real image ratio, so nothing is cropped or zoomed:
+   *  - Mobile (below 768px): 800 x 250 image, but only when a mobile image
+   *    was uploaded. Otherwise the desktop ratio is kept so the laptop image
+   *    still shows fully.
+   *  - Tablet / laptop (768px and up): 1500 x 60 image.
+   */
+  const ratioClass = hasMobileImage
+    ? "aspect-[800/250] md:aspect-[1500/60]"
+    : "aspect-[1500/60]";
+
+  const imageElement = (
+    <picture className="block h-full w-full">
+      {hasMobileImage && (
+        <source media="(max-width: 767px)" srcSet={mobileSrc} />
+      )}
+      <img
+        src={banner.image}
+        alt={banner.name || t("promotionalBanner")}
+        loading="eager"
+        onError={() => {
+          console.error(`Banner image failed: ${banner.name}`, banner.image);
+
+          setFailedImageIds((previous) =>
+            previous.includes(banner.id) ? previous : [...previous, banner.id],
+          );
+        }}
+        className="block h-full w-full object-cover"
+      />
+    </picture>
   );
 
   return (
     <section className="w-full py-2 sm:py-3">
       <div className="mx-auto w-full max-w-[1500px] px-2 sm:px-3">
         {/* Banner */}
-        <div className="relative h-[100px] w-full overflow-hidden rounded-lg bg-slate-100 shadow-sm sm:h-[155px] sm:rounded-xl md:h-[175px] lg:h-[100px] xl:h-[100px]">
+        <div
+          className={`relative w-full overflow-hidden rounded-lg bg-slate-100 shadow-sm sm:rounded-xl ${ratioClass}`}
+        >
           {imageFailed ? (
             <div className="flex h-full w-full items-center justify-center bg-gray-100 px-4 text-center text-xs text-gray-500 sm:text-sm">
               {t("bannerImageLoadError")}
@@ -148,9 +170,6 @@ export default function SectionBanner({ placement }: SectionBannerProps) {
           ) : (
             <div className="h-full w-full">{imageElement}</div>
           )}
-
-          {/* Subtle image overlay */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#12233F]/10 via-transparent to-[#12233F]/5" />
         </div>
 
         {/* Slide indicators */}
