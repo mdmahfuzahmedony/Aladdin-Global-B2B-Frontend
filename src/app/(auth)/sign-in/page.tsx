@@ -83,8 +83,8 @@ export default function SignInPage() {
     } catch (error: any) {
       console.error("Sign In Error:", error);
 
-      toast.error(error?.message ||
-          "Unable to sign in. Please try again."
+      toast.error(
+        error?.message || "Unable to sign in. Please try again."
       );
     } finally {
       setLoading(false);
@@ -103,22 +103,18 @@ export default function SignInPage() {
   return (
     <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4">
       <div className="w-full max-w-[420px] bg-white border border-slate-100 rounded-3xl shadow-[0_10px_40px_-15px_rgba(0,0,0,0.08)] p-8 sm:p-10">
-
         {/* Logo Section */}
 
         <div className="text-center space-y-3 mb-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 justify-center"
+            className="inline-flex items-center justify-center"
           >
-            <div className="bg-[#f99e00] text-black font-black text-2xl w-10 h-10 rounded-xl flex items-center justify-center">
-              A
-            </div>
-
-            <span className="font-extrabold text-2xl text-slate-900 tracking-tight">
-              Aladdin
-              <span className="text-[#f99e00]">.</span>
-            </span>
+            <img
+              src="/logo3.svg"
+              alt="Aladdin Global B2B"
+              className="h-11 w-auto object-contain"
+            />
           </Link>
 
           <div className="pt-2">
@@ -142,11 +138,7 @@ export default function SignInPage() {
 
         {/* Form Section */}
 
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4"
-        >
-
+        <form onSubmit={handleSubmit} className="space-y-4">
           {/* Email Input */}
 
           <div>
@@ -163,9 +155,7 @@ export default function SignInPage() {
                 type="email"
                 required
                 value={email}
-                onChange={(e) =>
-                  setEmail(e.target.value)
-                }
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@company.com"
                 className="w-full text-xs bg-[#f8fafc] border border-slate-200/80 rounded-xl pl-10 pr-4 py-3 outline-none focus:border-[#f99e00] focus:bg-white transition-all text-slate-800 placeholder:text-slate-400"
               />
@@ -194,32 +184,20 @@ export default function SignInPage() {
               </span>
 
               <input
-                type={
-                  showPassword
-                    ? "text"
-                    : "password"
-                }
+                type={showPassword ? "text" : "password"}
                 required
                 value={password}
-                onChange={(e) =>
-                  setPassword(e.target.value)
-                }
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 className="w-full text-xs bg-[#f8fafc] border border-slate-200/80 rounded-xl pl-10 pr-10 py-3 outline-none focus:border-[#f99e00] focus:bg-white transition-all text-slate-800 placeholder:text-slate-400"
               />
 
               <button
                 type="button"
-                onClick={() =>
-                  setShowPassword((prev) => !prev)
-                }
+                onClick={() => setShowPassword((prev) => !prev)}
                 className="absolute right-3.5 text-slate-400 hover:text-slate-600 transition-colors"
               >
-                {showPassword ? (
-                  <EyeOff size={18} />
-                ) : (
-                  <Eye size={18} />
-                )}
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           </div>
@@ -231,15 +209,9 @@ export default function SignInPage() {
             disabled={loading}
             className="w-full bg-[#f99e00] hover:bg-[#e08e00] text-slate-950 font-bold py-3 rounded-xl text-xs transition-colors flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
           >
-            <span>
-              {loading
-                ? "Signing In..."
-                : "Sign In"}
-            </span>
+            <span>{loading ? "Signing In..." : "Sign In"}</span>
 
-            {!loading && (
-              <ArrowRight size={16} />
-            )}
+            {!loading && <ArrowRight size={16} />}
           </button>
         </form>
 
@@ -265,10 +237,7 @@ export default function SignInPage() {
           disabled={googleLoading}
           className="w-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold py-3 rounded-xl text-xs transition-colors flex items-center justify-center gap-3 disabled:opacity-60 shadow-sm"
         >
-          <svg
-            className="w-4 h-4"
-            viewBox="0 0 24 24"
-          >
+          <svg className="w-4 h-4" viewBox="0 0 24 24">
             <path
               fill="#4285F4"
               d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
@@ -291,17 +260,14 @@ export default function SignInPage() {
           </svg>
 
           <span>
-            {googleLoading
-              ? "Connecting..."
-              : "Continue with Google"}
+            {googleLoading ? "Connecting..." : "Continue with Google"}
           </span>
         </button>
 
         {/* Footer */}
 
         <div className="mt-8 text-center text-xs text-slate-500">
-          Don't have an account?{" "}
-
+          Don&apos;t have an account?{" "}
           <Link
             href="/sign-up"
             className="text-[#f99e00] font-bold hover:underline"

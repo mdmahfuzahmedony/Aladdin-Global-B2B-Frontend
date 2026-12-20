@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 
 const accountLinks = [
-  { label: "Sign In", href: "/login" },
+  { label: "Sign In", href: "/sign-in" },
   { label: "My Orders", href: "/my-orders" },
   { label: "My Wishlist", href: "/wishlist" },
   { label: "My Coupons", href: "/coupons" },
   { label: "Track My Order", href: "/track-order" },
-  { label: "Order History", href: "/history" },
   { label: "Messages", href: "/messages" },
 ];
 

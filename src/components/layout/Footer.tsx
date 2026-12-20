@@ -31,11 +31,7 @@ export function Footer() {
 
           {/* Support and Payment */}
           <div className="flex min-w-0 flex-col gap-6 sm:col-span-2 lg:col-span-1">
-            <FooterSupport />
-
-            <div className="border-t border-slate-200 pt-4">
-              <FooterPayment />
-            </div>
+           <FooterPayment />
           </div>
         </div>
 

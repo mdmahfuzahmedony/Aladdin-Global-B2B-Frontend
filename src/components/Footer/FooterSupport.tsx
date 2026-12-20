@@ -7,11 +7,8 @@ export function FooterSupport() {
   const { t } = useLanguage();
 
   const supportLinks = [
-    { label: t("helpCenter"), href: "/help-center" },
-    { label: t("howToShop"), href: "/how-to-shop" },
-    { label: t("paymentMethods"), href: "/payment-methods" },
     { label: t("refundPolicy"), href: "/refund-policy" },
-    { label: t("termsAndConditions"), href: "/terms-and-conditions" },
+    
   ];
 
   return (

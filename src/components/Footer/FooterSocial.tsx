@@ -13,14 +13,8 @@ export function FooterSocial() {
     {
       name: "Facebook",
       icon: <FaFacebookF size={15} />,
-      link: "https://facebook.com",
+      link: "https://www.facebook.com/aladdinglobalb2b2",
       hoverClass: "hover:bg-[#1877F2] hover:border-[#1877F2] hover:text-white hover:shadow-blue-200",
-    },
-    {
-      name: "LinkedIn",
-      icon: <FaLinkedinIn size={15} />,
-      link: "https://linkedin.com",
-      hoverClass: "hover:bg-[#0A66C2] hover:border-[#0A66C2] hover:text-white hover:shadow-blue-200",
     },
     {
       name: "YouTube",

@@ -101,15 +101,12 @@ export default function SignUpPage() {
         ============================ */}
         <div className="text-center space-y-2 mb-6">
           {/* Logo */}
-          <Link href="/" className="inline-flex items-center gap-2">
-            <div className="bg-amber-500 text-slate-950 font-black text-2xl px-3 py-1 rounded-xl">
-              A
-            </div>
-
-            <span className="font-extrabold text-2xl text-slate-900">
-              Aladdin
-              <span className="text-amber-500">.</span>
-            </span>
+          <Link href="/" className="inline-flex items-center justify-center">
+            <img
+              src="/logo3.svg"
+              alt="Aladdin Global B2B"
+              className="h-11 w-auto object-contain"
+            />
           </Link>
 
           <h2 className="text-xl font-bold text-slate-900 pt-2">

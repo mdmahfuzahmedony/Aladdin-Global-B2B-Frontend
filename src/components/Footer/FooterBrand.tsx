@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -21,7 +20,7 @@ export function FooterBrand() {
     ? settings.siteName || "Aladdin Global B2B"
     : "Aladdin Global B2B";
 
-  const logoUrl = mounted ? settings.logoUrl : null;
+  const logoUrl = mounted ? settings.logoUrl || "/logo3.svg" : "/logo3.svg";
   const contactNumber = mounted
     ? settings.contactNumber || "01322-130929"
     : "01322-130929";
@@ -38,17 +37,15 @@ export function FooterBrand() {
   return (
     <div className="max-w-md">
       <div className="mb-3 flex items-center gap-2.5">
-        {logoUrl ? (
-          <img
-            src={logoUrl}
-            alt={siteName || "Logo"}
-            className="h-10 w-auto max-w-[160px] rounded-lg object-contain"
-          />
-        ) : (
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-400 text-sm">
-            🏢
-          </div>
-        )}
+        <img
+          src={logoUrl}
+          alt={siteName || "Logo"}
+          onError={(e) => {
+            if (e.currentTarget.src.endsWith("/logo3.svg")) return;
+            e.currentTarget.src = "/logo3.svg";
+          }}
+          className="h-10 w-auto max-w-[160px] rounded-lg object-contain"
+        />
 
         <h2 className="text-lg font-bold text-[#12233F]">
           {siteName}

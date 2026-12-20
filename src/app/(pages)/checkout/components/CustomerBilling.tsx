@@ -458,14 +458,6 @@ export default function CustomerBilling({
             required
           />
 
-          <Input
-            label="Postal Code (Optional)"
-            placeholder="Postal code"
-            value={formData.postalCode}
-            onChange={(value) =>
-              handleInputChange("postalCode", value)
-            }
-          />
         </div>
       </section>
 
