@@ -20,7 +20,7 @@ export default function CategoryCard({
 }) {
   const imageSize =
     size === "large"
-      ? "h-auto w-[78%] max-w-[88px]"
+      ? "h-auto w-[92%] max-w-[96px]"
       : "h-14 w-14 sm:h-16 md:h-18 lg:h-20";
 
   return (
