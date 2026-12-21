@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -108,19 +109,30 @@ export function AdminSidebar() {
             : "justify-center md:justify-center lg:justify-start"
         } lg:gap-2 lg:px-5`}
       >
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#F1C453] to-[#D6A419] text-lg">
-          🧞‍♂️
-        </div>
+        <Link
+          href="/"
+          aria-label="Go to home page"
+          onClick={closeMenu}
+          className="flex min-w-0 items-center gap-2"
+        >
+          <Image
+            src="/logo3.svg"
+            alt="Aladdin Global B2B"
+            width={36}
+            height={36}
+            className="shrink-0 rounded-lg object-contain"
+          />
 
-        <div className={`${isMenuOpen ? "block" : "hidden lg:block"} leading-tight`}>
-          <div className="font-semibold text-[15px]">
-            Aladdin Admin
-          </div>
+          <div className={`${isMenuOpen ? "block" : "hidden lg:block"} leading-tight`}>
+            <div className="font-semibold text-[15px]">
+              Aladdin Admin
+            </div>
 
-          <div className="text-[10px] tracking-wide text-[#F1C453]">
-            CONTROL PANEL
+            <div className="text-[10px] tracking-wide text-[#F1C453]">
+              CONTROL PANEL
+            </div>
           </div>
-        </div>
+        </Link>
         <button
           type="button"
           aria-label="Close dashboard menu"

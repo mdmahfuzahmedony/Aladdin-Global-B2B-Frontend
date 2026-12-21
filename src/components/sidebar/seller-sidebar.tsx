@@ -3,6 +3,7 @@
 
 import * as appAuth from "@/lib/auth-session";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -167,9 +168,20 @@ export function SellerSidebar() {
       >
       {/* Header */}
       <div className="flex min-h-[76px] shrink-0 items-center gap-3 border-b border-white/10 px-3.5 py-3 md:px-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F1C453] to-[#D6A419] text-xl shadow-md">
-          🏪
-        </div>
+        <Link
+          href="/"
+          aria-label="Go to home page"
+          onClick={closeMenu}
+          className="shrink-0"
+        >
+          <Image
+            src="/logo3.svg"
+            alt="Aladdin Global B2B"
+            width={40}
+            height={40}
+            className="rounded-xl object-contain"
+          />
+        </Link>
 
         <div className="min-w-0 flex-1 leading-snug">
           {/* Store Name */}

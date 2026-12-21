@@ -26,6 +26,8 @@ import {
   formatDeliveryDate,
   getDeliverySlotLabel,
 } from "@/lib/delivery-schedule";
+import InvoiceDownloadButton from "@/components/common/InvoiceDownloadButton";
+
 
 /* -------------------------------------------------------------------------- */
 /*                                    TYPES                                   */
@@ -363,7 +365,7 @@ export default function OrderDetailsDrawer({
       }
 
       if (data.data?.status !== "DELIVERED") {
-        throw new Error("সার্ভার থেকে আপডেট করা order status পাওয়া যায়নি।");
+        throw new Error("সার্ভার থেকে আপডেট করা order status পাওয়া যায়নি।");
       }
 
       onStatusUpdated(order.id, data.data.status, data.data.paymentStatus);
@@ -372,7 +374,7 @@ export default function OrderDetailsDrawer({
       setStatusUpdateError(
         err instanceof Error
           ? err.message
-          : "অর্ডারের স্ট্যাটাস আপডেট করা যায়নি।",
+          : "অর্ডারের স্ট্যাটাস আপডেট করা যায়নি।",
       );
     } finally {
       setStatusUpdating(false);
@@ -479,7 +481,7 @@ export default function OrderDetailsDrawer({
 
       if (!response.ok || !data?.success) {
         throw new Error(
-          data?.message || "ট্র্যাকিং স্ট্যাটাস রিফ্রেশ করা যায়নি।",
+          data?.message || "ট্র্যাকিং স্ট্যাটাস রিফ্রেশ করা যায়নি।",
         );
       }
 
@@ -785,7 +787,7 @@ export default function OrderDetailsDrawer({
                         <div className="min-w-0 flex-1 space-y-1.5 text-xs text-slate-700">
                           <p className="font-semibold text-emerald-800">
                             {bookingMessage ||
-                              "Steadfast Courier-এ সফলভাবে বুক করা হয়েছে"}
+                              "Steadfast Courier-এ সফলভাবে বুক করা হয়েছে"}
                           </p>
 
                           {consignmentId && (
@@ -860,8 +862,8 @@ export default function OrderDetailsDrawer({
                   <div>
                     <p className="mb-4 text-xs leading-5 text-slate-600">
                       এই অর্ডারের জন্য Steadfast কুরিয়ারে বুকিং নিশ্চিত করতে
-                      নিচের বাটনে ক্লিক করুন। স্বয়ংক্রিয়ভাবে Consignment তৈরি
-                      হবে ও Tracking Code পাওয়া যাবে।
+                      নিচের বাটনে ক্লিক করুন। স্বয়ংক্রিয়ভাবে Consignment তৈরি
+                      হবে ও Tracking Code পাওয়া যাবে।
                     </p>
 
                     <div className="mb-4 rounded-xl bg-slate-50 p-3.5 text-xs space-y-1.5 border border-slate-200">
@@ -900,7 +902,7 @@ export default function OrderDetailsDrawer({
                           />
                           <div className="space-y-1">
                             <p className="font-bold text-red-900">
-                              বুকিং করা সম্ভব হয়নি:
+                              বুকিং করা সম্ভব হয়নি:
                             </p>
                             <p className="leading-relaxed text-red-800">
                               {bookingError}
@@ -1163,9 +1165,15 @@ export default function OrderDetailsDrawer({
 
         {/* Footer */}
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-4 sm:px-6">
-          <p className="hidden text-xs text-slate-400 sm:block">
-            Order details
-          </p>
+          {order && !loading && !error ? (
+            <InvoiceDownloadButton
+              orderId={order.id}
+              orderNumber={order.orderNumber}
+              status={order.status}
+            />
+          ) : (
+            <span />
+          )}
 
           <button
             type="button"

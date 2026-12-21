@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   Building2,
@@ -42,9 +43,20 @@ export function WholesalerSidebar() {
         }`}
       >
       <div className="flex items-center gap-2 border-b border-white/10 px-5 py-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#F1C453] to-[#D6A419] text-lg">
-          📦
-        </div>
+        <Link
+          href="/"
+          aria-label="Go to home page"
+          onClick={closeMenu}
+          className="shrink-0"
+        >
+          <Image
+            src="/logo3.svg"
+            alt="Aladdin Global B2B"
+            width={36}
+            height={36}
+            className="rounded-lg object-contain"
+          />
+        </Link>
         <div className="flex-1 leading-tight">
           <div className="font-semibold text-[15px]">Wholesaler Panel</div>
           <div className="text-[10px] tracking-wide text-[#F1C453]">
