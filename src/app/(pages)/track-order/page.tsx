@@ -2,11 +2,11 @@
 "use client";
 
 import { useState } from "react";
+import type { FormEvent } from "react";
 import {
   Search,
   Package,
   CheckCircle2,
-  Clock3,
   Truck,
   MapPin,
   CalendarDays,
@@ -15,25 +15,22 @@ import {
   Loader2,
   XCircle,
   ArrowRight,
+  Clock3,
 } from "lucide-react";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL;
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001"
+).replace(/\/+$/, "");
 
 type OrderItem = {
   id?: string;
   name?: string;
+  productTitle?: string;
   productName?: string;
   quantity: number;
   price?: number;
-  image?: string;
-};
-
-type OrderTimeline = {
-  status: string;
-  description?: string;
-  date?: string;
-  completed?: boolean;
+  totalPrice?: number;
+  image?: string | null;
 };
 
 type Order = {
@@ -42,11 +39,12 @@ type Order = {
   status: string;
   createdAt?: string;
   estimatedDelivery?: string;
+  deliveryDate?: string;
+  deliveryTimeSlot?: string;
   totalAmount?: number;
   items?: OrderItem[];
   shippingAddress?: string;
   trackingNumber?: string;
-  timeline?: OrderTimeline[];
 };
 
 const ORDER_STEPS = [
@@ -93,7 +91,9 @@ function formatDate(date?: string) {
 
   const parsedDate = new Date(date);
 
-  if (Number.isNaN(parsedDate.getTime())) return "Not available";
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Not available";
+  }
 
   return parsedDate.toLocaleDateString("en-BD", {
     day: "numeric",
@@ -108,8 +108,19 @@ function formatPrice(amount?: number) {
   return `৳${Number(amount).toLocaleString("en-BD")}`;
 }
 
-function normalizeStatus(status: string) {
-  return status.toUpperCase().replaceAll(" ", "_");
+function normalizeStatus(status?: string) {
+  return (status || "PENDING")
+    .trim()
+    .toUpperCase()
+    .replaceAll(" ", "_");
+}
+
+function getErrorMessage(data: any) {
+  return (
+    data?.message ||
+    data?.error ||
+    "Order not found. Please check your Order ID and try again."
+  );
 }
 
 export default function TrackOrderPage() {
@@ -118,13 +129,16 @@ export default function TrackOrderPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleTrackOrder = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleTrackOrder = async (
+    e: FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
 
-    const id = orderId.trim();
+    const trackingCode = orderId.trim();
 
-    if (!id) {
-      setError("Please enter your Order ID.");
+    if (!trackingCode) {
+      setError("Please enter your Order ID or Order Number.");
+      setOrder(null);
       return;
     }
 
@@ -134,29 +148,75 @@ export default function TrackOrderPage() {
       setOrder(null);
 
       const response = await fetch(
-        `${API_BASE_URL}/api/orders/track/${encodeURIComponent(id)}`,
+        `${API_BASE_URL}/api/customer/orders/track/${encodeURIComponent(
+          trackingCode
+        )}`,
         {
           method: "GET",
           headers: {
-            "Content-Type": "application/json",
+            Accept: "application/json",
           },
           cache: "no-store",
         }
       );
 
-      const data = await response.json();
+      let data: any;
+
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error(
+          "Invalid response from server. Please try again."
+        );
+      }
 
       if (!response.ok) {
-        throw new Error(data.message || "Order not found.");
+        throw new Error(getErrorMessage(data));
       }
 
-      const orderData = data.order ?? data.data ?? data;
+      const orderData = data?.order ?? data?.data ?? data;
 
-      if (!orderData?.id && !orderData?.orderNumber) {
-        throw new Error("Invalid order information received.");
+      if (
+        !orderData ||
+        (!orderData.id && !orderData.orderNumber)
+      ) {
+        throw new Error(
+          "Invalid order information received from server."
+        );
       }
 
-      setOrder(orderData);
+      const normalizedOrder: Order = {
+        ...orderData,
+        id: orderData.id || orderData.orderNumber,
+        status: normalizeStatus(orderData.status),
+        estimatedDelivery:
+          orderData.estimatedDelivery ||
+          orderData.deliveryDate ||
+          undefined,
+        totalAmount: Number(orderData.totalAmount || 0),
+        items: Array.isArray(orderData.items)
+          ? orderData.items.map((item: any) => ({
+              id: item.id,
+              name:
+                item.name ||
+                item.productTitle ||
+                item.productName ||
+                "Product",
+              quantity: Number(item.quantity || 0),
+              price: Number(
+                item.price ??
+                item.totalPrice ??
+                0
+              ),
+              image:
+                item.image ||
+                item.product?.images?.[0] ||
+                null,
+            }))
+          : [],
+      };
+
+      setOrder(normalizedOrder);
     } catch (err) {
       setError(
         err instanceof Error
@@ -172,7 +232,9 @@ export default function TrackOrderPage() {
     ? normalizeStatus(order.status)
     : "";
 
-  const isCancelled = currentStatus === "CANCELLED";
+  const isCancelled =
+    currentStatus === "CANCELLED" ||
+    currentStatus === "REJECTED";
 
   const currentStepIndex = ORDER_STEPS.findIndex(
     (step) => step.status === currentStatus
@@ -204,8 +266,9 @@ export default function TrackOrderPage() {
           </h1>
 
           <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
-            Enter your Order ID below to check your order status and
-            follow your delivery progress.
+            Enter your Order ID or Order Number below to
+            check your order status and follow your delivery
+            progress.
           </p>
         </div>
       </section>
@@ -218,7 +281,7 @@ export default function TrackOrderPage() {
               htmlFor="orderId"
               className="mb-3 block text-sm font-bold text-[#12233F]"
             >
-              Enter Your Order ID
+              Enter Your Order ID / Order Number
             </label>
 
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -233,7 +296,8 @@ export default function TrackOrderPage() {
                   type="text"
                   value={orderId}
                   onChange={(e) => setOrderId(e.target.value)}
-                  placeholder="Example: ORD-123456"
+                  placeholder="Enter your Order ID"
+                  autoComplete="off"
                   className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pl-12 pr-4 text-sm text-[#12233F] outline-none transition focus:border-[#D6A419] focus:bg-white focus:ring-2 focus:ring-[#D6A419]/20"
                 />
               </div>
@@ -245,7 +309,10 @@ export default function TrackOrderPage() {
               >
                 {loading ? (
                   <>
-                    <Loader2 size={18} className="animate-spin" />
+                    <Loader2
+                      size={18}
+                      className="animate-spin"
+                    />
                     Tracking...
                   </>
                 ) : (
@@ -259,8 +326,11 @@ export default function TrackOrderPage() {
 
             {error && (
               <div className="mt-4 flex items-center gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600">
-                <AlertCircle size={18} />
-                {error}
+                <AlertCircle
+                  size={18}
+                  className="shrink-0"
+                />
+                <span>{error}</span>
               </div>
             )}
           </form>
@@ -270,9 +340,13 @@ export default function TrackOrderPage() {
       {/* Order Details */}
       {order && (
         <section className="mx-auto max-w-5xl px-4 py-10">
+          {/* Order Header */}
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-              <p className="text-sm text-slate-500">Order Number</p>
+              <p className="text-sm text-slate-500">
+                Order Number
+              </p>
+
               <h2 className="mt-1 break-all text-xl font-bold text-[#12233F]">
                 {order.orderNumber || order.id}
               </h2>
@@ -294,24 +368,52 @@ export default function TrackOrderPage() {
           {/* Summary Cards */}
           <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <CalendarDays className="mb-3 text-[#D6A419]" size={23} />
-              <p className="text-xs text-slate-500">Order Date</p>
+              <CalendarDays
+                className="mb-3 text-[#D6A419]"
+                size={23}
+              />
+
+              <p className="text-xs text-slate-500">
+                Order Date
+              </p>
+
               <p className="mt-1 font-bold text-[#12233F]">
                 {formatDate(order.createdAt)}
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <Truck className="mb-3 text-[#D6A419]" size={23} />
-              <p className="text-xs text-slate-500">Estimated Delivery</p>
+              <Truck
+                className="mb-3 text-[#D6A419]"
+                size={23}
+              />
+
+              <p className="text-xs text-slate-500">
+                Estimated Delivery
+              </p>
+
               <p className="mt-1 font-bold text-[#12233F]">
                 {formatDate(order.estimatedDelivery)}
               </p>
+
+              {order.deliveryTimeSlot && (
+                <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+                  <Clock3 size={13} />
+                  {order.deliveryTimeSlot}
+                </p>
+              )}
             </div>
 
             <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <ShoppingBag className="mb-3 text-[#D6A419]" size={23} />
-              <p className="text-xs text-slate-500">Total Amount</p>
+              <ShoppingBag
+                className="mb-3 text-[#D6A419]"
+                size={23}
+              />
+
+              <p className="text-xs text-slate-500">
+                Total Amount
+              </p>
+
               <p className="mt-1 font-bold text-[#12233F]">
                 {formatPrice(order.totalAmount)}
               </p>
@@ -327,8 +429,12 @@ export default function TrackOrderPage() {
             {isCancelled ? (
               <div className="flex items-center gap-4 rounded-xl bg-red-50 p-5 text-red-700">
                 <XCircle size={30} />
+
                 <div>
-                  <p className="font-bold">Order Cancelled</p>
+                  <p className="font-bold">
+                    Order Cancelled
+                  </p>
+
                   <p className="mt-1 text-sm">
                     This order has been cancelled.
                   </p>
@@ -337,16 +443,25 @@ export default function TrackOrderPage() {
             ) : (
               <div className="space-y-0">
                 {ORDER_STEPS.map((step, index) => {
-                  const completed = getStepCompleted(index);
-                  const active = index === currentStepIndex;
+                  const completed =
+                    getStepCompleted(index);
+
+                  const active =
+                    index === currentStepIndex;
+
                   const Icon = step.icon;
 
                   return (
-                    <div key={step.status} className="relative flex gap-4 pb-8 last:pb-0">
+                    <div
+                      key={step.status}
+                      className="relative flex gap-4 pb-8 last:pb-0"
+                    >
                       {index !== ORDER_STEPS.length - 1 && (
                         <div
                           className={`absolute left-[17px] top-9 h-full w-0.5 ${
-                            completed ? "bg-[#D6A419]" : "bg-slate-200"
+                            completed
+                              ? "bg-[#D6A419]"
+                              : "bg-slate-200"
                           }`}
                         />
                       )}
@@ -369,7 +484,9 @@ export default function TrackOrderPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <h4
                             className={`text-sm font-bold ${
-                              completed ? "text-[#12233F]" : "text-slate-400"
+                              completed
+                                ? "text-[#12233F]"
+                                : "text-slate-400"
                             }`}
                           >
                             {step.title}
@@ -393,7 +510,7 @@ export default function TrackOrderPage() {
             )}
           </div>
 
-          {/* Shipping Information */}
+          {/* Delivery Information */}
           <div className="mb-8 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
             <h3 className="mb-4 text-lg font-bold text-[#12233F]">
               Delivery Information
@@ -401,14 +518,20 @@ export default function TrackOrderPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs text-slate-500">Shipping Address</p>
+                <p className="text-xs text-slate-500">
+                  Shipping Address
+                </p>
+
                 <p className="mt-1 text-sm font-medium text-[#12233F]">
                   {order.shippingAddress || "Not available"}
                 </p>
               </div>
 
               <div>
-                <p className="text-xs text-slate-500">Tracking Number</p>
+                <p className="text-xs text-slate-500">
+                  Tracking Number
+                </p>
+
                 <p className="mt-1 break-all text-sm font-medium text-[#12233F]">
                   {order.trackingNumber || "Not assigned yet"}
                 </p>
@@ -416,7 +539,7 @@ export default function TrackOrderPage() {
             </div>
           </div>
 
-          {/* Products */}
+          {/* Ordered Products */}
           <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
             <h3 className="mb-5 text-lg font-bold text-[#12233F]">
               Ordered Products
@@ -433,7 +556,11 @@ export default function TrackOrderPage() {
                       {item.image ? (
                         <img
                           src={item.image}
-                          alt={item.name || item.productName || "Product"}
+                          alt={
+                            item.name ||
+                            item.productTitle ||
+                            "Product"
+                          }
                           className="h-14 w-14 rounded-xl border border-slate-100 object-cover"
                         />
                       ) : (
@@ -444,8 +571,11 @@ export default function TrackOrderPage() {
 
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-[#12233F]">
-                          {item.name || item.productName || "Product"}
+                          {item.name ||
+                            item.productTitle ||
+                            "Product"}
                         </p>
+
                         <p className="mt-1 text-xs text-slate-500">
                           Quantity: {item.quantity}
                         </p>
@@ -471,7 +601,10 @@ export default function TrackOrderPage() {
       <section className="px-4 pb-16 pt-8">
         <div className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-4 rounded-2xl bg-[#12233F] p-6 text-center text-white sm:flex-row sm:text-left">
           <div>
-            <h3 className="text-lg font-bold">Need Help With Your Order?</h3>
+            <h3 className="text-lg font-bold">
+              Need Help With Your Order?
+            </h3>
+
             <p className="mt-1 text-sm text-slate-300">
               Contact our support team for assistance.
             </p>
