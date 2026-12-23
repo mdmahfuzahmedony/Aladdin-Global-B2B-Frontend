@@ -1,6 +1,6 @@
-
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 
 export type BrandItem = {
@@ -13,78 +13,63 @@ export type BrandItem = {
 };
 
 export default function BrandCard({ brand }: { brand: BrandItem }) {
-  const brandImg = brand.logo || (brand as any)?.image || "";
+  const [imgError, setImgError] = useState(false);
+  const brandImg = brand.logo || (brand as { image?: string | null })?.image || "";
+  const showImage = Boolean(brandImg) && !imgError;
 
   return (
     <Link
       href={`/brands/${brand.slug}`}
-      className="group block text-center"
+      className="group block w-full max-w-[1500px] mx-auto"
     >
-      {/* Full Circle Brand Image */}
       <div
         className="
-          relative mx-auto
-          h-16 w-16
-          sm:h-20 sm:w-20
-          lg:h-24 lg:w-24
-          overflow-hidden
-          rounded-full
-          border border-slate-200
-          bg-white
-          shadow-sm
-          transition-all duration-300
-          group-hover:scale-105
-          group-hover:border-[#d6a419]
-          group-hover:shadow-md
+          relative flex h-[100px] w-full items-center justify-between gap-4
+          overflow-hidden rounded-xl border border-slate-200 bg-white px-5
+          shadow-sm transition-all duration-300
+          group-hover:border-[#d6a419] group-hover:shadow-md
         "
       >
-        {brandImg ? (
-          <img
-            src={brandImg}
-            alt={brand.name}
-            loading="lazy"
-            className="
-              absolute inset-0
-              h-full w-full
-              rounded-full
-              object-cover
-              object-center
-            "
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-            }}
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="
-              flex h-full w-full
-              items-center justify-center
-              rounded-full
-              bg-gradient-to-br from-slate-100 to-slate-200
-              font-bold text-slate-400
-              text-sm sm:text-base lg:text-lg
-            "
-          >
-            {brand.name?.charAt(0).toUpperCase() || "B"}
+        {/* Left: Brand Logo / Banner */}
+        <div className="flex h-full min-w-0 flex-1 items-center gap-4">
+          {showImage ? (
+            <img
+              src={brandImg}
+              alt={brand.name}
+              loading="lazy"
+              className="
+                h-[76px] w-auto max-w-[320px] shrink-0
+                rounded-lg object-contain object-left
+                transition-transform duration-300 group-hover:scale-[1.02]
+              "
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="
+                flex h-16 w-16 shrink-0 items-center justify-center
+                rounded-lg bg-gradient-to-br from-slate-100 to-slate-200
+                text-xl font-bold text-slate-500
+              "
+            >
+              {brand.name?.charAt(0).toUpperCase() || "B"}
+            </span>
+          )}
+
+          {/* Brand Name */}
+          <h3 className="line-clamp-2 text-base font-bold leading-snug text-black sm:text-lg">
+            {brand.name}
+          </h3>
+        </div>
+
+        {/* Right: Optional Product Count */}
+        {typeof brand.productCount === "number" && (
+          <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+            {brand.productCount} products
           </span>
         )}
       </div>
-
-      {/* Brand Name */}
-     <h3
-  className="
-    mt-1.5 line-clamp-2
-    text-[11px] font-bold leading-tight
-    text-black
-    transition-colors
-    group-hover:text-black
-    sm:mt-2.5 sm:text-xs
-    lg:text-sm
-  "
->
-  {brand.name}
-</h3>
     </Link>
   );
 }

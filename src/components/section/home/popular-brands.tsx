@@ -118,8 +118,8 @@ export default function PopularBrands() {
             className="flex w-full min-w-0 snap-x snap-mandatory overflow-x-auto scroll-smooth pb-2 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {loading ? (
-              <div className="flex w-full justify-center">
-                <div className="h-[140px] w-[140px] animate-pulse rounded-full bg-slate-100 sm:h-[180px] sm:w-[180px]" />
+              <div className="w-full">
+                <div className="h-[100px] w-full animate-pulse rounded-xl bg-slate-100" />
               </div>
             ) : brands.length === 0 ? (
               <div className="w-full py-8 text-center text-xs text-slate-500 sm:text-sm">
@@ -130,11 +130,9 @@ export default function PopularBrands() {
                 <div
                   key={brand.id}
                   data-brand-card
-                  className="flex w-full shrink-0 snap-center justify-center"
+                  className="w-full shrink-0 snap-center"
                 >
-                  <div className="w-[140px] sm:w-[180px]">
-                    <BrandCard brand={brand} />
-                  </div>
+                  <BrandCard brand={brand} />
                 </div>
               ))
             )}
