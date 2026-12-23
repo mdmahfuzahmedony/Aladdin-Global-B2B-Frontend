@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -19,11 +19,12 @@ export type BrandItem = {
 };
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
+const GAP_PX = 10;
 
 const arrowClass =
   "absolute top-1/2 z-20 flex h-8 w-7 -translate-y-1/2 items-center justify-center rounded-md border border-slate-200 bg-white/95 text-slate-700 shadow-md transition hover:bg-white active:scale-95 sm:h-9 sm:w-8";
 
-function BrandLogoSlide({ brand }: { brand: BrandItem }) {
+function BrandLogoCard({ brand }: { brand: BrandItem }) {
   const [stage, setStage] = useState<"banner" | "logo" | "fallback">("banner");
   const logoSrc = brand.logo || brand.image || "";
   const bannerSrc = brand.bannerUrl || `/brand-banners/${brand.slug}.webp`;
@@ -45,7 +46,7 @@ function BrandLogoSlide({ brand }: { brand: BrandItem }) {
     <Link
       href={targetHref}
       aria-label={brand.name}
-      className="group block w-full shrink-0"
+      className="group block w-[220px] shrink-0 sm:w-[260px] lg:w-[290px]"
     >
       <div className="relative flex h-[100px] w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white px-4 shadow-sm transition-all duration-300 group-hover:border-[#d6a419] group-hover:shadow-md">
         {imgSrc ? (
@@ -56,7 +57,7 @@ function BrandLogoSlide({ brand }: { brand: BrandItem }) {
             className={
               stage === "banner"
                 ? "h-[100px] w-full object-cover"
-                : "h-[74px] w-auto max-w-[360px] object-contain"
+                : "h-[70px] w-auto max-w-[220px] object-contain"
             }
             onError={() => {
               if (stage === "banner" && logoSrc) {
@@ -67,7 +68,7 @@ function BrandLogoSlide({ brand }: { brand: BrandItem }) {
             }}
           />
         ) : (
-          <span className="flex h-16 w-16 items-center justify-center rounded-xl bg-slate-100 text-2xl font-bold text-slate-500">
+          <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-slate-100 text-xl font-bold text-slate-500">
             {brand.name?.charAt(0).toUpperCase() || "B"}
           </span>
         )}
@@ -80,24 +81,60 @@ export default function PopularBrands() {
   const { t } = useLanguage();
   const [brands, setBrands] = useState<BrandItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
-  const [touchStartX, setTouchStartX] = useState<number | null>(null);
 
-  const goTo = useCallback(
-    (step: 1 | -1) => {
-      if (brands.length <= 1) return;
-      setActiveIndex((prev) => (prev + step + brands.length) % brands.length);
-    },
-    [brands.length]
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const touchStartXRef = useRef<number | null>(null);
+
+  const loopBrands = useMemo(
+    () => (brands.length > 1 ? [...brands, ...brands] : brands),
+    [brands]
   );
 
-  // একটা করে logo/banner auto right -> left loop
+  const getStepSize = useCallback(() => {
+    const firstCard = trackRef.current?.firstElementChild as HTMLElement | null;
+    if (!firstCard) return 300;
+    return firstCard.offsetWidth + GAP_PX;
+  }, []);
+
+  const scrollByStep = useCallback(
+    (direction: "left" | "right") => {
+      const viewport = viewportRef.current;
+      const track = trackRef.current;
+      if (!viewport || !track || brands.length <= 1) return;
+
+      const step = getStepSize();
+      const halfWidth = track.scrollWidth / 2;
+
+      if (direction === "right") {
+        if (viewport.scrollLeft + step >= halfWidth) {
+          viewport.scrollTo({ left: 0, behavior: "auto" });
+          requestAnimationFrame(() => {
+            viewport.scrollBy({ left: step, behavior: "smooth" });
+          });
+        } else {
+          viewport.scrollBy({ left: step, behavior: "smooth" });
+        }
+      } else {
+        if (viewport.scrollLeft - step < 0) {
+          viewport.scrollTo({ left: halfWidth, behavior: "auto" });
+          requestAnimationFrame(() => {
+            viewport.scrollBy({ left: -step, behavior: "smooth" });
+          });
+        } else {
+          viewport.scrollBy({ left: -step, behavior: "smooth" });
+        }
+      }
+    },
+    [brands.length, getStepSize]
+  );
+
   useEffect(() => {
     if (brands.length <= 1 || isHovered) return;
-    const interval = setInterval(() => goTo(1), 3500);
+    const interval = setInterval(() => scrollByStep("right"), 2800);
     return () => clearInterval(interval);
-  }, [brands.length, isHovered, goTo]);
+  }, [brands.length, isHovered, scrollByStep]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -111,10 +148,9 @@ export default function PopularBrands() {
         if (!response.ok) throw new Error("Failed to fetch brands");
 
         const result = await response.json();
-        const list =
-          result?.success && Array.isArray(result?.data) ? result.data : [];
-        setBrands(list);
-        setActiveIndex(0);
+        setBrands(
+          result?.success && Array.isArray(result?.data) ? result.data : []
+        );
       } catch (error) {
         if ((error as { name?: string })?.name !== "AbortError") {
           console.error("Failed to fetch brands:", error);
@@ -142,40 +178,51 @@ export default function PopularBrands() {
         </div>
 
         {loading ? (
-          <div className="h-[100px] w-full animate-pulse rounded-xl bg-slate-100" />
+          <div className="flex gap-[10px]">
+            <div className="h-[100px] w-full animate-pulse rounded-xl bg-slate-100" />
+          </div>
         ) : brands.length === 0 ? (
           <div className="py-8 text-center text-sm text-slate-500">
             {t("noBrands")}
           </div>
         ) : (
           <div
-            className="relative overflow-hidden rounded-xl"
+            className="relative"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
-            onTouchStart={(e) => setTouchStartX(e.touches[0]?.clientX ?? null)}
+            onTouchStart={(e) => {
+              touchStartXRef.current = e.touches[0]?.clientX ?? null;
+            }}
             onTouchEnd={(e) => {
-              if (touchStartX === null) return;
+              if (touchStartXRef.current === null) return;
               const diff =
-                touchStartX - (e.changedTouches[0]?.clientX ?? touchStartX);
-              if (diff > 40) goTo(1);
-              if (diff < -40) goTo(-1);
-              setTouchStartX(null);
+                touchStartXRef.current -
+                (e.changedTouches[0]?.clientX ?? touchStartXRef.current);
+              if (diff > 40) scrollByStep("right");
+              if (diff < -40) scrollByStep("left");
+              touchStartXRef.current = null;
             }}
           >
             <div
-              className="flex transition-transform duration-700 ease-in-out"
-              style={{ transform: `translateX(-${activeIndex * 100}%)` }}
+              ref={viewportRef}
+              className="overflow-x-auto scroll-smooth rounded-xl [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              {brands.map((brand) => (
-                <BrandLogoSlide key={brand.id} brand={brand} />
-              ))}
+              <div
+                ref={trackRef}
+                className="flex w-max items-stretch"
+                style={{ gap: `${GAP_PX}px` }}
+              >
+                {loopBrands.map((brand, idx) => (
+                  <BrandLogoCard key={`${brand.id}-${idx}`} brand={brand} />
+                ))}
+              </div>
             </div>
 
             {brands.length > 1 && (
               <>
                 <button
                   type="button"
-                  onClick={() => goTo(-1)}
+                  onClick={() => scrollByStep("left")}
                   className={`${arrowClass} left-2`}
                   aria-label="Previous"
                 >
@@ -183,7 +230,7 @@ export default function PopularBrands() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => goTo(1)}
+                  onClick={() => scrollByStep("right")}
                   className={`${arrowClass} right-2`}
                   aria-label="Next"
                 >
