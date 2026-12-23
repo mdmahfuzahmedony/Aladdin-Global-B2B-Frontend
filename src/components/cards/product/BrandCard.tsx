@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 export type BrandItem = {
@@ -13,14 +13,19 @@ export type BrandItem = {
 };
 
 export default function BrandCard({ brand }: { brand: BrandItem }) {
-  const [imgError, setImgError] = useState(false);
   const brandImg = brand.logo || (brand as { image?: string | null })?.image || "";
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [brandImg]);
+
   const showImage = Boolean(brandImg) && !imgError;
 
   return (
     <Link
       href={`/brands/${brand.slug}`}
-      className="group block w-full max-w-[1500px] mx-auto"
+      className="group mx-auto block w-full max-w-[1500px]"
     >
       <div
         className="
@@ -30,7 +35,6 @@ export default function BrandCard({ brand }: { brand: BrandItem }) {
           group-hover:border-[#d6a419] group-hover:shadow-md
         "
       >
-        {/* Left: Brand Logo / Banner */}
         <div className="flex h-full min-w-0 flex-1 items-center gap-4">
           {showImage ? (
             <img
@@ -57,13 +61,11 @@ export default function BrandCard({ brand }: { brand: BrandItem }) {
             </span>
           )}
 
-          {/* Brand Name */}
           <h3 className="line-clamp-2 text-base font-bold leading-snug text-black sm:text-lg">
             {brand.name}
           </h3>
         </div>
 
-        {/* Right: Optional Product Count */}
         {typeof brand.productCount === "number" && (
           <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
             {brand.productCount} products
