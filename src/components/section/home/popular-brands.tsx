@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -19,22 +19,11 @@ export type BrandItem = {
 };
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
-const GAP_PX = 10;
-
-// সবার আগে যে লোগো/ব্যানারটা থাকবে (প্রয়োজনে href ও logo/bannerUrl বদলাও)
-const OUR_BRAND: BrandItem = {
-  id: "our-brand-first",
-  name: "Aladdin Global B2B",
-  slug: "aladdin-global-b2b",
-  href: "/",
-  logo: "/logo.png",
-  bannerUrl: "/brand-banners/aladdin-global-b2b.webp",
-};
 
 const arrowClass =
   "absolute top-1/2 z-20 flex h-8 w-7 -translate-y-1/2 items-center justify-center rounded-md border border-slate-200 bg-white/95 text-slate-700 shadow-md transition hover:bg-white active:scale-95 sm:h-9 sm:w-8";
 
-function BrandSlide({ brand }: { brand: BrandItem }) {
+function BrandLogoSlide({ brand }: { brand: BrandItem }) {
   const [stage, setStage] = useState<"banner" | "logo" | "fallback">("banner");
   const logoSrc = brand.logo || brand.image || "";
   const bannerSrc = brand.bannerUrl || `/brand-banners/${brand.slug}.webp`;
@@ -55,9 +44,10 @@ function BrandSlide({ brand }: { brand: BrandItem }) {
   return (
     <Link
       href={targetHref}
-      className="group block w-[260px] shrink-0 sm:w-[320px] lg:w-[360px]"
+      aria-label={brand.name}
+      className="group block w-full shrink-0"
     >
-      <div className="relative flex h-[100px] w-full items-center justify-between overflow-hidden rounded-xl border border-slate-200 bg-white px-4 shadow-sm transition-all duration-300 group-hover:border-[#d6a419] group-hover:shadow-md">
+      <div className="relative flex h-[100px] w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white px-4 shadow-sm transition-all duration-300 group-hover:border-[#d6a419] group-hover:shadow-md">
         {imgSrc ? (
           <img
             key={`${brand.id}-${stage}`}
@@ -66,7 +56,7 @@ function BrandSlide({ brand }: { brand: BrandItem }) {
             className={
               stage === "banner"
                 ? "h-[100px] w-full object-cover"
-                : "h-[72px] w-auto max-w-[200px] object-contain"
+                : "h-[74px] w-auto max-w-[360px] object-contain"
             }
             onError={() => {
               if (stage === "banner" && logoSrc) {
@@ -77,19 +67,8 @@ function BrandSlide({ brand }: { brand: BrandItem }) {
             }}
           />
         ) : (
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-lg font-bold text-slate-600">
-              {brand.name?.charAt(0).toUpperCase() || "B"}
-            </span>
-            <span className="text-sm font-bold text-slate-900 sm:text-base">
-              {brand.name}
-            </span>
-          </div>
-        )}
-
-        {stage !== "banner" && (
-          <span className="ml-3 shrink-0 text-xs font-bold text-slate-900 sm:text-sm">
-            {brand.name}
+          <span className="flex h-16 w-16 items-center justify-center rounded-xl bg-slate-100 text-2xl font-bold text-slate-500">
+            {brand.name?.charAt(0).toUpperCase() || "B"}
           </span>
         )}
       </div>
@@ -101,73 +80,24 @@ export default function PopularBrands() {
   const { t } = useLanguage();
   const [brands, setBrands] = useState<BrandItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
 
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const touchStartXRef = useRef<number | null>(null);
-
-  // API-এর ব্র্যান্ডে নিজের ব্র্যান্ডের ডুপ্লিকেট থাকলে বাদ দিয়ে সবার আগে বসাবে
-  const slides = useMemo(() => {
-    const filtered = brands.filter((b) => b.slug !== OUR_BRAND.slug);
-    return [OUR_BRAND, ...filtered];
-  }, [brands]);
-
-  // Seamless loop-এর জন্য লিস্ট ডুপ্লিকেট
-  const loopSlides = useMemo(
-    () => (slides.length > 1 ? [...slides, ...slides] : slides),
-    [slides]
-  );
-
-  const getStepSize = useCallback(() => {
-    const track = trackRef.current;
-    const firstCard = track?.firstElementChild as HTMLElement | null;
-    if (!firstCard) return 370;
-    return firstCard.offsetWidth + GAP_PX;
-  }, []);
-
-  const scrollByStep = useCallback(
-    (direction: "left" | "right") => {
-      const viewport = viewportRef.current;
-      const track = trackRef.current;
-      if (!viewport || !track || slides.length <= 1) return;
-
-      const step = getStepSize();
-      const halfWidth = track.scrollWidth / 2;
-
-      if (direction === "right") {
-        if (viewport.scrollLeft + step >= halfWidth) {
-          viewport.scrollTo({ left: 0, behavior: "auto" });
-          requestAnimationFrame(() => {
-            viewport.scrollBy({ left: step, behavior: "smooth" });
-          });
-        } else {
-          viewport.scrollBy({ left: step, behavior: "smooth" });
-        }
-      } else {
-        if (viewport.scrollLeft - step < 0) {
-          viewport.scrollTo({ left: halfWidth, behavior: "auto" });
-          requestAnimationFrame(() => {
-            viewport.scrollBy({ left: -step, behavior: "smooth" });
-          });
-        } else {
-          viewport.scrollBy({ left: -step, behavior: "smooth" });
-        }
-      }
+  const goTo = useCallback(
+    (step: 1 | -1) => {
+      if (brands.length <= 1) return;
+      setActiveIndex((prev) => (prev + step + brands.length) % brands.length);
     },
-    [getStepSize, slides.length]
+    [brands.length]
   );
 
-  // Auto right -> left slide (hover করলে pause)
+  // একটা করে logo/banner auto right -> left loop
   useEffect(() => {
-    if (slides.length <= 1 || isHovered) return;
-
-    const interval = setInterval(() => {
-      scrollByStep("right");
-    }, 2800);
-
+    if (brands.length <= 1 || isHovered) return;
+    const interval = setInterval(() => goTo(1), 3500);
     return () => clearInterval(interval);
-  }, [slides.length, isHovered, scrollByStep]);
+  }, [brands.length, isHovered, goTo]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -184,6 +114,7 @@ export default function PopularBrands() {
         const list =
           result?.success && Array.isArray(result?.data) ? result.data : [];
         setBrands(list);
+        setActiveIndex(0);
       } catch (error) {
         if ((error as { name?: string })?.name !== "AbortError") {
           console.error("Failed to fetch brands:", error);
@@ -211,51 +142,40 @@ export default function PopularBrands() {
         </div>
 
         {loading ? (
-          <div className="flex gap-[10px]">
-            <div className="h-[100px] w-full animate-pulse rounded-xl bg-slate-100" />
-          </div>
-        ) : slides.length === 0 ? (
+          <div className="h-[100px] w-full animate-pulse rounded-xl bg-slate-100" />
+        ) : brands.length === 0 ? (
           <div className="py-8 text-center text-sm text-slate-500">
             {t("noBrands")}
           </div>
         ) : (
           <div
-            className="relative"
+            className="relative overflow-hidden rounded-xl"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
-            onTouchStart={(e) => {
-              touchStartXRef.current = e.touches[0]?.clientX ?? null;
-            }}
+            onTouchStart={(e) => setTouchStartX(e.touches[0]?.clientX ?? null)}
             onTouchEnd={(e) => {
-              if (touchStartXRef.current === null) return;
+              if (touchStartX === null) return;
               const diff =
-                touchStartXRef.current -
-                (e.changedTouches[0]?.clientX ?? touchStartXRef.current);
-              if (diff > 40) scrollByStep("right");
-              if (diff < -40) scrollByStep("left");
-              touchStartXRef.current = null;
+                touchStartX - (e.changedTouches[0]?.clientX ?? touchStartX);
+              if (diff > 40) goTo(1);
+              if (diff < -40) goTo(-1);
+              setTouchStartX(null);
             }}
           >
             <div
-              ref={viewportRef}
-              className="overflow-x-auto scroll-smooth rounded-xl [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex transition-transform duration-700 ease-in-out"
+              style={{ transform: `translateX(-${activeIndex * 100}%)` }}
             >
-              <div
-                ref={trackRef}
-                className="flex w-max items-stretch"
-                style={{ gap: `${GAP_PX}px` }}
-              >
-                {loopSlides.map((brand, idx) => (
-                  <BrandSlide key={`${brand.id}-${idx}`} brand={brand} />
-                ))}
-              </div>
+              {brands.map((brand) => (
+                <BrandLogoSlide key={brand.id} brand={brand} />
+              ))}
             </div>
 
-            {slides.length > 1 && (
+            {brands.length > 1 && (
               <>
                 <button
                   type="button"
-                  onClick={() => scrollByStep("left")}
+                  onClick={() => goTo(-1)}
                   className={`${arrowClass} left-2`}
                   aria-label="Previous"
                 >
@@ -263,7 +183,7 @@ export default function PopularBrands() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => scrollByStep("right")}
+                  onClick={() => goTo(1)}
                   className={`${arrowClass} right-2`}
                   aria-label="Next"
                 >
