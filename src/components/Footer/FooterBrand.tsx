@@ -31,8 +31,8 @@ export function FooterBrand() {
 
   const address = mounted
     ? settings.address ||
-      "Holding No: Gohata, Road Jashore, Jashore, Bangladesh — 7400"
-    : "Holding No: Gohata, Road Jashore, Jashore, Bangladesh — 7400";
+      "Holding No: Gohata, Road Jashore, Jashore,7400, Bangladesh "
+    : "Holding No: Gohata, Road Jashore, Jashore,7400, Bangladesh ";
 
   return (
     <div className="max-w-md">

@@ -203,7 +203,7 @@ export default function JustForYouSection() {
                 <button
                   type="button"
                   onClick={handleLoadMore}
-                  className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-8 py-2.5 text-xs font-bold text-[#12233F] shadow-sm transition-all hover:border-[#12233F] hover:bg-slate-50 active:scale-95 sm:py-3 sm:text-sm"
+                  className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-[#D6A419] px-8 py-2.5 text-xs font-bold text-[#12233F] shadow-sm transition-all hover:border-[#12233F] hover:bg-slate-50 active:scale-95 sm:py-3 sm:text-sm"
                 >
                   {t("loadMoreProducts")}
                 </button>

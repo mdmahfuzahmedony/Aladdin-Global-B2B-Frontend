@@ -16,18 +16,13 @@ export function FooterSocial() {
       link: "https://www.facebook.com/aladdinglobalb2b2",
       hoverClass: "hover:bg-[#1877F2] hover:border-[#1877F2] hover:text-white hover:shadow-blue-200",
     },
-    {
-      name: "YouTube",
-      icon: <FaYoutube size={16} />,
-      link: "https://youtube.com",
-      hoverClass: "hover:bg-[#FF0000] hover:border-[#FF0000] hover:text-white hover:shadow-red-200",
-    },
-    {
+     {
       name: "Instagram",
       icon: <FaInstagram size={15} />,
-      link: "https://instagram.com",
+      link: "https://www.instagram.com/aladdinglobalb2b?utm_source=ig_web_button_share_sheet&lqvp=ZDNlZDc0MzIxNw==",
       hoverClass: "hover:bg-gradient-to-tr hover:from-[#f09433] hover:via-[#dc2743] hover:to-[#bc1888] hover:border-transparent hover:text-white hover:shadow-pink-200",
-    },
+    }
+   
   ];
 
   return (
