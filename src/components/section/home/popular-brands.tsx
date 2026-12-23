@@ -1,16 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import BrandCard, {
   type BrandItem,
 } from "@/components/cards/product/BrandCard";
 import { useLanguage } from "@/context/LanguageContext";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL;
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function PopularBrands() {
   const { t } = useLanguage();
@@ -20,46 +18,33 @@ export default function PopularBrands() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isHoveredRef = useRef(false);
 
-  // Manual scroll function
+  // ek bar e 1 ta slide (puro width) shorbe, shesh/shuru te ghure ashbe
   const scroll = (direction: "left" | "right") => {
-    if (!scrollContainerRef.current) return;
-
     const container = scrollContainerRef.current;
-    const firstCard = container.firstElementChild as HTMLElement | null;
+    if (!container) return;
 
-    const cardWidth = firstCard?.getBoundingClientRect().width || 120;
-    const gap = 16;
-    const distance = (cardWidth + gap) * 2;
+    const { scrollLeft, clientWidth, scrollWidth } = container;
+    const isAtStart = scrollLeft <= 10;
+    const isAtEnd = scrollLeft + clientWidth >= scrollWidth - 10;
 
-    container.scrollBy({
-      left: direction === "left" ? -distance : distance,
-      behavior: "smooth",
-    });
+    if (direction === "right" && isAtEnd) {
+      container.scrollTo({ left: 0, behavior: "smooth" });
+    } else if (direction === "left" && isAtStart) {
+      container.scrollTo({ left: scrollWidth, behavior: "smooth" });
+    } else {
+      container.scrollBy({
+        left: direction === "left" ? -clientWidth : clientWidth,
+        behavior: "smooth",
+      });
+    }
   };
 
-  // Auto slider setup (মাউস আনলে থামবে, প্রতি ৩.৫ সেকেন্ড পর পর স্লাইড হবে)
+  // Auto slider (mouse rakhle thambe, proti 3.5 second e slide hobe)
   useEffect(() => {
     if (brands.length <= 1) return;
 
     const interval = setInterval(() => {
-      const container = scrollContainerRef.current;
-      if (!container || isHoveredRef.current) return;
-
-      const firstCard = container.firstElementChild as HTMLElement | null;
-      const gap = 16;
-      const scrollAmount = firstCard
-        ? firstCard.getBoundingClientRect().width + gap
-        : 160;
-
-      const isAtEnd =
-        container.scrollLeft + container.clientWidth >=
-        container.scrollWidth - 10;
-
-      if (isAtEnd) {
-        container.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
-        container.scrollBy({ left: scrollAmount, behavior: "smooth" });
-      }
+      if (!isHoveredRef.current) scroll("right");
     }, 3500);
 
     return () => clearInterval(interval);
@@ -95,13 +80,11 @@ export default function PopularBrands() {
   return (
     <section className="w-full min-w-0 py-6 sm:py-8">
       <div className="mx-auto w-full min-w-0 max-w-[1500px] px-2 sm:px-3">
-        
         {/* HEADER */}
         <div className="mb-5">
           <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">
             {t("popularBrands")}
           </h2>
-
           <p className="mt-1 text-xs text-slate-500 sm:text-sm">
             {t("exploreBrands")}
           </p>
@@ -109,7 +92,7 @@ export default function PopularBrands() {
 
         {/* BRANDS SLIDER */}
         <div
-          className="group relative flex min-w-0 items-center px-3 sm:px-4"
+          className="relative flex min-w-0 items-center px-8 sm:px-10"
           onMouseEnter={() => {
             isHoveredRef.current = true;
           }}
@@ -117,59 +100,29 @@ export default function PopularBrands() {
             isHoveredRef.current = false;
           }}
         >
-          {/* বামপাশের অ্যারো বাটন */}
-          {brands.length > 0 && !loading && (
+          {/* Left arrow */}
+          {!loading && brands.length > 1 && (
             <button
               type="button"
               onClick={() => scroll("left")}
-              className="
-                absolute left-0 top-1/2 z-20
-                flex h-7 w-6 -translate-y-1/2
-                items-center justify-center rounded-md
-                border border-slate-200 bg-white
-                text-slate-600 shadow-md
-                transition hover:bg-slate-50
-                active:scale-95
-                sm:h-9 sm:w-8
-                lg:-left-1
-              "
+              className="absolute left-0 top-1/2 z-20 flex h-7 w-6 -translate-y-1/2 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-md transition hover:bg-slate-50 active:scale-95 sm:h-9 sm:w-8"
               aria-label={t("scrollBrandsLeft") || "Previous Brands"}
             >
               <ChevronLeft size={18} />
             </button>
           )}
 
-          {/* ব্র্যান্ড কার্ড কন্টেইনার */}
+          {/* Slider container */}
           <div
             ref={scrollContainerRef}
-            className="
-              flex w-full min-w-0
-              gap-1.5 sm:gap-3 lg:gap-4
-              overflow-x-auto
-              scroll-smooth
-              pb-2 pt-1
-              [scrollbar-width:none]
-              [-ms-overflow-style:none]
-              [&::-webkit-scrollbar]:hidden
-              snap-x snap-mandatory
-            "
+            className="flex w-full min-w-0 snap-x snap-mandatory overflow-x-auto scroll-smooth pb-2 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {loading ? (
-              <div className="flex w-full gap-1.5 sm:gap-3">
-                {[1, 2, 3, 4, 5, 6].map((item) => (
-                  <div
-                    key={item}
-                    className="
-                      h-[100px] w-[calc((100%-18px)/4)]
-                      shrink-0 animate-pulse rounded-full bg-slate-100
-                      sm:h-[150px] sm:w-[110px]
-                      lg:w-[125px]
-                    "
-                  />
-                ))}
+              <div className="flex w-full justify-center">
+                <div className="h-[140px] w-[140px] animate-pulse rounded-full bg-slate-100 sm:h-[180px] sm:w-[180px]" />
               </div>
             ) : brands.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-500 sm:text-sm">
+              <div className="w-full py-8 text-center text-xs text-slate-500 sm:text-sm">
                 {t("noBrands")}
               </div>
             ) : (
@@ -177,39 +130,28 @@ export default function PopularBrands() {
                 <div
                   key={brand.id}
                   data-brand-card
-                  className="w-[calc((100%-18px)/4)] shrink-0 snap-start sm:w-[110px] lg:w-[125px]"
+                  className="flex w-full shrink-0 snap-center justify-center"
                 >
-                  <BrandCard brand={brand} />
+                  <div className="w-[140px] sm:w-[180px]">
+                    <BrandCard brand={brand} />
+                  </div>
                 </div>
               ))
             )}
           </div>
 
-          {/* ডানপাশের অ্যারো বাটন */}
-          {brands.length > 0 && !loading && (
+          {/* Right arrow */}
+          {!loading && brands.length > 1 && (
             <button
               type="button"
               onClick={() => scroll("right")}
-              className="
-                absolute right-0 top-1/2 z-20
-                flex h-7 w-6 -translate-y-1/2
-                items-center justify-center rounded-md
-                border border-slate-200 bg-white
-                text-slate-600 shadow-md
-                transition hover:bg-slate-50
-                active:scale-95
-                sm:h-9 sm:w-8
-                lg:-right-1
-              "
+              className="absolute right-0 top-1/2 z-20 flex h-7 w-6 -translate-y-1/2 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-md transition hover:bg-slate-50 active:scale-95 sm:h-9 sm:w-8"
               aria-label={t("scrollBrandsRight") || "Next Brands"}
             >
               <ChevronRight size={18} />
             </button>
           )}
         </div>
-
-      
-
       </div>
     </section>
   );
