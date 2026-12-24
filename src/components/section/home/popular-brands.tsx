@@ -117,65 +117,33 @@ export default function PopularBrands() {
     [brands]
   );
 
-  return (
-    <section className="w-full min-w-0 overflow-hidden border-b border-slate-200 bg-white py-6 sm:py-8">
-      <div className="mx-auto w-full min-w-0 max-w-[1500px] px-3 sm:px-4">
-        <div className="mb-5">
-          <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">
-            {t("popularBrands")}
-          </h2>
-
-          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-            {t("exploreBrands")}
-          </p>
-        </div>
-
-        {loading ? (
-          <div className="h-[100px] w-full animate-pulse bg-slate-100" />
-        ) : brands.length === 0 ? (
-          <div className="py-8 text-center text-sm text-slate-500">
-            {t("noBrands")}
-          </div>
-        ) : (
-          <div className="relative w-full overflow-hidden">
-            <div
-              className="flex w-max animate-brand-marquee"
-              style={{
-                animationDuration: `${Math.max(
-                  12,
-                  brands.length * 3
-                )}s`,
-              }}
-            >
-              {scrollingBrands.map((brand, index) => (
-                <BrandLogoCard
-                  key={`${brand.id}-${index}`}
-                  brand={brand}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <style jsx>{`
-        .animate-brand-marquee {
-          animation-name: brandMarquee;
-          animation-timing-function: linear;
-          animation-iteration-count: infinite;
-          will-change: transform;
-        }
-
-        @keyframes brandMarquee {
-          from {
-            transform: translateX(0);
+   return (
+    <div className="flex h-[120px] w-[145px] shrink-0 items-center justify-center px-1 sm:w-[165px]">
+      {imgSrc ? (
+        <img
+          key={`${brand.id}-${stage}`}
+          src={imgSrc}
+          alt={brand.name}
+          loading="lazy"
+          draggable={false}
+          className={
+            stage === "banner"
+              ? "h-[110px] w-full object-contain"
+              : "h-[102px] max-w-[160px] object-contain"
           }
-
-          to {
-            transform: translateX(-50%);
-          }
-        }
-      `}</style>
-    </section>
+          onError={() => {
+            if (stage === "banner" && logoSrc) {
+              setStage("logo");
+            } else {
+              setStage("fallback");
+            }
+          }}
+        />
+      ) : (
+        <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-lg font-bold text-slate-600">
+          {brand.name?.charAt(0).toUpperCase() || "B"}
+        </span>
+      )}
+    </div>
   );
 }
