@@ -112,6 +112,7 @@ export default function BrandModal({
       const params = new URLSearchParams();
 
       params.set("type", "IMAGE");
+      params.set("limit", "100");
 
       if (category !== "ALL") {
         params.set("category", category);
@@ -303,7 +304,7 @@ export default function BrandModal({
 
           // IMPORTANT
           // Backend selected Media Library image
-          // এই ID দিয়ে খুঁজবে
+          // এই ID দিয়ে খুঁজবে
           mediaId: selectedMedia.id,
         }),
       });
