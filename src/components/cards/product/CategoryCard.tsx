@@ -20,7 +20,7 @@ export default function CategoryCard({
 }) {
   const imageSize =
     size === "large"
-      ? "h-auto w-full max-w-[120px]"
+      ? "h-auto w-full max-w-[88px] sm:max-w-[105px]"
       : "h-14 w-14 sm:h-16 md:h-18 lg:h-20";
 
   return (
@@ -47,7 +47,7 @@ export default function CategoryCard({
       </div>
 
       {/* Category Name */}
-      <h3 className="mt-1.5 line-clamp-2 text-[10.5px] font-semibold leading-tight text-[#12233F] sm:text-xs lg:text-[12.5px]">
+      <h3 className="mt-1.5 line-clamp-2 px-1 text-[10.5px] font-semibold leading-tight text-[#12233F] sm:text-xs lg:text-[12.5px]">
         {category.name}
       </h3>
     </Link>

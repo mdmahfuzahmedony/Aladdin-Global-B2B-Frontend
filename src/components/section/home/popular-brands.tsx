@@ -117,7 +117,7 @@ export default function PopularBrands() {
       <div className="mx-auto w-full min-w-0 max-w-[1500px] px-3 sm:px-4">
         <div className="mb-5">
           <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">
-            {t("popularBrands")}
+            We Work With Top FMCG Brands
           </h2>
 
           <p className="mt-1 text-xs text-slate-500 sm:text-sm">
