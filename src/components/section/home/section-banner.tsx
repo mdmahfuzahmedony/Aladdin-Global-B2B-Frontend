@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -14,27 +15,49 @@ type BannerPlacement =
 type SectionBannerItem = {
   id: string;
   name: string;
-  image: string; // Laptop / desktop image (1500 x 60)
-  mobileImage?: string | null; // Mobile image (800 x 250)
+  image: string;
+  mobileImage?: string | null;
   link: string | null;
   placementKey?: string;
   status?: "ACTIVE" | "INACTIVE";
+  sortOrder: number;
+  createdAt?: string;
+};
+
+type BannerApiItem = {
+  id?: unknown;
+  name?: unknown;
+  image?: unknown;
+  mobileImage?: unknown;
+  link?: unknown;
+  placementKey?: unknown;
+  status?: unknown;
+  sortOrder?: unknown;
+  createdAt?: unknown;
 };
 
 interface SectionBannerProps {
   placement: BannerPlacement;
 }
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL
-).replace(/\/+$/, "");
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(
+  /\/+$/,
+  "",
+);
 
-export default function SectionBanner({ placement }: SectionBannerProps) {
+export default function SectionBanner({
+  placement,
+}: SectionBannerProps) {
   const { t } = useLanguage();
+
   const [banners, setBanners] = useState<SectionBannerItem[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [failedImageIds, setFailedImageIds] = useState<string[]>([]);
+
+  // ==========================================
+  // LOAD BANNERS
+  // ==========================================
 
   useEffect(() => {
     const controller = new AbortController();
@@ -43,6 +66,10 @@ export default function SectionBanner({ placement }: SectionBannerProps) {
       setLoading(true);
 
       try {
+        if (!API_URL) {
+          throw new Error("NEXT_PUBLIC_API_URL সেট করা নেই।");
+        }
+
         const url = `${API_URL}/api/banners/public/${placement}`;
 
         const response = await fetch(url, {
@@ -51,31 +78,95 @@ export default function SectionBanner({ placement }: SectionBannerProps) {
           signal: controller.signal,
         });
 
-        const data = await response.json();
+        const data: {
+          success?: boolean;
+          message?: string;
+          banners?: unknown;
+        } = await response.json();
 
         if (!response.ok || data?.success === false) {
-          throw new Error(data?.message || `HTTP error: ${response.status}`);
+          throw new Error(
+            data?.message || `HTTP error: ${response.status}`,
+          );
         }
 
-        const bannerList: SectionBannerItem[] = Array.isArray(data?.banners)
-          ? data.banners.filter(
-              (banner: SectionBannerItem) =>
-                banner &&
-                typeof banner.id === "string" &&
-                typeof banner.image === "string" &&
-                banner.image.trim().length > 0,
-            )
+        const rawBanners: BannerApiItem[] = Array.isArray(data?.banners)
+          ? (data.banners as BannerApiItem[])
           : [];
+
+        const bannerList: SectionBannerItem[] = rawBanners
+          .filter(
+            (banner) =>
+              typeof banner.id === "string" &&
+              typeof banner.image === "string" &&
+              banner.image.trim().length > 0,
+          )
+          .map((banner): SectionBannerItem => ({
+            id: banner.id as string,
+            name: typeof banner.name === "string" ? banner.name : "",
+            image: banner.image as string,
+            mobileImage:
+              typeof banner.mobileImage === "string"
+                ? banner.mobileImage
+                : null,
+            link: typeof banner.link === "string" ? banner.link : null,
+            placementKey:
+              typeof banner.placementKey === "string"
+                ? banner.placementKey
+                : placement,
+            status:
+              banner.status === "ACTIVE" || banner.status === "INACTIVE"
+                ? banner.status
+                : undefined,
+            sortOrder:
+              typeof banner.sortOrder === "number" &&
+              Number.isFinite(banner.sortOrder)
+                ? banner.sortOrder
+                : Number(banner.sortOrder) || 0,
+            createdAt:
+              typeof banner.createdAt === "string"
+                ? banner.createdAt
+                : undefined,
+          }))
+          // Admin saved serial অনুযায়ী সাজানো
+          .sort(
+            (a: SectionBannerItem, b: SectionBannerItem) => {
+              if (a.sortOrder !== b.sortOrder) {
+                return a.sortOrder - b.sortOrder;
+              }
+
+              const dateA = a.createdAt
+                ? new Date(a.createdAt).getTime()
+                : 0;
+
+              const dateB = b.createdAt
+                ? new Date(b.createdAt).getTime()
+                : 0;
+
+              return dateB - dateA;
+            },
+          );
+
+        if (controller.signal.aborted) return;
 
         setBanners(bannerList);
         setCurrentIndex(0);
         setFailedImageIds([]);
+
+        console.log(
+          `${placement} Banner Order:`,
+          bannerList.map((banner) => ({
+            name: banner.name,
+            sortOrder: banner.sortOrder,
+          })),
+        );
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") {
           return;
         }
 
         console.error(`Failed to load ${placement} banners:`, error);
+
         setBanners([]);
         setCurrentIndex(0);
       } finally {
@@ -90,18 +181,25 @@ export default function SectionBanner({ placement }: SectionBannerProps) {
     return () => controller.abort();
   }, [placement]);
 
-  // Automatic slideshow: every 5 seconds
+  // ==========================================
+  // AUTO SLIDER
+  // ==========================================
+
   useEffect(() => {
     if (banners.length <= 1) return;
 
     const interval = window.setInterval(() => {
-      setCurrentIndex((previousIndex) => {
-        return (previousIndex + 1) % banners.length;
-      });
+      setCurrentIndex(
+        (previousIndex) => (previousIndex + 1) % banners.length,
+      );
     }, 5000);
 
     return () => window.clearInterval(interval);
   }, [banners.length]);
+
+  // ==========================================
+  // LOADING / EMPTY STATE
+  // ==========================================
 
   if (loading || banners.length === 0) {
     return null;
@@ -116,31 +214,42 @@ export default function SectionBanner({ placement }: SectionBannerProps) {
   const mobileSrc = banner.mobileImage?.trim() || "";
   const hasMobileImage = mobileSrc.length > 0;
 
-  /*
-   * Box height follows the real image ratio, so nothing is cropped or zoomed:
-   *  - Mobile (below 768px): 800 x 250 image, but only when a mobile image
-   *    was uploaded. Otherwise the desktop ratio is kept so the laptop image
-   *    still shows fully.
-   *  - Tablet / laptop (768px and up): 1500 x 60 image.
-   */
+  // ==========================================
+  // IMAGE RATIO
+  // ==========================================
+
   const ratioClass = hasMobileImage
     ? "aspect-[800/250] md:aspect-[1500/150]"
     : "aspect-[1500/150]";
 
+  // ==========================================
+  // BANNER IMAGE
+  // ==========================================
+
   const imageElement = (
     <picture className="block h-full w-full">
       {hasMobileImage && (
-        <source media="(max-width: 767px)" srcSet={mobileSrc} />
+        <source
+          media="(max-width: 767px)"
+          srcSet={mobileSrc}
+        />
       )}
+
       <img
         src={banner.image}
         alt={banner.name || t("promotionalBanner")}
         loading="eager"
+        draggable={false}
         onError={() => {
-          console.error(`Banner image failed: ${banner.name}`, banner.image);
+          console.error(
+            `Banner image failed: ${banner.name}`,
+            banner.image,
+          );
 
           setFailedImageIds((previous) =>
-            previous.includes(banner.id) ? previous : [...previous, banner.id],
+            previous.includes(banner.id)
+              ? previous
+              : [...previous, banner.id],
           );
         }}
         className="block h-full w-full object-cover"
@@ -148,9 +257,14 @@ export default function SectionBanner({ placement }: SectionBannerProps) {
     </picture>
   );
 
+  // ==========================================
+  // RENDER
+  // ==========================================
+
   return (
     <section className="w-full py-2 sm:py-3">
       <div className="mx-auto w-full max-w-[1500px] px-2 sm:px-3">
+
         {/* Banner */}
         <div
           className={`relative w-full overflow-hidden rounded-lg bg-slate-100 shadow-sm sm:rounded-xl ${ratioClass}`}
@@ -168,7 +282,9 @@ export default function SectionBanner({ placement }: SectionBannerProps) {
               {imageElement}
             </Link>
           ) : (
-            <div className="h-full w-full">{imageElement}</div>
+            <div className="h-full w-full">
+              {imageElement}
+            </div>
           )}
         </div>
 
@@ -180,7 +296,9 @@ export default function SectionBanner({ placement }: SectionBannerProps) {
                 key={item.id}
                 type="button"
                 aria-label={`${t("goToSlide")} ${index + 1}`}
-                aria-current={currentIndex === index ? "true" : undefined}
+                aria-current={
+                  currentIndex === index ? "true" : undefined
+                }
                 onClick={() => setCurrentIndex(index)}
                 className={`h-1.5 rounded-full transition-all duration-300 ${
                   currentIndex === index
