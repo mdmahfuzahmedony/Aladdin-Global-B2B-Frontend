@@ -24,6 +24,16 @@ type HeroBanner = {
   createdAt?: string;
 };
 
+type HeroBannerApi = {
+  id?: unknown;
+  name?: unknown;
+  image?: unknown;
+  mobileImage?: unknown;
+  link?: unknown;
+  sortOrder?: unknown;
+  createdAt?: unknown;
+};
+
 const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(
   /\/+$/,
   "",
@@ -58,7 +68,8 @@ export default function HeroImageSlider() {
           },
         );
 
-        const data = await response.json();
+        const data: { banners?: unknown; message?: string } =
+          await response.json();
 
         if (!response.ok) {
           throw new Error(
@@ -66,44 +77,55 @@ export default function HeroImageSlider() {
           );
         }
 
-        // Validate and normalize banners
-        const banners: HeroBanner[] = Array.isArray(data?.banners)
-          ? data.banners
-              .filter(
-                (banner: any) =>
-                  banner &&
-                  typeof banner.id === "string" &&
-                  typeof banner.image === "string" &&
-                  banner.image.trim() !== "",
-              )
-              .map((banner: any) => ({
-                id: banner.id,
-                name: banner.name || "",
-                image: banner.image,
-                mobileImage: banner.mobileImage || null,
-                link: banner.link || null,
-                sortOrder: Number.isFinite(Number(banner.sortOrder))
-                  ? Number(banner.sortOrder)
-                  : 0,
-                createdAt: banner.createdAt || undefined,
-              }))
-              // IMPORTANT: Always follow Admin saved serial
-              .sort((a, b) => {
-                if (a.sortOrder !== b.sortOrder) {
-                  return a.sortOrder - b.sortOrder;
-                }
-
-                const dateA = a.createdAt
-                  ? new Date(a.createdAt).getTime()
-                  : 0;
-
-                const dateB = b.createdAt
-                  ? new Date(b.createdAt).getTime()
-                  : 0;
-
-                return dateB - dateA;
-              })
+        const rawBanners: HeroBannerApi[] = Array.isArray(data?.banners)
+          ? (data.banners as HeroBannerApi[])
           : [];
+
+        // Validate and normalize banners
+        const banners: HeroBanner[] = rawBanners
+          .filter(
+            (banner): banner is HeroBannerApi =>
+              typeof banner.id === "string" &&
+              typeof banner.image === "string" &&
+              banner.image.trim() !== "",
+          )
+          .map((banner): HeroBanner => ({
+            id: banner.id as string,
+            name: typeof banner.name === "string" ? banner.name : "",
+            image: banner.image as string,
+            mobileImage:
+              typeof banner.mobileImage === "string"
+                ? banner.mobileImage
+                : null,
+            link: typeof banner.link === "string" ? banner.link : null,
+            sortOrder:
+              typeof banner.sortOrder === "number" &&
+              Number.isFinite(banner.sortOrder)
+                ? banner.sortOrder
+                : Number(banner.sortOrder) || 0,
+            createdAt:
+              typeof banner.createdAt === "string"
+                ? banner.createdAt
+                : undefined,
+          }))
+          // Admin saved serial অনুযায়ী সাজানো
+          .sort((a: HeroBanner, b: HeroBanner) => {
+            if (a.sortOrder !== b.sortOrder) {
+              return a.sortOrder - b.sortOrder;
+            }
+
+            const dateA = a.createdAt
+              ? new Date(a.createdAt).getTime()
+              : 0;
+
+            const dateB = b.createdAt
+              ? new Date(b.createdAt).getTime()
+              : 0;
+
+            return dateB - dateA;
+          });
+
+        if (controller.signal.aborted) return;
 
         setSliderImages(banners);
         setCurrentIndex(0);
@@ -111,6 +133,7 @@ export default function HeroImageSlider() {
         console.log(
           "Homepage Banner Order:",
           banners.map((banner) => ({
+            id: banner.id,
             name: banner.name,
             sortOrder: banner.sortOrder,
           })),
@@ -148,9 +171,9 @@ export default function HeroImageSlider() {
     }
 
     const timer = setInterval(() => {
-      setCurrentIndex((previousIndex) => {
-        return (previousIndex + 1) % sliderImages.length;
-      });
+      setCurrentIndex(
+        (previousIndex) => (previousIndex + 1) % sliderImages.length,
+      );
     }, 10000);
 
     return () => clearInterval(timer);
@@ -182,19 +205,12 @@ export default function HeroImageSlider() {
     return null;
   }
 
-  const currentSlide = sliderImages[currentIndex];
-
-  if (!currentSlide) {
-    return null;
-  }
-
   // ==========================================
   // RENDER
   // ==========================================
 
   return (
     <div className="group relative aspect-[16/7] w-full min-w-0 overflow-hidden bg-[#082553] lg:aspect-[1920/490] lg:max-h-[490px]">
-
       {/* Images container */}
       <div
         className="flex h-full w-full min-w-0 transition-transform duration-700 ease-in-out"
