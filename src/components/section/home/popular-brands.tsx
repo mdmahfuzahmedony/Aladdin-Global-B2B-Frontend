@@ -32,7 +32,7 @@ function BrandLogoCard({ brand }: { brand: BrandItem }) {
         : "";
 
   return (
-    <div className="flex h-[120px] w-[145px] shrink-0 items-center justify-center px-1 sm:w-[165px]">
+    <div className="flex h-[210px] w-[220px] shrink-0 items-center justify-center px-1 sm:w-[280px]">
       {imgSrc ? (
         <img
           key={`${brand.id}-${stage}`}
@@ -42,8 +42,8 @@ function BrandLogoCard({ brand }: { brand: BrandItem }) {
           draggable={false}
           className={
             stage === "banner"
-              ? "h-[110px] w-full object-contain"
-              : "h-[102px] max-w-[160px] object-contain"
+              ? "h-[200px] w-full object-contain"
+              : "h-[190px] max-w-full object-contain"
           }
           onError={() => {
             if (stage === "banner" && logoSrc) {
@@ -126,7 +126,7 @@ export default function PopularBrands() {
         </div>
 
         {loading ? (
-          <div className="h-[120px] w-full animate-pulse bg-slate-100" />
+          <div className="h-[210px] w-full animate-pulse bg-slate-100" />
         ) : brands.length === 0 ? (
           <div className="py-8 text-center text-sm text-slate-500">
             {t("noBrands")}
