@@ -303,7 +303,7 @@ export default function FeaturedProducts() {
         {/* BOTTOM: VIEW ALL BUTTON */}
         <div className="mt-6 flex justify-center">
           <Link
-  href="/products?placement=featured"
+  href="/products?type=featured"
   className="group inline-flex items-center gap-2 rounded-xl border border-[#D6A419] bg-[#D6A419] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:border-[#c3940f] hover:bg-[#c3940f] sm:text-sm"
 >
   {t("viewAll") || "View all"}

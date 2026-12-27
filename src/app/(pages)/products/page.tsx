@@ -252,9 +252,9 @@ function ProductsContent() {
 
       const params = new URLSearchParams();
 
-      // Backend receives placement=featured
+      // Backend expects type=featured (also keep placement URL param compatibility above)
       if (placement) {
-        params.set("placement", placement);
+        params.set("type", placement);
       }
 
       if (urlSearch.trim()) {
