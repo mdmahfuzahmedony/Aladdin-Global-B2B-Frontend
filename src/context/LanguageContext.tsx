@@ -91,7 +91,7 @@ const translations = {
     viewAllCategories: "View All",
     noCategoryFound: "No categories found.",
     popularBrands: "Popular Brands",
-    exploreBrands: "Explore your favorite brands",
+    exploreBrands: "We work with top FMCG brand products",
     scrollBrandsLeft: "Scroll brands left",
     scrollBrandsRight: "Scroll brands right",
     noBrands: "No brands found.",

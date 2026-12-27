@@ -1,6 +1,13 @@
+
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Search,
@@ -10,11 +17,13 @@ import {
   X,
   RotateCcw,
 } from "lucide-react";
+
 import ProductCard from "@/components/cards/product/New-Arrivals-ProductCartd";
 import { useLanguage } from "@/context/LanguageContext";
 import { productMatchesBilingualSearch } from "@/utils/bilingualSearch";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001";
 
 const PRODUCTS_PER_PAGE = 20;
 
@@ -85,6 +94,7 @@ function flattenCategories(categories: CategoryNode[]): CategoryOption[] {
       depth,
       descendantIds: [category.id],
     };
+
     options.push(option);
 
     for (const child of category.children ?? []) {
@@ -95,6 +105,7 @@ function flattenCategories(categories: CategoryNode[]): CategoryOption[] {
   }
 
   categories.forEach((category) => visit(category, 0));
+
   return options;
 }
 
@@ -131,9 +142,9 @@ function FilterSection({
 function getRegularPrice(product: Product): number {
   return Number(
     product.pricing?.customerRegularPrice ??
-    (product as any).regularPrice ??
-    (product as any).price ??
-    0
+      (product as any).regularPrice ??
+      (product as any).price ??
+      0,
   );
 }
 
@@ -201,7 +212,14 @@ function ProductsContent() {
   const { t } = useLanguage();
 
   const urlSearch = searchParams.get("search") ?? "";
-  const placement = searchParams.get("type") ?? "";
+
+  // New URL: placement=featured
+  // Old URL compatibility: type=featured
+  const placement =
+    searchParams.get("placement") ??
+    searchParams.get("type") ??
+    "";
+
   const urlCategory = searchParams.get("category") ?? "";
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -223,6 +241,10 @@ function ProductsContent() {
     setCategory(urlCategory);
   }, [urlSearch, urlCategory]);
 
+  // ==========================================
+  // FETCH PRODUCTS
+  // ==========================================
+
   const fetchProducts = useCallback(async () => {
     try {
       setLoading(true);
@@ -230,18 +252,29 @@ function ProductsContent() {
 
       const params = new URLSearchParams();
 
-      if (placement) params.set("type", placement);
-      if (urlSearch.trim()) params.set("search", urlSearch.trim());
+      // Backend receives placement=featured
+      if (placement) {
+        params.set("placement", placement);
+      }
+
+      if (urlSearch.trim()) {
+        params.set("search", urlSearch.trim());
+      }
 
       const query = params.toString();
       const url = `${API_BASE_URL}/api/products${query ? `?${query}` : ""}`;
 
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        cache: "no-store",
+      });
+
       const result = await response.json();
 
       if (!response.ok || result?.success === false) {
         throw new Error(
-          result?.message || result?.error || "প্রোডাক্ট লোড করা যায়নি।",
+          result?.message ||
+            result?.error ||
+            "প্রোডাক্ট লোড করা যায়নি।",
         );
       }
 
@@ -256,7 +289,9 @@ function ProductsContent() {
       setProducts(list);
     } catch (err) {
       console.error("Products API error:", err);
+
       setProducts([]);
+
       setError(
         err instanceof Error
           ? err.message
@@ -271,6 +306,10 @@ function ProductsContent() {
     void fetchProducts();
   }, [fetchProducts]);
 
+  // ==========================================
+  // FETCH CATEGORIES
+  // ==========================================
+
   useEffect(() => {
     let cancelled = false;
 
@@ -280,6 +319,7 @@ function ProductsContent() {
           `${API_BASE_URL}/api/categories/main-with-count`,
           { cache: "no-store" },
         );
+
         const result = await response.json();
 
         if (!response.ok || result?.success === false) {
@@ -297,6 +337,7 @@ function ProductsContent() {
         }
       } catch (err) {
         console.error("Categories API error:", err);
+
         if (!cancelled) {
           setCategoryTree([]);
         }
@@ -315,30 +356,46 @@ function ProductsContent() {
     [categoryTree],
   );
 
+  // ==========================================
+  // AVAILABLE COLORS
+  // ==========================================
+
   const availableColors = useMemo(() => {
     const colors = new Set<string>();
 
     products.forEach((product) => {
       product.attributes?.colors?.forEach((item) => {
-        if (item.color?.trim()) colors.add(item.color.trim());
+        if (item.color?.trim()) {
+          colors.add(item.color.trim());
+        }
       });
     });
 
     return Array.from(colors).sort();
   }, [products]);
 
+  // ==========================================
+  // PRICE BOUNDS
+  // ==========================================
+
   const priceBounds = useMemo(() => {
     const prices = products
       .map(getDisplayPrice)
       .filter((price) => Number.isFinite(price) && price >= 0);
 
-    if (!prices.length) return { min: 0, max: 100000 };
+    if (!prices.length) {
+      return { min: 0, max: 100000 };
+    }
 
     return {
       min: Math.floor(Math.min(...prices)),
       max: Math.ceil(Math.max(...prices)),
     };
   }, [products]);
+
+  // ==========================================
+  // FILTER PRODUCTS
+  // ==========================================
 
   const filteredProducts = useMemo(() => {
     let list = [...products];
@@ -361,7 +418,8 @@ function ProductsContent() {
         list = list.filter(
           (product) =>
             product.category?.id === category ||
-            product.category?.name?.toLowerCase() === category.toLowerCase(),
+            product.category?.name?.toLowerCase() ===
+              category.toLowerCase(),
         );
       }
     }
@@ -376,7 +434,9 @@ function ProductsContent() {
       const minimum = Number(minPrice);
 
       if (Number.isFinite(minimum)) {
-        list = list.filter((product) => getDisplayPrice(product) >= minimum);
+        list = list.filter(
+          (product) => getDisplayPrice(product) >= minimum,
+        );
       }
     }
 
@@ -384,7 +444,9 @@ function ProductsContent() {
       const maximum = Number(maxPrice);
 
       if (Number.isFinite(maximum)) {
-        list = list.filter((product) => getDisplayPrice(product) <= maximum);
+        list = list.filter(
+          (product) => getDisplayPrice(product) <= maximum,
+        );
       }
     }
 
@@ -397,9 +459,13 @@ function ProductsContent() {
     }
 
     if (sortBy === "price-low") {
-      list.sort((a, b) => getDisplayPrice(a) - getDisplayPrice(b));
+      list.sort(
+        (a, b) => getDisplayPrice(a) - getDisplayPrice(b),
+      );
     } else if (sortBy === "price-high") {
-      list.sort((a, b) => getDisplayPrice(b) - getDisplayPrice(a));
+      list.sort(
+        (a, b) => getDisplayPrice(b) - getDisplayPrice(a),
+      );
     } else if (sortBy === "name") {
       list.sort((a, b) => a.title.localeCompare(b.title));
     }
@@ -416,17 +482,33 @@ function ProductsContent() {
     sortBy,
   ]);
 
-  // Filter/search change হলে প্রথম পেজে ফিরে যাবে।
+  // Filter change হলে প্রথম পেজে ফিরে যাবে।
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, category, minPrice, maxPrice, selectedColors, placement]);
+  }, [
+    search,
+    category,
+    minPrice,
+    maxPrice,
+    selectedColors,
+    placement,
+  ]);
 
-  const totalPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);
+  // ==========================================
+  // PAGINATION
+  // ==========================================
+
+  const totalPages = Math.ceil(
+    filteredProducts.length / PRODUCTS_PER_PAGE,
+  );
 
   const paginatedProducts = useMemo(() => {
     const startIndex = (currentPage - 1) * PRODUCTS_PER_PAGE;
 
-    return filteredProducts.slice(startIndex, startIndex + PRODUCTS_PER_PAGE);
+    return filteredProducts.slice(
+      startIndex,
+      startIndex + PRODUCTS_PER_PAGE,
+    );
   }, [filteredProducts, currentPage]);
 
   useEffect(() => {
@@ -444,6 +526,10 @@ function ProductsContent() {
     currentPage * PRODUCTS_PER_PAGE,
     filteredProducts.length,
   );
+
+  // ==========================================
+  // PAGE TITLE
+  // ==========================================
 
   const sectionTitle = placement
     ? ({
@@ -463,6 +549,10 @@ function ProductsContent() {
         )?.name ?? category)
       : "All Products";
 
+  // ==========================================
+  // CLEAR FILTERS
+  // ==========================================
+
   const clearFilters = () => {
     setCategory("");
     setMinPrice("");
@@ -471,15 +561,24 @@ function ProductsContent() {
     setSearch("");
   };
 
+  // ==========================================
+  // SEARCH
+  // ==========================================
+
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const params = new URLSearchParams(searchParams.toString());
 
-    if (search.trim()) params.set("search", search.trim());
-    else params.delete("search");
+    if (search.trim()) {
+      params.set("search", search.trim());
+    } else {
+      params.delete("search");
+    }
 
+    // Existing placement parameter preserved.
     const query = params.toString();
+
     router.push(`/products${query ? `?${query}` : ""}`);
   };
 
@@ -490,6 +589,10 @@ function ProductsContent() {
         : [...current, color],
     );
   };
+
+  // ==========================================
+  // FILTER SIDEBAR
+  // ==========================================
 
   const filters = (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
@@ -521,6 +624,7 @@ function ProductsContent() {
               <span className="mb-1 block text-[10px] font-semibold uppercase text-gray-400">
                 {t("minPrice")} (৳)
               </span>
+
               <input
                 type="number"
                 min="0"
@@ -535,6 +639,7 @@ function ProductsContent() {
               <span className="mb-1 block text-[10px] font-semibold uppercase text-gray-400">
                 {t("maxPrice")} (৳)
               </span>
+
               <input
                 type="number"
                 min="0"
@@ -563,20 +668,25 @@ function ProductsContent() {
               >
                 <span
                   className="flex min-w-0 items-center gap-2"
-                  style={{ paddingLeft: `${item.depth * 12}px` }}
+                  style={{
+                    paddingLeft: `${item.depth * 12}px`,
+                  }}
                 >
                   <input
                     type="radio"
                     name="product-category"
                     checked={
                       category === item.id ||
-                      category.toLowerCase() === item.name.toLowerCase()
+                      category.toLowerCase() ===
+                        item.name.toLowerCase()
                     }
                     onChange={() => setCategory(item.id)}
                     className="accent-[#12233F]"
                   />
+
                   <span className="truncate">{item.name}</span>
                 </span>
+
                 <span className="text-xs text-gray-400">
                   {item.productCount}
                 </span>
@@ -584,7 +694,9 @@ function ProductsContent() {
             ))}
           </div>
         ) : (
-          <p className="text-xs text-gray-400">{t("noCategoryFound")}</p>
+          <p className="text-xs text-gray-400">
+            {t("noCategoryFound")}
+          </p>
         )}
 
         {category && (
@@ -618,16 +730,23 @@ function ProductsContent() {
                   onChange={() => toggleColor(color)}
                   className="accent-[#12233F]"
                 />
+
                 {color}
               </label>
             ))}
           </div>
         ) : (
-          <p className="text-xs text-gray-400">{t("noColorData")}</p>
+          <p className="text-xs text-gray-400">
+            {t("noColorData")}
+          </p>
         )}
       </FilterSection>
     </div>
   );
+
+  // ==========================================
+  // PAGE UI
+  // ==========================================
 
   return (
     <main className="min-h-screen bg-[#f5f6fa]">
@@ -640,23 +759,33 @@ function ProductsContent() {
           >
             {t("homeBreadcrumb")}
           </button>
+
           <ChevronRight size={15} className="text-gray-400" />
-          <span className="font-medium text-gray-600">{sectionTitle}</span>
+
+          <span className="font-medium text-gray-600">
+            {sectionTitle}
+          </span>
         </div>
 
         <div className="grid items-start gap-5 lg:grid-cols-[256px_minmax(0,1fr)]">
-          <aside className="hidden lg:block">{filters}</aside>
+          <aside className="hidden lg:block">
+            {filters}
+          </aside>
 
           <section id="products-grid" className="min-w-0">
-            {/* Heading + product count + filters + sort */}
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <h1 className="truncate text-xl font-bold text-[#12233F] sm:text-2xl">
-                  {placement === "best-sellers" ? t("bestSellers")
-                    : placement === "new-arrivals" ? t("newArrivals")
-                      : placement === "flash-sale" ? t("flashSale")
-                        : placement === "top-rated" ? t("topRated")
-                          : placement === "featured" ? t("featuredProducts")
+                  {placement === "best-sellers"
+                    ? t("bestSellers")
+                    : placement === "new-arrivals"
+                      ? t("newArrivals")
+                      : placement === "flash-sale"
+                        ? t("flashSale")
+                        : placement === "top-rated"
+                          ? t("topRated")
+                          : placement === "featured"
+                            ? t("featuredProducts")
                             : sectionTitle}
                 </h1>
 
@@ -705,6 +834,7 @@ function ProductsContent() {
                   size={18}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                 />
+
                 <input
                   type="search"
                   value={search}
@@ -733,7 +863,8 @@ function ProductsContent() {
                     onClick={() => setCategory("")}
                     className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs text-gray-700 ring-1 ring-gray-200"
                   >
-                    Category: {category} <X size={13} />
+                    Category: {category}
+                    <X size={13} />
                   </button>
                 )}
 
@@ -758,7 +889,8 @@ function ProductsContent() {
                     onClick={() => toggleColor(color)}
                     className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs text-gray-700 ring-1 ring-gray-200"
                   >
-                    {color} <X size={13} />
+                    {color}
+                    <X size={13} />
                   </button>
                 ))}
               </div>
@@ -777,7 +909,11 @@ function ProductsContent() {
                 <p className="font-semibold text-red-600">
                   {t("productLoadFailed")}
                 </p>
-                <p className="mt-2 text-sm text-gray-500">{error}</p>
+
+                <p className="mt-2 text-sm text-gray-500">
+                  {error}
+                </p>
+
                 <button
                   type="button"
                   onClick={() => void fetchProducts()}
@@ -793,7 +929,10 @@ function ProductsContent() {
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 xl:gap-4">
                   {paginatedProducts.map((product) => {
                     const image = getProductImage(product);
-                    const isFlashSale = Boolean(product.flashSaleAttribute);
+                    const isFlashSale = Boolean(
+                      product.flashSaleAttribute,
+                    );
+
                     const regularPrice = getRegularPrice(product);
                     const salePrice = getSalePrice(product);
 
@@ -808,10 +947,16 @@ function ProductsContent() {
                           isFlashSale &&
                           product.flashSaleAttribute?.flashSalePrice != null &&
                           Number(product.flashSaleAttribute.flashSalePrice) > 0
-                            ? Number(product.flashSaleAttribute.flashSalePrice)
-                            : (salePrice ?? regularPrice)
+                            ? Number(
+                                product.flashSaleAttribute.flashSalePrice,
+                              )
+                            : salePrice ?? regularPrice
                         }
-                        regularPrice={regularPrice > 0 ? regularPrice : undefined}
+                        regularPrice={
+                          regularPrice > 0
+                            ? regularPrice
+                            : undefined
+                        }
                         rating={Number(
                           product.topRatedAttribute?.averageRating ?? 0,
                         )}
@@ -830,12 +975,16 @@ function ProductsContent() {
                         }
                         flashSalePrice={
                           product.flashSaleAttribute?.flashSalePrice != null
-                            ? Number(product.flashSaleAttribute.flashSalePrice)
+                            ? Number(
+                                product.flashSaleAttribute.flashSalePrice,
+                              )
                             : undefined
                         }
                         flashSaleStock={
                           product.flashSaleAttribute?.flashSaleStock != null
-                            ? Number(product.flashSaleAttribute.flashSaleStock)
+                            ? Number(
+                                product.flashSaleAttribute.flashSaleStock,
+                              )
                             : undefined
                         }
                         isFlashSale={isFlashSale}
@@ -860,7 +1009,10 @@ function ProductsContent() {
                       {t("previous")}
                     </button>
 
-                    {Array.from({ length: totalPages }, (_, index) => index + 1)
+                    {Array.from(
+                      { length: totalPages },
+                      (_, index) => index + 1,
+                    )
                       .filter(
                         (page) =>
                           page === 1 ||
@@ -869,7 +1021,10 @@ function ProductsContent() {
                       )
                       .reduce<(number | "...")[]>(
                         (pages, page, index, allPages) => {
-                          if (index > 0 && page - allPages[index - 1] > 1) {
+                          if (
+                            index > 0 &&
+                            page - allPages[index - 1] > 1
+                          ) {
                             pages.push("...");
                           }
 
@@ -895,6 +1050,7 @@ function ProductsContent() {
                             }
                             onClick={() => {
                               setCurrentPage(page);
+
                               document
                                 .getElementById("products-grid")
                                 ?.scrollIntoView({
@@ -917,7 +1073,9 @@ function ProductsContent() {
                       type="button"
                       disabled={currentPage === totalPages}
                       onClick={() =>
-                        setCurrentPage((page) => Math.min(totalPages, page + 1))
+                        setCurrentPage((page) =>
+                          Math.min(totalPages, page + 1),
+                        )
                       }
                       className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:border-[#12233F] disabled:cursor-not-allowed disabled:opacity-40"
                     >
@@ -937,12 +1095,15 @@ function ProductsContent() {
                 <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100">
                   <Search size={22} className="text-gray-400" />
                 </div>
+
                 <h2 className="font-semibold text-gray-800">
                   কোনো প্রোডাক্ট পাওয়া যায়নি
                 </h2>
+
                 <p className="mt-2 text-sm text-gray-500">
                   অন্য নাম দিয়ে সার্চ করো অথবা ফিল্টার পরিবর্তন করো।
                 </p>
+
                 <button
                   type="button"
                   onClick={clearFilters}
@@ -968,7 +1129,10 @@ function ProductsContent() {
 
           <div className="absolute inset-y-0 left-0 w-[min(340px,88vw)] overflow-y-auto bg-[#f5f6fa] p-4 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#12233F]">Filters</h2>
+              <h2 className="text-lg font-bold text-[#12233F]">
+                Filters
+              </h2>
+
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
@@ -995,10 +1159,15 @@ function ProductsContent() {
   );
 }
 
-
 export default function ProductsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#f5f6fa] p-8 text-center text-slate-500">Loading products...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#f5f6fa] p-8 text-center text-slate-500">
+          Loading products...
+        </div>
+      }
+    >
       <ProductsContent />
     </Suspense>
   );
