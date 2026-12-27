@@ -26,6 +26,7 @@ interface PointTransaction {
   storeName?: string;
   points: number;
   amount: number;
+  type?: "EARN" | "REDEEM";
   createdAt: string;
   orderNumber: string;
   orderStatus: string;
@@ -412,15 +413,27 @@ export default function MyPointsPage() {
                         ৳{tx.amount.toLocaleString("en-BD")}
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 text-right">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
-                          +{tx.points} pts
-                        </span>
+                        {tx.type === "REDEEM" || tx.points < 0 ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700">
+                            {tx.points} pts
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
+                            +{tx.points} pts
+                          </span>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 text-center">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                          <CheckCircle2 size={11} />
-                          যোগ হয়েছে
-                        </span>
+                        {tx.type === "REDEEM" || tx.points < 0 ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-700">
+                            ব্যবহার হয়েছে
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                            <CheckCircle2 size={11} />
+                            যোগ হয়েছে
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}

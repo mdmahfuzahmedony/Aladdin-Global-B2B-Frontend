@@ -11,6 +11,8 @@ import {
   Tag,
   Banknote,
   AlertCircle,
+  Gift,
+  Store,
 } from "lucide-react";
 import { getValidImageUrl } from "../../../../../lib/image-util";
 import { calculateDeliveryCharge } from "@/lib/delivery-charge";
@@ -199,6 +201,17 @@ export default function OrderSummary({ role, shipping }: Props) {
     productTitle: string;
   } | null>(null);
   const [couponLoading, setCouponLoading] = useState(false);
+  const [storeRewards, setStoreRewards] = useState<
+    Array<{
+      vendorId: string;
+      storeName: string;
+      points: number;
+      pointsWorthTk: number;
+    }>
+  >([]);
+  const [selectedPointsByVendor, setSelectedPointsByVendor] = useState<
+    Record<string, number>
+  >({});
 
   const loadCart = useCallback(async () => {
     setLoading(true);
@@ -269,17 +282,108 @@ export default function OrderSummary({ role, shipping }: Props) {
     void loadCart();
   }, [loadCart]);
 
+  // Fetch customer's vendor-wise available reward points
+  useEffect(() => {
+    if (role !== "customer") return;
+    let active = true;
+    async function loadRewards() {
+      try {
+        const token = await getAuthToken();
+        const res = await fetch(`${API_BASE_URL}/api/customer/rewards/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const payload = await readJsonResponse(res);
+        if (active && payload?.success && Array.isArray(payload?.data?.stores)) {
+          setStoreRewards(payload.data.stores);
+        }
+      } catch {
+        // non-blocking
+      }
+    }
+    void loadRewards();
+    return () => {
+      active = false;
+    };
+  }, [role]);
+
   const subtotal = items.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
+
+  // Group cart subtotal by vendor so each vendor's points only apply to that vendor
+  const vendorSubtotals = React.useMemo(() => {
+    const map = new Map<string, { vendorId: string; storeName: string; subtotal: number }>();
+    for (const item of items) {
+      if (!item.vendorId) continue;
+      const storeName = String(
+        item.vendor?.storeName ??
+          item.product?.vendor?.storeName ??
+          "Vendor Store",
+      );
+      const existing = map.get(item.vendorId) ?? {
+        vendorId: item.vendorId,
+        storeName,
+        subtotal: 0,
+      };
+      existing.subtotal += item.price * item.quantity;
+      map.set(item.vendorId, existing);
+    }
+    return map;
+  }, [items]);
+
+  const eligibleVendorRewards = React.useMemo(() => {
+    return storeRewards
+      .filter((s) => s.points > 0 && vendorSubtotals.has(s.vendorId))
+      .map((s) => {
+        const vGroup = vendorSubtotals.get(s.vendorId)!;
+        const couponForVendor =
+          appliedCoupon &&
+          items.some(
+            (item) =>
+              item.vendorId === s.vendorId &&
+              item.productId === appliedCoupon.productId,
+          )
+            ? Number(appliedCoupon.discount)
+            : 0;
+        const maxRedeemable = Math.max(
+          0,
+          Math.min(s.points, Math.floor(Math.max(0, vGroup.subtotal - couponForVendor))),
+        );
+        return {
+          ...s,
+          storeName: s.storeName || vGroup.storeName,
+          maxRedeemable,
+        };
+      })
+      .filter((s) => s.maxRedeemable > 0);
+  }, [storeRewards, vendorSubtotals, appliedCoupon, items]);
+
+  const pointsToRedeemPayload = React.useMemo(() => {
+    const result: Record<string, number> = {};
+    for (const reward of eligibleVendorRewards) {
+      const chosen = Math.floor(Number(selectedPointsByVendor[reward.vendorId] ?? 0));
+      if (chosen > 0) {
+        result[reward.vendorId] = Math.min(chosen, reward.maxRedeemable);
+      }
+    }
+    return result;
+  }, [eligibleVendorRewards, selectedPointsByVendor]);
+
+  const totalPointsUsed = Object.values(pointsToRedeemPayload).reduce(
+    (sum, pts) => sum + pts,
+    0,
+  );
+  const pointsDiscount = totalPointsUsed;
 
   const deliveryCharge = calculateDeliveryCharge(subtotal) ?? 0;
   const deliveryReady =
     items.length > 0 && calculateDeliveryCharge(subtotal) !== null;
 
   const discount = appliedCoupon ? Number(appliedCoupon.discount) : 0;
-  const total = Math.max(0, subtotal + deliveryCharge - discount);
+  const total = Math.max(0, subtotal + deliveryCharge - discount - pointsDiscount);
 
   const applyCoupon = async () => {
     setCouponMessage("");
@@ -406,6 +510,10 @@ export default function OrderSummary({ role, shipping }: Props) {
             deliveryTimeSlot: shipping.deliveryTimeSlot,
           },
           couponCode: appliedCoupon?.couponName ?? undefined,
+          pointsToRedeem:
+            Object.keys(pointsToRedeemPayload).length > 0
+              ? pointsToRedeemPayload
+              : undefined,
         }),
       });
 
@@ -566,6 +674,108 @@ export default function OrderSummary({ role, shipping }: Props) {
         )}
       </section>
 
+      {/* Store-wise Reward Points Redemption */}
+      {role === "customer" && eligibleVendorRewards.length > 0 && (
+        <section className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50/80 to-orange-50/50 p-5 shadow-sm">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#12233F]">
+              <Gift className="h-5 w-5 text-amber-600" />
+              স্টোর পয়েন্ট ব্যবহার করুন
+            </h2>
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+              1 পয়েন্ট = ৳1
+            </span>
+          </div>
+
+          <p className="mb-3 text-xs text-slate-600">
+            যে সেলারের কাছ থেকে আগে কিনেছেন, শুধু সেই সেলারের পণ্যেই পয়েন্ট ভাঙাতে পারবেন।
+          </p>
+
+          <div className="space-y-3">
+            {eligibleVendorRewards.map((reward) => {
+              const currentUsed = Math.min(
+                Math.floor(Number(selectedPointsByVendor[reward.vendorId] ?? 0)),
+                reward.maxRedeemable,
+              );
+              const isApplied = currentUsed > 0;
+
+              return (
+                <div
+                  key={reward.vendorId}
+                  className="rounded-xl border border-amber-200/80 bg-white p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 text-sm font-bold text-slate-900 truncate">
+                        <Store className="h-4 w-4 shrink-0 text-amber-600" />
+                        <span className="truncate">{reward.storeName}</span>
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        মোট পয়েন্ট:{" "}
+                        <span className="font-bold text-amber-700">
+                          {reward.points} pts
+                        </span>{" "}
+                        • এই অর্ডারে সর্বোচ্চ:{" "}
+                        <span className="font-bold text-slate-800">
+                          {reward.maxRedeemable} pts (৳{reward.maxRedeemable})
+                        </span>
+                      </p>
+                    </div>
+
+                    <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-xs font-bold text-[#12233F]">
+                      <input
+                        type="checkbox"
+                        checked={isApplied}
+                        onChange={(e) => {
+                          setSelectedPointsByVendor((prev) => ({
+                            ...prev,
+                            [reward.vendorId]: e.target.checked
+                              ? reward.maxRedeemable
+                              : 0,
+                          }));
+                        }}
+                        className="h-4 w-4 accent-amber-600"
+                      />
+                      ব্যবহার করুন
+                    </label>
+                  </div>
+
+                  {isApplied && (
+                    <div className="mt-3 flex items-center justify-between gap-3 border-t border-amber-100 pt-2.5">
+                      <label className="text-xs font-medium text-slate-600">
+                        কত পয়েন্ট ব্যবহার করবেন:
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          min={0}
+                          max={reward.maxRedeemable}
+                          value={currentUsed}
+                          onChange={(e) => {
+                            const val = Math.floor(Number(e.target.value));
+                            const clamped = Number.isFinite(val)
+                              ? Math.max(0, Math.min(val, reward.maxRedeemable))
+                              : 0;
+                            setSelectedPointsByVendor((prev) => ({
+                              ...prev,
+                              [reward.vendorId]: clamped,
+                            }));
+                          }}
+                          className="w-24 rounded-lg border border-amber-300 px-2.5 py-1 text-right text-sm font-bold text-[#12233F] outline-none focus:border-amber-500"
+                        />
+                        <span className="text-xs font-bold text-emerald-600">
+                          -{money(currentUsed)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Cash on Delivery Payment Method Section */}
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="mb-3 text-lg font-bold text-[#12233F] flex items-center gap-2">
@@ -615,6 +825,17 @@ export default function OrderSummary({ role, shipping }: Props) {
               <span className="text-gray-600">Coupon Discount</span>
               <span className="font-medium text-emerald-600">
                 -{money(discount)}
+              </span>
+            </div>
+          )}
+
+          {pointsDiscount > 0 && (
+            <div className="flex justify-between gap-3">
+              <span className="text-gray-600">
+                Store Points ({totalPointsUsed} pts)
+              </span>
+              <span className="font-medium text-emerald-600">
+                -{money(pointsDiscount)}
               </span>
             </div>
           )}

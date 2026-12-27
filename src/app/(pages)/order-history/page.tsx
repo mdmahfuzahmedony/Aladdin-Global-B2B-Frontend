@@ -21,8 +21,9 @@ import {
   getDeliverySlotLabel,
 } from "@/lib/delivery-schedule";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL;
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001"
+).replace(/\/+$/, "");
 
 type OrderItem = {
   id?: string;
@@ -127,7 +128,7 @@ export default function TrackOrderPage() {
   const handleTrackOrder = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const id = orderId.trim();
+    const id = orderId.trim().replace(/^#+/, "").trim();
 
     if (!id) {
       setError("Please enter your Order ID.");
@@ -140,23 +141,28 @@ export default function TrackOrderPage() {
       setOrder(null);
 
       const response = await fetch(
-        `${API_BASE_URL}/api/orders/track/${encodeURIComponent(id)}`,
+        `${API_BASE_URL}/api/customer/orders/track/${encodeURIComponent(id)}`,
         {
           method: "GET",
           headers: {
-            "Content-Type": "application/json",
+            Accept: "application/json",
           },
           cache: "no-store",
         }
       );
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Order not found.");
+      let data: any;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("Invalid response from server. Please try again.");
       }
 
-      const orderData = data.order ?? data.data ?? data;
+      if (!response.ok) {
+        throw new Error(data?.message || data?.error || "Order not found.");
+      }
+
+      const orderData = data?.order ?? data?.data ?? data;
 
       if (!orderData?.id && !orderData?.orderNumber) {
         throw new Error("Invalid order information received.");

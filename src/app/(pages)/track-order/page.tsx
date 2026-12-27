@@ -17,6 +17,10 @@ import {
   ArrowRight,
   Clock3,
 } from "lucide-react";
+import {
+  formatDeliveryDate,
+  getDeliverySlotLabel,
+} from "@/lib/delivery-schedule";
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001"
@@ -134,7 +138,7 @@ export default function TrackOrderPage() {
   ) => {
     e.preventDefault();
 
-    const trackingCode = orderId.trim();
+    const trackingCode = orderId.trim().replace(/^#+/, "").trim();
 
     if (!trackingCode) {
       setError("Please enter your Order ID or Order Number.");
@@ -393,13 +397,15 @@ export default function TrackOrderPage() {
               </p>
 
               <p className="mt-1 font-bold text-[#12233F]">
-                {formatDate(order.estimatedDelivery)}
+                {order.deliveryDate
+                  ? formatDeliveryDate(order.deliveryDate)
+                  : formatDate(order.estimatedDelivery)}
               </p>
 
               {order.deliveryTimeSlot && (
                 <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
                   <Clock3 size={13} />
-                  {order.deliveryTimeSlot}
+                  {getDeliverySlotLabel(order.deliveryTimeSlot)}
                 </p>
               )}
             </div>
