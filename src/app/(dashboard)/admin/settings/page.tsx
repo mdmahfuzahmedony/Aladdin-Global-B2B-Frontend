@@ -101,7 +101,7 @@ const initialFormData: SettingsFormData = {
   siteName: "Aladdin B2B Wholesale",
   logoUrl: null,
   contactNumber: "+8801700000000",
-  supportEmail: "support@aladdin.com.bd",
+  supportEmail: "support@aladdinglobalb2b.com",
   address: "Holding No: Gohata, Road Jashore, Jashore, Bangladesh — 7400",
   currency: "৳",
   timezone: "Asia/Dhaka (GMT+6)",
@@ -943,7 +943,7 @@ export default function Page() {
                           onChange={(e) =>
                             handleChange("supportEmail", e.target.value)
                           }
-                          placeholder="support@aladdin.com.bd"
+                          placeholder="support@aladdinglobalb2b.com"
                           className={inputClass}
                         />
                       </div>

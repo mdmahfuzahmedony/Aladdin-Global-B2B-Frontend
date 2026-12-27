@@ -16,7 +16,7 @@ const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL;
 
 const DEFAULT_SUPPORT_DATA = {
-  supportEmail: "support@aladdin.com.bd",
+  supportEmail: "support@aladdinglobalb2b.com",
   hotline: "+8801700000000",
   whatsappNumber: "+8801700000000",
   ticketPriorityDefault: "Medium",
@@ -329,7 +329,7 @@ export default function SupportPage() {
                       handleChange("supportEmail", e.target.value)
                     }
                     className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-xs text-slate-900 outline-none transition focus:border-[#f59e0b] focus:bg-white focus:ring-2 focus:ring-amber-100"
-                    placeholder="support@aladdin.com.bd"
+                    placeholder="support@aladdinglobalb2b.com"
                   />
                 </div>
               </div>
