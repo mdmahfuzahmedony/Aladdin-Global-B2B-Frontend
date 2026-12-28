@@ -1,630 +1,189 @@
-
 "use client";
 
 import { useState } from "react";
-import type { FormEvent } from "react";
-import {
-  Search,
-  Package,
-  CheckCircle2,
-  Truck,
-  MapPin,
-  CalendarDays,
-  ShoppingBag,
-  AlertCircle,
-  Loader2,
-  XCircle,
-  ArrowRight,
-  Clock3,
-} from "lucide-react";
-import {
-  formatDeliveryDate,
-  getDeliverySlotLabel,
-} from "@/lib/delivery-schedule";
+import { TicketPercent, Copy, Check, Search, Clock3, ShoppingBag, Tag, Sparkles, CalendarDays, ArrowRight, Gift } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:6001"
-).replace(/\/+$/, "");
-
-type OrderItem = {
-  id?: string;
-  name?: string;
-  productTitle?: string;
-  productName?: string;
-  quantity: number;
-  price?: number;
-  totalPrice?: number;
-  image?: string | null;
+type Status = "AVAILABLE" | "USED" | "EXPIRED";
+type Text = [bn: string, en: string];
+type Coupon = {
+  id: number; code: string; title: Text; description: Text; discount: Text;
+  minimumOrder: number; maximumDiscount?: number; expiryDate: string; status: Status; color: string;
 };
 
-type Order = {
-  id: string;
-  orderNumber?: string;
-  status: string;
-  createdAt?: string;
-  estimatedDelivery?: string;
-  deliveryDate?: string;
-  deliveryTimeSlot?: string;
-  totalAmount?: number;
-  items?: OrderItem[];
-  shippingAddress?: string;
-  trackingNumber?: string;
-};
-
-const ORDER_STEPS = [
-  {
-    status: "PENDING",
-    title: "Order Placed",
-    description: "Your order has been received.",
-    icon: ShoppingBag,
-  },
-  {
-    status: "CONFIRMED",
-    title: "Order Confirmed",
-    description: "Your order has been confirmed.",
-    icon: CheckCircle2,
-  },
-  {
-    status: "PROCESSING",
-    title: "Processing",
-    description: "Your order is being prepared.",
-    icon: Package,
-  },
-  {
-    status: "SHIPPED",
-    title: "Shipped",
-    description: "Your order is on its way.",
-    icon: Truck,
-  },
-  {
-    status: "OUT_FOR_DELIVERY",
-    title: "Out for Delivery",
-    description: "Your order is out for delivery.",
-    icon: MapPin,
-  },
-  {
-    status: "DELIVERED",
-    title: "Delivered",
-    description: "Your order has been delivered.",
-    icon: CheckCircle2,
-  },
+const coupons: Coupon[] = [
+  { id: 1, code: "WELCOME20", title: ["স্বাগতম অফার", "Welcome Offer"], description: ["আপনার প্রথম অর্ডারে ২০% ছাড় পান।", "Get 20% discount on your first order."], discount: ["২০% ছাড়", "20% OFF"], minimumOrder: 1000, maximumDiscount: 500, expiryDate: "2026-12-30", status: "AVAILABLE", color: "bg-amber-100 text-amber-800" },
+  { id: 2, code: "ALADDIN150", title: ["বিশেষ কেনাকাটার অফার", "Special Shopping Offer"], description: ["আপনার কেনাকাটায় বিশেষ ছাড় উপভোগ করুন।", "Enjoy a special discount on your purchase."], discount: ["৳১৫০ ছাড়", "৳150 OFF"], minimumOrder: 1500, expiryDate: "2026-12-20", status: "AVAILABLE", color: "bg-blue-100 text-blue-800" },
+  { id: 3, code: "SAVE10", title: ["বাড়তি সাশ্রয়", "Extra Savings"], description: ["নির্দিষ্ট পণ্যে ১০% সাশ্রয় করুন।", "Save 10% on eligible products."], discount: ["১০% ছাড়", "10% OFF"], minimumOrder: 2000, maximumDiscount: 300, expiryDate: "2026-12-15", status: "AVAILABLE", color: "bg-green-100 text-green-800" },
+  { id: 4, code: "SHOP500", title: ["কেনাকাটায় ছাড়", "Shopping Discount"], description: ["আগের একটি অর্ডারে ছাড় দেওয়া হয়েছে।", "Discount applied to a previous order."], discount: ["৳৫০০ ছাড়", "৳500 OFF"], minimumOrder: 3000, expiryDate: "2026-10-20", status: "USED", color: "bg-purple-100 text-purple-800" },
+  { id: 5, code: "FLASH25", title: ["ফ্ল্যাশ সেল কুপন", "Flash Sale Coupon"], description: ["সীমিত সময়ের কেনাকাটার ছাড়।", "Limited-time shopping discount."], discount: ["২৫% ছাড়", "25% OFF"], minimumOrder: 2500, maximumDiscount: 600, expiryDate: "2026-10-10", status: "EXPIRED", color: "bg-rose-100 text-rose-800" },
 ];
 
-function formatDate(date?: string) {
-  if (!date) return "Not available";
-
-  const parsedDate = new Date(date);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return "Not available";
-  }
-
-  return parsedDate.toLocaleDateString("en-BD", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+function useText() {
+  const { language } = useLanguage();
+  const tr = (bn: string, en: string) => (language === "bn" ? bn : en);
+  return { tr, locale: language === "bn" ? "bn-BD" : "en-BD" };
 }
 
-function formatPrice(amount?: number) {
-  if (amount === undefined || amount === null) return "—";
-
-  return `৳${Number(amount).toLocaleString("en-BD")}`;
-}
-
-function normalizeStatus(status?: string) {
-  return (status || "PENDING")
-    .trim()
-    .toUpperCase()
-    .replaceAll(" ", "_");
-}
-
-function getErrorMessage(data: any) {
-  return (
-    data?.message ||
-    data?.error ||
-    "Order not found. Please check your Order ID and try again."
-  );
-}
-
-export default function TrackOrderPage() {
-  const [orderId, setOrderId] = useState("");
-  const [order, setOrder] = useState<Order | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  const handleTrackOrder = async (
-    e: FormEvent<HTMLFormElement>
-  ) => {
-    e.preventDefault();
-
-    const trackingCode = orderId.trim().replace(/^#+/, "").trim();
-
-    if (!trackingCode) {
-      setError("Please enter your Order ID or Order Number.");
-      setOrder(null);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError("");
-      setOrder(null);
-
-      const response = await fetch(
-        `${API_BASE_URL}/api/customer/orders/track/${encodeURIComponent(
-          trackingCode
-        )}`,
-        {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-          },
-          cache: "no-store",
-        }
-      );
-
-      let data: any;
-
-      try {
-        data = await response.json();
-      } catch {
-        throw new Error(
-          "Invalid response from server. Please try again."
-        );
-      }
-
-      if (!response.ok) {
-        throw new Error(getErrorMessage(data));
-      }
-
-      const orderData = data?.order ?? data?.data ?? data;
-
-      if (
-        !orderData ||
-        (!orderData.id && !orderData.orderNumber)
-      ) {
-        throw new Error(
-          "Invalid order information received from server."
-        );
-      }
-
-      const normalizedOrder: Order = {
-        ...orderData,
-        id: orderData.id || orderData.orderNumber,
-        status: normalizeStatus(orderData.status),
-        estimatedDelivery:
-          orderData.estimatedDelivery ||
-          orderData.deliveryDate ||
-          undefined,
-        totalAmount: Number(orderData.totalAmount || 0),
-        items: Array.isArray(orderData.items)
-          ? orderData.items.map((item: any) => ({
-              id: item.id,
-              name:
-                item.name ||
-                item.productTitle ||
-                item.productName ||
-                "Product",
-              quantity: Number(item.quantity || 0),
-              price: Number(
-                item.price ??
-                item.totalPrice ??
-                0
-              ),
-              image:
-                item.image ||
-                item.product?.images?.[0] ||
-                null,
-            }))
-          : [],
-      };
-
-      setOrder(normalizedOrder);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to find your order. Please try again."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const currentStatus = order
-    ? normalizeStatus(order.status)
-    : "";
-
-  const isCancelled =
-    currentStatus === "CANCELLED" ||
-    currentStatus === "REJECTED";
-
-  const currentStepIndex = ORDER_STEPS.findIndex(
-    (step) => step.status === currentStatus
-  );
-
-  const getStepCompleted = (index: number) => {
-    if (currentStatus === "DELIVERED") return true;
-
-    if (currentStepIndex === -1) return false;
-
-    return index <= currentStepIndex;
-  };
+function CouponCard({ coupon, onCopy, copied }: { coupon: Coupon; onCopy: (code: string) => void; copied: boolean }) {
+  const { tr, locale } = useText();
+  const available = coupon.status === "AVAILABLE";
+  const statusLabel = { AVAILABLE: tr("ব্যবহারযোগ্য", "AVAILABLE"), USED: tr("ব্যবহৃত", "USED"), EXPIRED: tr("মেয়াদ শেষ", "EXPIRED") }[coupon.status];
+  const badge = { AVAILABLE: "bg-green-50 text-green-700", USED: "bg-blue-50 text-blue-700", EXPIRED: "bg-rose-50 text-rose-700" }[coupon.status];
+  const row = "flex items-center gap-2 text-xs text-slate-600";
 
   return (
-    <main className="min-h-screen bg-slate-50">
-      {/* Hero Section */}
-      <section className="bg-[#12233F] px-4 py-14 text-white sm:py-20">
-        <div className="mx-auto max-w-4xl text-center">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10">
-            <Truck size={32} className="text-[#D6A419]" />
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+      <div className="flex min-h-[175px]">
+        <div className={`relative flex w-[115px] shrink-0 flex-col items-center justify-center overflow-hidden border-r-2 border-dashed border-white/70 px-2 text-center sm:w-[145px] ${coupon.color}`}>
+          <div className="absolute -left-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-slate-50" />
+          <div className="absolute -right-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full bg-slate-50" />
+          <TicketPercent size={27} className="mb-3" />
+          <p className="text-xl font-extrabold sm:text-2xl">{tr(...coupon.discount)}</p>
+          <p className="mt-2 text-[10px] font-bold uppercase tracking-wider">{tr("কুপন", "Coupon")}</p>
+        </div>
+
+        <div className="flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-5">
+          <div>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-[#12233F] sm:text-lg">{tr(...coupon.title)}</h3>
+              <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${badge}`}>{statusLabel}</span>
+            </div>
+            <p className="text-xs leading-5 text-slate-500 sm:text-sm">{tr(...coupon.description)}</p>
+            <div className="mt-3 space-y-1.5">
+              <p className={row}><ShoppingBag size={14} className="text-[#D6A419]" />{tr("সর্বনিম্ন অর্ডার", "Min. Order")}: ৳{coupon.minimumOrder.toLocaleString(locale)}</p>
+              {coupon.maximumDiscount && (
+                <p className={row}><Tag size={14} className="text-[#D6A419]" />{tr("সর্বোচ্চ ছাড়", "Maximum Discount")}: ৳{coupon.maximumDiscount.toLocaleString(locale)}</p>
+              )}
+              <p className={row}><CalendarDays size={14} className="text-[#D6A419]" />{tr("মেয়াদ", "Expires")}: {new Date(coupon.expiryDate).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })}</p>
+            </div>
           </div>
 
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[3px] text-[#D6A419]">
-            Order Tracking
-          </p>
-
-          <h1 className="text-3xl font-bold sm:text-5xl">
-            Track Your Order
-          </h1>
-
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
-            Enter your Order ID or Order Number below to
-            check your order status and follow your delivery
-            progress.
-          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-slate-200 pt-3">
+            <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-extrabold tracking-wider text-[#12233F]">{coupon.code}</span>
+            {available ? (
+              <button type="button" onClick={() => onCopy(coupon.code)} className="inline-flex items-center gap-2 rounded-lg bg-[#12233F] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#1d3a60]">
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+                {copied ? tr("কপি হয়েছে", "Copied") : tr("কোড কপি করুন", "Copy Code")}
+              </button>
+            ) : (
+              <span className="text-xs font-semibold text-slate-400">{coupon.status === "USED" ? tr("ব্যবহার করা হয়েছে", "Already Used") : tr("মেয়াদ শেষ", "Expired")}</span>
+            )}
+          </div>
         </div>
-      </section>
+      </div>
+    </div>
+  );
+}
 
-      {/* Search Section */}
-      <section className="relative z-10 mx-auto -mt-8 max-w-3xl px-4">
-        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xl sm:p-8">
-          <form onSubmit={handleTrackOrder}>
-            <label
-              htmlFor="orderId"
-              className="mb-3 block text-sm font-bold text-[#12233F]"
-            >
-              Enter Your Order ID / Order Number
-            </label>
+export default function MyCouponsPage() {
+  const { tr, locale } = useText();
+  const [activeTab, setActiveTab] = useState<"ALL" | Status>("ALL");
+  const [search, setSearch] = useState("");
+  const [copiedCode, setCopiedCode] = useState("");
 
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="relative flex-1">
-                <Package
-                  size={19}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                />
+  const count = (status: Status) => coupons.filter((c) => c.status === status).length;
+  const num = (n: number) => n.toLocaleString(locale);
 
-                <input
-                  id="orderId"
-                  type="text"
-                  value={orderId}
-                  onChange={(e) => setOrderId(e.target.value)}
-                  placeholder="Enter your Order ID"
-                  autoComplete="off"
-                  className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pl-12 pr-4 text-sm text-[#12233F] outline-none transition focus:border-[#D6A419] focus:bg-white focus:ring-2 focus:ring-[#D6A419]/20"
-                />
-              </div>
+  const tabs = [
+    { value: "ALL" as const, label: tr("সব কুপন", "All Coupons"), title: tr("মোট কুপন", "Total Coupons"), count: coupons.length, Icon: TicketPercent, color: "bg-amber-50 text-amber-600" },
+    { value: "AVAILABLE" as const, label: tr("ব্যবহারযোগ্য", "Available"), title: tr("ব্যবহারযোগ্য", "Available"), count: count("AVAILABLE"), Icon: Gift, color: "bg-green-50 text-green-600" },
+    { value: "USED" as const, label: tr("ব্যবহৃত", "Used"), title: tr("ব্যবহৃত", "Used"), count: count("USED"), Icon: Check, color: "bg-blue-50 text-blue-600" },
+    { value: "EXPIRED" as const, label: tr("মেয়াদ শেষ", "Expired"), title: tr("মেয়াদ শেষ", "Expired"), count: count("EXPIRED"), Icon: Clock3, color: "bg-rose-50 text-rose-600" },
+  ];
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#D6A419] px-7 text-sm font-bold text-[#12233F] transition hover:bg-[#c49712] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {loading ? (
-                  <>
-                    <Loader2
-                      size={18}
-                      className="animate-spin"
-                    />
-                    Tracking...
-                  </>
-                ) : (
-                  <>
-                    <Search size={18} />
-                    Track Order
-                  </>
-                )}
+  const query = search.toLowerCase();
+  const filtered = coupons.filter(
+    (c) =>
+      (activeTab === "ALL" || c.status === activeTab) &&
+      [c.code, ...c.title].some((value) => value.toLowerCase().includes(query)),
+  );
+
+  const handleCopy = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode(""), 2000);
+    } catch {
+      setCopiedCode("");
+    }
+  };
+
+  return (
+    <main className="min-h-screen bg-slate-50 px-3 py-6 sm:px-6 sm:py-9">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#D6A419]"><Gift size={17} />{tr("কাস্টমার রিওয়ার্ড", "Customer Rewards")}</div>
+            <h1 className="text-2xl font-extrabold text-[#12233F] sm:text-3xl">{tr("আমার কুপন", "My Coupons")}</h1>
+            <p className="mt-2 text-sm text-slate-500">{tr("আপনার কুপনগুলো দেখুন এবং বিশেষ ছাড় উপভোগ করুন।", "Manage your coupons and enjoy exclusive shopping discounts.")}</p>
+          </div>
+          <div className="flex w-fit items-center gap-3 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D6A419] text-[#12233F]"><TicketPercent size={21} /></div>
+            <div>
+              <p className="text-xs text-slate-500">{tr("ব্যবহারযোগ্য কুপন", "Available Coupons")}</p>
+              <p className="text-xl font-extrabold text-[#12233F]">{num(count("AVAILABLE"))}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mb-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {tabs.map(({ value, title, count, Icon, color }) => (
+            <div key={value} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
+              <div className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${color}`}><Icon size={20} /></div>
+              <p className="text-xs text-slate-500 sm:text-sm">{title}</p>
+              <p className="mt-1 text-2xl font-extrabold text-[#12233F]">{num(count)}</p>
+            </div>
+          ))}
+        </div>
+
+        <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-6">
+          <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+            <div>
+              <h2 className="text-lg font-bold text-[#12233F]">{tr("আপনার কুপনসমূহ", "Your Coupons")}</h2>
+              <p className="mt-1 text-xs text-slate-500">{tr("আপনার সব ডিসকাউন্ট কুপন এখানে দেখুন।", "View and manage all your discount coupons.")}</p>
+            </div>
+            <div className="relative w-full lg:max-w-xs">
+              <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("কুপন কোড খুঁজুন...", "Search coupon code...")} className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm outline-none transition focus:border-[#D6A419] focus:bg-white" />
+            </div>
+          </div>
+
+          <div className="mb-6 flex gap-2 overflow-x-auto border-b border-slate-100 pb-3">
+            {tabs.map((tab) => (
+              <button key={tab.value} type="button" onClick={() => setActiveTab(tab.value)} className={`flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition sm:text-sm ${activeTab === tab.value ? "bg-[#12233F] text-white shadow-sm" : "bg-slate-50 text-slate-600 hover:bg-slate-100"}`}>
+                {tab.label}
+                <span className={`rounded-full px-2 py-0.5 text-[10px] ${activeTab === tab.value ? "bg-white/15 text-white" : "bg-white text-slate-500"}`}>{num(tab.count)}</span>
+              </button>
+            ))}
+          </div>
+
+          {filtered.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              {filtered.map((coupon) => (
+                <CouponCard key={coupon.id} coupon={coupon} onCopy={handleCopy} copied={copiedCode === coupon.code} />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 text-[#D6A419]"><TicketPercent size={30} /></div>
+              <h3 className="text-lg font-bold text-[#12233F]">{tr("কোনো কুপন পাওয়া যায়নি", "No Coupons Found")}</h3>
+              <p className="mt-2 max-w-sm text-sm text-slate-500">{tr("অন্য কোড লিখে বা অন্য বিভাগ বেছে আবার চেষ্টা করুন।", "No coupons match your search. Try another coupon code or select a different category.")}</p>
+              <button type="button" onClick={() => { setSearch(""); setActiveTab("ALL"); }} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#D6A419] hover:underline">
+                {tr("সব কুপন দেখুন", "View All Coupons")}<ArrowRight size={16} />
               </button>
             </div>
-
-            {error && (
-              <div className="mt-4 flex items-center gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600">
-                <AlertCircle
-                  size={18}
-                  className="shrink-0"
-                />
-                <span>{error}</span>
-              </div>
-            )}
-          </form>
-        </div>
-      </section>
-
-      {/* Order Details */}
-      {order && (
-        <section className="mx-auto max-w-5xl px-4 py-10">
-          {/* Order Header */}
-          <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <p className="text-sm text-slate-500">
-                Order Number
-              </p>
-
-              <h2 className="mt-1 break-all text-xl font-bold text-[#12233F]">
-                {order.orderNumber || order.id}
-              </h2>
-            </div>
-
-            <span
-              className={`w-fit rounded-full px-4 py-2 text-xs font-bold ${
-                isCancelled
-                  ? "bg-red-100 text-red-700"
-                  : currentStatus === "DELIVERED"
-                    ? "bg-green-100 text-green-700"
-                    : "bg-amber-100 text-amber-800"
-              }`}
-            >
-              {currentStatus.replaceAll("_", " ")}
-            </span>
-          </div>
-
-          {/* Summary Cards */}
-          <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <CalendarDays
-                className="mb-3 text-[#D6A419]"
-                size={23}
-              />
-
-              <p className="text-xs text-slate-500">
-                Order Date
-              </p>
-
-              <p className="mt-1 font-bold text-[#12233F]">
-                {formatDate(order.createdAt)}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <Truck
-                className="mb-3 text-[#D6A419]"
-                size={23}
-              />
-
-              <p className="text-xs text-slate-500">
-                Estimated Delivery
-              </p>
-
-              <p className="mt-1 font-bold text-[#12233F]">
-                {order.deliveryDate
-                  ? formatDeliveryDate(order.deliveryDate)
-                  : formatDate(order.estimatedDelivery)}
-              </p>
-
-              {order.deliveryTimeSlot && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-                  <Clock3 size={13} />
-                  {getDeliverySlotLabel(order.deliveryTimeSlot)}
-                </p>
-              )}
-            </div>
-
-            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <ShoppingBag
-                className="mb-3 text-[#D6A419]"
-                size={23}
-              />
-
-              <p className="text-xs text-slate-500">
-                Total Amount
-              </p>
-
-              <p className="mt-1 font-bold text-[#12233F]">
-                {formatPrice(order.totalAmount)}
-              </p>
-            </div>
-          </div>
-
-          {/* Tracking Timeline */}
-          <div className="mb-8 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-8">
-            <h3 className="mb-7 text-lg font-bold text-[#12233F]">
-              Order Tracking Progress
-            </h3>
-
-            {isCancelled ? (
-              <div className="flex items-center gap-4 rounded-xl bg-red-50 p-5 text-red-700">
-                <XCircle size={30} />
-
-                <div>
-                  <p className="font-bold">
-                    Order Cancelled
-                  </p>
-
-                  <p className="mt-1 text-sm">
-                    This order has been cancelled.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-0">
-                {ORDER_STEPS.map((step, index) => {
-                  const completed =
-                    getStepCompleted(index);
-
-                  const active =
-                    index === currentStepIndex;
-
-                  const Icon = step.icon;
-
-                  return (
-                    <div
-                      key={step.status}
-                      className="relative flex gap-4 pb-8 last:pb-0"
-                    >
-                      {index !== ORDER_STEPS.length - 1 && (
-                        <div
-                          className={`absolute left-[17px] top-9 h-full w-0.5 ${
-                            completed
-                              ? "bg-[#D6A419]"
-                              : "bg-slate-200"
-                          }`}
-                        />
-                      )}
-
-                      <div
-                        className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-                          completed
-                            ? "bg-[#D6A419] text-[#12233F]"
-                            : "border-2 border-slate-200 bg-white text-slate-400"
-                        }`}
-                      >
-                        {completed ? (
-                          <CheckCircle2 size={19} />
-                        ) : (
-                          <Icon size={18} />
-                        )}
-                      </div>
-
-                      <div className="min-w-0 pt-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h4
-                            className={`text-sm font-bold ${
-                              completed
-                                ? "text-[#12233F]"
-                                : "text-slate-400"
-                            }`}
-                          >
-                            {step.title}
-                          </h4>
-
-                          {active && (
-                            <span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">
-                              CURRENT STATUS
-                            </span>
-                          )}
-                        </div>
-
-                        <p className="mt-1 text-xs text-slate-500">
-                          {step.description}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Delivery Information */}
-          <div className="mb-8 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
-            <h3 className="mb-4 text-lg font-bold text-[#12233F]">
-              Delivery Information
-            </h3>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <p className="text-xs text-slate-500">
-                  Shipping Address
-                </p>
-
-                <p className="mt-1 text-sm font-medium text-[#12233F]">
-                  {order.shippingAddress || "Not available"}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-xs text-slate-500">
-                  Tracking Number
-                </p>
-
-                <p className="mt-1 break-all text-sm font-medium text-[#12233F]">
-                  {order.trackingNumber || "Not assigned yet"}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Ordered Products */}
-          <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-7">
-            <h3 className="mb-5 text-lg font-bold text-[#12233F]">
-              Ordered Products
-            </h3>
-
-            <div className="space-y-4">
-              {order.items?.length ? (
-                order.items.map((item, index) => (
-                  <div
-                    key={item.id || index}
-                    className="flex items-center justify-between gap-4 border-b border-slate-100 pb-4 last:border-0 last:pb-0"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      {item.image ? (
-                        <img
-                          src={item.image}
-                          alt={
-                            item.name ||
-                            item.productTitle ||
-                            "Product"
-                          }
-                          className="h-14 w-14 rounded-xl border border-slate-100 object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-                          <Package size={23} />
-                        </div>
-                      )}
-
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-[#12233F]">
-                          {item.name ||
-                            item.productTitle ||
-                            "Product"}
-                        </p>
-
-                        <p className="mt-1 text-xs text-slate-500">
-                          Quantity: {item.quantity}
-                        </p>
-                      </div>
-                    </div>
-
-                    <p className="shrink-0 text-sm font-bold text-[#12233F]">
-                      {formatPrice(item.price)}
-                    </p>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-slate-500">
-                  Product details are not available.
-                </p>
-              )}
-            </div>
-          </div>
+          )}
         </section>
-      )}
 
-      {/* Help Section */}
-      <section className="px-4 pb-16 pt-8">
-        <div className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-4 rounded-2xl bg-[#12233F] p-6 text-center text-white sm:flex-row sm:text-left">
+        <div className="mt-6 flex items-start gap-3 rounded-xl border border-amber-100 bg-amber-50 p-4">
+          <Sparkles size={20} className="mt-0.5 shrink-0 text-[#D6A419]" />
           <div>
-            <h3 className="text-lg font-bold">
-              Need Help With Your Order?
-            </h3>
-
-            <p className="mt-1 text-sm text-slate-300">
-              Contact our support team for assistance.
-            </p>
+            <h3 className="text-sm font-bold text-[#12233F]">{tr("আরও সাশ্রয় করুন!", "Enjoy More Savings!")}</h3>
+            <p className="mt-1 text-xs leading-5 text-slate-600">{tr("অর্ডার করার আগে আপনার কুপনগুলো দেখে নিন এবং বিশেষ ছাড় উপভোগ করুন।", "Check your available coupons before placing an order to enjoy exclusive discounts.")}</p>
           </div>
-
-          <a
-            href="/contact"
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#D6A419] px-5 py-3 text-sm font-bold text-[#12233F] transition hover:bg-[#c49712]"
-          >
-            Contact Support
-            <ArrowRight size={17} />
-          </a>
         </div>
-      </section>
+      </div>
     </main>
   );
 }
