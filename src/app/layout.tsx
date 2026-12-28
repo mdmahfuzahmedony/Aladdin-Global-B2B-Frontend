@@ -50,7 +50,7 @@ export default async function RootLayout({
   const cookieStore = await cookies();
 
   const savedLanguage = cookieStore.get("aladin_language")?.value;
-  const initialLanguage = savedLanguage === "bn" ? "bn" : "en";
+  const initialLanguage = savedLanguage === "en" ? "en" : "bn";
 
   return (
     <html
