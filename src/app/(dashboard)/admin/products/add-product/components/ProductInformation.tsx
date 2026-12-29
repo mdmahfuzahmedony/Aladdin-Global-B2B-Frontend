@@ -1716,7 +1716,7 @@ export default function ProductInformation({
           </div>
 
           {/* Product Brand */}
-          <div>
+          {/* <div>
             <label
               htmlFor="product-brand"
               className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700"
@@ -1733,7 +1733,7 @@ export default function ProductInformation({
               placeholder="যেমন: Samsung, Nike, Nestle, Michelin, Motul..."
               className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none transition placeholder:text-slate-300 focus:border-[#D6A419]"
             />
-          </div>
+          </div> */}
         </div>
 
         {/* Country of Origin (উৎপাদনকারী দেশ) */}
