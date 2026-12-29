@@ -1039,6 +1039,15 @@ export default function MainNavbar() {
   const { t } = useLanguage();
 
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isNavbarCompact, setIsNavbarCompact] = useState(false);
+
+  // Smoothly compact both navbar rows after the page starts scrolling.
+  useEffect(() => {
+    const handleScroll = () => setIsNavbarCompact(window.scrollY > 24);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const [cartOpen, setCartOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -1521,7 +1530,7 @@ export default function MainNavbar() {
 
           {/* SECTION 1: keep the original navy-blue main navbar. */}
           <div className="border-b border-white/10 bg-[#24476B]">
-          <div className="mx-auto flex min-h-[84px] max-w-[1500px] items-center gap-4 px-2 py-1.5 sm:px-3">
+          <div className={`mx-auto flex max-w-[1500px] items-center gap-4 px-2 sm:px-3 transition-[min-height,padding] duration-300 ease-in-out ${isNavbarCompact ? "min-h-[68px] py-0.5" : "min-h-[84px] py-1.5"}`}>
 
             {/* LOGO */}
             <Link
@@ -1643,8 +1652,8 @@ export default function MainNavbar() {
           </div>
 
           {/* SECTION 2: white All Categories/navigation strip. */}
-          <div className="border-b border-slate-200 bg-white">
-            <nav className="mx-auto flex h-[42px] items-center gap-5 px-2 text-xs font-semibold text-[#24476B] sm:h-[46px] sm:px-3 sm:text-sm lg:gap-8">
+          <div className="border-b border-white/10 bg-[#24476B] transition-colors duration-300">
+            <nav className={`mx-auto flex items-center gap-5 px-2 text-xs font-semibold text-white sm:px-3 sm:text-sm lg:gap-8 transition-[height] duration-300 ease-in-out ${isNavbarCompact ? "h-[38px] sm:h-[40px]" : "h-[42px] sm:h-[46px]"}`}>
 
               {/* ALL CATEGORIES */}
               <div
@@ -1657,7 +1666,7 @@ export default function MainNavbar() {
                   onClick={handleToggleCategories}
                   onMouseEnter={handleCategoryMouseEnter}
                   aria-expanded={categoryOpen}
-                  className="flex h-full items-center gap-1.5 bg-transparent px-4 text-xs font-bold text-black transition hover:bg-slate-100 sm:text-sm"
+                  className="flex h-full items-center gap-1.5 bg-transparent px-4 text-xs font-bold text-white transition hover:bg-white/10 sm:text-sm"
                 >
                   <Tags size={15} />
                   {t("allCategories")}
