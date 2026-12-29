@@ -1521,7 +1521,7 @@ export default function MainNavbar() {
 
           {/* SECTION 1: keep the original navy-blue main navbar. */}
           <div className="border-b border-white/10 bg-[#24476B]">
-          <div className="mx-auto flex min-h-[100px] max-w-[1500px] items-center gap-4 px-2 py-3 sm:px-3">
+          <div className="mx-auto flex min-h-[84px] max-w-[1500px] items-center gap-4 px-2 py-1.5 sm:px-3">
 
             {/* LOGO */}
             <Link
@@ -1657,7 +1657,7 @@ export default function MainNavbar() {
                   onClick={handleToggleCategories}
                   onMouseEnter={handleCategoryMouseEnter}
                   aria-expanded={categoryOpen}
-                  className="flex h-full items-center gap-1.5 bg-[#D6A419] px-4 text-xs font-bold text-[#12233F] transition hover:bg-[#e2b62f] sm:text-sm"
+                  className="flex h-full items-center gap-1.5 bg-transparent px-4 text-xs font-bold text-black transition hover:bg-slate-100 sm:text-sm"
                 >
                   <Tags size={15} />
                   {t("allCategories")}
