@@ -1530,7 +1530,11 @@ export default function MainNavbar() {
 
           {/* SECTION 1: keep the original navy-blue main navbar. */}
           <div className="border-b border-white/10 bg-[#24476B]">
-          <div className={`mx-auto flex max-w-[1500px] items-center gap-4 px-2 sm:px-3 transition-[min-height,padding] duration-300 ease-in-out ${isNavbarCompact ? "min-h-[68px] py-0.5" : "min-h-[84px] py-1.5"}`}>
+          <div
+            className={`mx-auto flex max-w-[1500px] items-center gap-4 px-2 sm:px-3 transition-[min-height,padding] duration-300 ease-in-out ${
+              isNavbarCompact ? "min-h-[62px] py-0.5" : "min-h-[84px] py-1.5"
+            }`}
+          >
 
             {/* LOGO */}
             <Link
@@ -1539,7 +1543,11 @@ export default function MainNavbar() {
               onClick={handleHomeClick}
               className="flex shrink-0 items-center gap-2"
             >
-              <span className="flex h-18 w-18 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
+              <span
+                className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white transition-[width,height,border-radius] duration-300 ease-in-out ${
+                  isNavbarCompact ? "h-14 w-14 rounded-lg" : "h-18 w-18"
+                }`}
+              >
                 <img
                   src="/logo3.svg"
                   alt=""
@@ -1547,11 +1555,17 @@ export default function MainNavbar() {
                 />
               </span>
 
-              <span className="flex h-14 w-[210px] shrink-0 items-center justify-center overflow-hidden">
+              <span
+                className={`flex shrink-0 items-center justify-center overflow-hidden transition-[width,height] duration-300 ease-in-out ${
+                  isNavbarCompact ? "h-11 w-[170px]" : "h-14 w-[210px]"
+                }`}
+              >
                 <img
                   src="/logoName.png"
                   alt="Aladdin Global B2B"
-                  className="h-[84px] w-[210px] max-w-none object-contain"
+                  className={`max-w-none object-contain transition-[width,height] duration-300 ease-in-out ${
+                    isNavbarCompact ? "h-[66px] w-[170px]" : "h-[84px] w-[210px]"
+                  }`}
                 />
               </span>
             </Link>
@@ -1653,7 +1667,11 @@ export default function MainNavbar() {
 
           {/* SECTION 2: white All Categories/navigation strip. */}
           <div className="border-b border-white/10 bg-[#24476B] transition-colors duration-300">
-            <nav className={`mx-auto flex items-center gap-5 px-2 text-xs font-semibold text-white sm:px-3 sm:text-sm lg:gap-8 transition-[height] duration-300 ease-in-out ${isNavbarCompact ? "h-[38px] sm:h-[40px]" : "h-[42px] sm:h-[46px]"}`}>
+            <nav
+              className={`mx-auto flex items-center gap-5 px-2 text-xs font-semibold text-white sm:px-3 sm:text-sm lg:gap-8 transition-[height] duration-300 ease-in-out ${
+                isNavbarCompact ? "h-[34px] sm:h-[36px]" : "h-[42px] sm:h-[46px]"
+              }`}
+            >
 
               {/* ALL CATEGORIES */}
               <div
