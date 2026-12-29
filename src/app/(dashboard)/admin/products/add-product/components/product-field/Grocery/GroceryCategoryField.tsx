@@ -19,6 +19,7 @@ import {
 
 export interface GroceryAttributes {
   groceryItemType?: string;
+  motherCompany?: string;
   brand?: string;
   productVariant?: string;
   netWeightVolume?: string;
@@ -42,6 +43,75 @@ interface Props {
   categoryName?: string;
   initialGroup?: string;
 }
+
+// Mother Company অনুযায়ী ব্র্যান্ডের তালিকা।
+// তালিকায় নতুন কোম্পানি/ব্র্যান্ড প্রয়োজন হলে এখানে যোগ করা যাবে।
+const companyBrandOptions: Record<string, string[]> = {
+  "Meghna Group of Industries (মেঘনা গ্রুপ)": [
+    "Fresh",
+    "No.1",
+  ],
+  "Square Food & Beverage Ltd (স্কয়ার)": [
+    "Radhuni",
+    "Ruchi",
+    "Chashi",
+  ],
+  "Unilever Bangladesh PLC (ইউনিলিভার)": [
+    "Vim",
+    "Lifebuoy",
+    "Lux",
+    "Dove",
+    "Sunsilk",
+    "Wheel",
+    "Surf Excel",
+  ],
+  "PRAN-RFL Group": [
+    "PRAN",
+    "Mr. Noodles",
+  ],
+  "City Group (সিটি গ্রুপ)": [
+    "Teer",
+    "Rupchanda",
+  ],
+  "ACI Limited (এসিআই)": [
+    "ACI Pure",
+    "Savlon",
+    "ACI Aerosol",
+  ],
+  "Bashundhara Group (বসুন্ধরা)": [
+    "Bashundhara Tissue",
+    "Bashundhara LPG",
+  ],
+  "Akij Group (আকিজ)": [
+    "Mojo",
+    "Clemon",
+    "Frutika",
+  ],
+  "M.M. Ispahani Limited (ইস্পাহানি)": [
+    "Ispahani",
+  ],
+  "Kazi & Kazi Tea Estate (কাজী অ্যান্ড কাজী)": [
+    "Kazi & Kazi Tea",
+  ],
+  "BRAC Dairy & Food Project (আড়ং ডেইরি)": [
+    "Aarong Dairy",
+  ],
+  "Olympic Industries Ltd (অলিম্পিক)": [
+    "Olympic",
+  ],
+  "Transcom Beverages Ltd (ট্রান্সকম)": [
+    "Pepsi",
+    "7UP",
+    "Mirinda",
+  ],
+  "Nestlé Bangladesh PLC (নেসলে)": [
+    "Nescafé",
+    "Maggi",
+    "MILO",
+  ],
+  "Local Manufacturer / Producer (স্থানীয় প্রস্তুতকারক)": [],
+  "Other (অন্যান্য)": [],
+};
 
 export default function GroceryCategoryField({
   value = {},
@@ -267,33 +337,25 @@ export default function GroceryCategoryField({
           />
 
           <SelectWithCustom
-            label="ব্র্যান্ড / উৎপাদনকারী (Brand / Manufacturer)"
+            label="মূল কোম্পানি / Mother Company"
+            value={value.motherCompany}
+            onChange={(v) =>
+              onChange({ ...value, motherCompany: v, brand: "" })
+            }
+            options={Object.keys(companyBrandOptions)}
+            placeholder="কোম্পানির নাম লিখুন..."
+          />
+
+          <SelectWithCustom
+            label="ব্র্যান্ড / পণ্য (এই কোম্পানির)"
             value={value.brand}
             onChange={(v) => update("brand", v)}
-           options={[
-  "Square Food & Beverage Ltd (স্কয়ার)",
-  "Meghna Group of Industries (মেঘনা গ্রুপ)",
-  "PRAN Foods Ltd (প্রাণ ফুডস)",
-  "PRAN-RFL Group",
-  "Unilever Bangladesh PLC (ইউনিলিভার)",
-  "City Group (সিটি গ্রুপ)",
-  "ACI Limited (এসিআই)",
-  "Bashundhara Group (বসুন্ধরা)",
-  "Akij Group (আকিজ)",
-  "Akij Food & Beverage Ltd",
-  "Abul Khair Group (আবুল খায়ের)",
-  "TK Group (টি.কে. গ্রুপ)",
-  "M.M. Ispahani Limited (ইস্পাহানি)",
-  "Kazi & Kazi Tea Estate (কাজী অ্যান্ড কাজী)",
-  "BRAC Dairy & Food Project (আড়ং ডেইরি)",
-  "Olympic Industries Ltd (অলিম্পিক)",
-  "Transcom Beverages Ltd (ট্রান্সকম)",
-  "Nestlé Bangladesh PLC (নেসলে)",
-  "Reckitt Benckiser Bangladesh PLC",
-  "Local Manufacturer / Producer (স্থানীয় প্রস্তুতকারক)",
-  "Other (অন্যান্য)"
-]}
-            placeholder="যেমন: Akij, Bengal, Kazi Farms..."
+            options={companyBrandOptions[value.motherCompany ?? ""] ?? []}
+            placeholder={
+              value.motherCompany
+                ? "এই কোম্পানির ব্র্যান্ড নির্বাচন বা লিখুন..."
+                : "আগে Mother Company নির্বাচন করুন..."
+            }
           />
 
           <div>
