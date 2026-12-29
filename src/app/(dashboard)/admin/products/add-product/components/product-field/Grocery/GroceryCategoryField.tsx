@@ -270,43 +270,36 @@ export default function GroceryCategoryField({
             label="ব্র্যান্ড / উৎপাদনকারী (Brand / Manufacturer)"
             value={value.brand}
             onChange={(v) => update("brand", v)}
-            options={[
-              "Pran (প্রাণ)",
-              "Radhuni (রাঁধুনী)",
-              "Square Consumer Products",
-              "Teer (তীর)",
-              "Fresh (ফ্রেশ - মেঘনা গ্রুপ)",
-              "ACI Pure",
-              "Rupchanda (রূপচাঁদা)",
-              "Bashundhara (বসুন্ধরা)",
-              "Aarong Dairy (আড়ং)",
-              "Kazi & Kazi Tea",
-              "Ispahani (ইস্পাহানি)",
-              "Dano (ড্যানো)",
-              "Marks (মার্কস)",
-              "Nestle (নেসলে)",
-              "Nescafe (নেসক্যাফে)",
-              "Maggi (ম্যাগি)",
-              "Olympic (অলিম্পিক)",
-              "Haque (হক)",
-              "Dan Cake (ড্যান কেক)",
-              "Coca-Cola",
-              "Pepsi",
-              "Mojo (মোজো)",
-              "Kinley / Mum Water",
-              "Wheel / Rin / Surf Excel",
-              "Vim / Trix",
-              "Harpic",
-              "Whiskas / Drools (Pet)",
-              "Local Producer (দেশি খাঁটি খামার)",
-            ]}
+           options={[
+  "Square Food & Beverage Ltd (স্কয়ার)",
+  "Meghna Group of Industries (মেঘনা গ্রুপ)",
+  "PRAN Foods Ltd (প্রাণ ফুডস)",
+  "PRAN-RFL Group",
+  "Unilever Bangladesh PLC (ইউনিলিভার)",
+  "City Group (সিটি গ্রুপ)",
+  "ACI Limited (এসিআই)",
+  "Bashundhara Group (বসুন্ধরা)",
+  "Akij Group (আকিজ)",
+  "Akij Food & Beverage Ltd",
+  "Abul Khair Group (আবুল খায়ের)",
+  "TK Group (টি.কে. গ্রুপ)",
+  "M.M. Ispahani Limited (ইস্পাহানি)",
+  "Kazi & Kazi Tea Estate (কাজী অ্যান্ড কাজী)",
+  "BRAC Dairy & Food Project (আড়ং ডেইরি)",
+  "Olympic Industries Ltd (অলিম্পিক)",
+  "Transcom Beverages Ltd (ট্রান্সকম)",
+  "Nestlé Bangladesh PLC (নেসলে)",
+  "Reckitt Benckiser Bangladesh PLC",
+  "Local Manufacturer / Producer (স্থানীয় প্রস্তুতকারক)",
+  "Other (অন্যান্য)"
+]}
             placeholder="যেমন: Akij, Bengal, Kazi Farms..."
           />
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700">
+            {/* <label className="mb-1.5 block text-xs font-medium text-slate-700">
               ভ্যারিয়েন্ট বা স্পেশাল গ্রেড (Variant / Grade)
-            </label>
+            </label> */}
             <input
               type="text"
               value={value.productVariant ?? ""}
@@ -376,7 +369,7 @@ export default function GroceryCategoryField({
             placeholder="যেমন: Tetra Pak, Blister Pack..."
           />
 
-          <div>
+          {/* <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-700">
               প্যাকের ভিতরের একক / সংখ্যা (Serving Units / Pcs)
             </label>
@@ -387,7 +380,7 @@ export default function GroceryCategoryField({
               placeholder="যেমন: প্রতি প্যাকে ২০ পিস, ২৪ স্যাশে, ১০ বার..."
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none transition placeholder:text-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
             />
-          </div>
+          </div> */}
         </div>
       </div>
 
