@@ -15,6 +15,9 @@ import {
   Check,
   Sparkles,
   RotateCcw,
+  Image as ImageIcon,
+  Upload,
+  Trash2,
 } from "lucide-react";
 
 import {
@@ -24,6 +27,7 @@ import {
 
 import CategoryIcon, {
   getCategoryIconForName,
+  isCustomCategoryIconUrl,
 } from "@/components/category/CategoryIcon";
 
 // =====================================================
@@ -135,37 +139,89 @@ function AdminCategoryIconPicker({
   value,
   categoryName,
   onChange,
+  onUploadFile,
   disabled = false,
 }: {
   value: string | null;
   categoryName: string;
   onChange: (icon: string | null) => void;
+  onUploadFile?: (file: File) => Promise<string>;
   disabled?: boolean;
 }) {
+  const [uploadingIcon, setUploadingIcon] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const previewIcon = value || getCategoryIconForName(categoryName);
+  const isCustomUploaded = isCustomCategoryIconUrl(value);
+
+  async function handleCustomIconSelect(
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !onUploadFile) return;
+
+    try {
+      setUploadingIcon(true);
+      setUploadError("");
+      const url = await onUploadFile(file);
+      onChange(url);
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "Icon আপলোড করা যায়নি।",
+      );
+    } finally {
+      setUploadingIcon(false);
+    }
+  }
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-semibold text-slate-700">
-            Category Icon
+            Category Icon (All Categories Menu)
           </p>
           <p className="mt-0.5 text-[10px] text-slate-400">
-            Default অথবা নিজের পছন্দমতো Icon নির্বাচন করুন।
+            Default, তালিকা থেকে Icon অথবা নিজের কাস্টম আইকন আপলোড করুন।
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onChange(null)}
-          disabled={disabled || !value}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-semibold text-slate-600 hover:border-amber-400 disabled:opacity-40"
-        >
-          <RotateCcw size={11} />
-          Auto Default
-        </button>
+        <div className="flex items-center gap-1.5">
+          {onUploadFile && (
+            <label
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1.5 text-[10px] font-semibold text-amber-800 hover:bg-amber-100 ${
+                disabled || uploadingIcon ? "pointer-events-none opacity-40" : ""
+              }`}
+            >
+              <Upload size={11} />
+              {uploadingIcon ? "Uploading..." : "Custom Icon"}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => void handleCustomIconSelect(e)}
+                disabled={disabled || uploadingIcon}
+                className="hidden"
+              />
+            </label>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            disabled={disabled || uploadingIcon || !value}
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-semibold text-slate-600 hover:border-amber-400 disabled:opacity-40"
+          >
+            <RotateCcw size={11} />
+            Auto Default
+          </button>
+        </div>
       </div>
+
+      {uploadError && (
+        <p className="mb-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[10px] text-rose-600">
+          {uploadError}
+        </p>
+      )}
 
       <div className="grid grid-cols-7 gap-1.5">
         {CATEGORY_ICON_OPTIONS.map((iconName) => {
@@ -179,7 +235,7 @@ function AdminCategoryIconPicker({
               aria-label={`Select ${iconName} icon`}
               aria-pressed={selected}
               onClick={() => onChange(selected ? null : iconName)}
-              disabled={disabled}
+              disabled={disabled || uploadingIcon}
               className={`flex h-9 items-center justify-center rounded-lg border transition disabled:opacity-40 ${
                 selected
                   ? "border-[#D6A419] bg-amber-100 text-[#12233F]"
@@ -193,16 +249,134 @@ function AdminCategoryIconPicker({
       </div>
 
       <div className="mt-3 flex items-center gap-3 rounded-lg bg-white px-3 py-2">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-[#D6A419]">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-amber-50 text-[#D6A419]">
           <CategoryIcon icon={previewIcon} name={categoryName} size={23} />
         </div>
 
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-[11px] font-semibold text-slate-700">
-            {value ? "Manual Icon" : "Automatic Default Icon"}
+            {isCustomUploaded
+              ? "Custom Uploaded Icon"
+              : value
+                ? "Manual Icon"
+                : "Automatic Default Icon"}
           </p>
           <p className="truncate text-[10px] text-slate-400">
-            {previewIcon}
+            {isCustomUploaded ? "Uploaded image icon" : previewIcon}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================
+// CATEGORY IMAGE UPLOADER (FOR HOMEPAGE SLIDER)
+// =====================================================
+
+function AdminCategoryImageUploader({
+  value,
+  categoryName,
+  onChange,
+  onUploadFile,
+  disabled = false,
+}: {
+  value: string | null;
+  categoryName: string;
+  onChange: (imageUrl: string | null) => void;
+  onUploadFile: (file: File) => Promise<string>;
+  disabled?: boolean;
+}) {
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+
+  async function handleFileSelect(
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    try {
+      setUploadingImage(true);
+      setUploadError("");
+      const url = await onUploadFile(file);
+      onChange(url);
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "ছবি আপলোড করা যায়নি।",
+      );
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-semibold text-slate-700">
+            Category Image (Slide Category)
+          </p>
+          <p className="mt-0.5 text-[10px] text-slate-400">
+            হোমপেজের Category Slider-এ গোল কার্ডে এই ছবিটি দেখাবে।
+          </p>
+        </div>
+
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            disabled={disabled || uploadingImage}
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1.5 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-40"
+          >
+            <Trash2 size={11} />
+            Remove
+          </button>
+        )}
+      </div>
+
+      {uploadError && (
+        <p className="mb-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[10px] text-rose-600">
+          {uploadError}
+        </p>
+      )}
+
+      <div className="flex items-center gap-3 rounded-lg bg-white p-2.5">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100">
+          {value ? (
+            <img
+              src={value}
+              alt={categoryName || "Category"}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <ImageIcon size={20} className="text-slate-400" />
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <label
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold text-[#12233F] hover:border-amber-400 hover:bg-amber-50 ${
+              disabled || uploadingImage ? "pointer-events-none opacity-40" : ""
+            }`}
+          >
+            <Upload size={13} />
+            {uploadingImage
+              ? "Uploading..."
+              : value
+                ? "Change Image"
+                : "Upload Category Image"}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleFileSelect(e)}
+              disabled={disabled || uploadingImage}
+              className="hidden"
+            />
+          </label>
+          <p className="mt-1 text-[10px] text-slate-400">
+            JPG, PNG বা WebP (সর্বোচ্চ ৫ MB, বর্গাকার ছবি সেরা)
           </p>
         </div>
       </div>
@@ -232,6 +406,8 @@ export default function CategoryModal({
   const [mainCategoryName, setMainCategoryName] = useState("");
   const [mainCategoryIcon, setMainCategoryIcon] =
     useState<string | null>(null);
+  const [mainCategoryImage, setMainCategoryImage] =
+    useState<string | null>(null);
 
   const [subcategoryName, setSubcategoryName] = useState("");
 
@@ -249,6 +425,14 @@ export default function CategoryModal({
     useState<string | null>(null);
 
   const [savingCategoryIcon, setSavingCategoryIcon] = useState(false);
+
+  const [editingCategoryImageId, setEditingCategoryImageId] =
+    useState<string | null>(null);
+
+  const [categoryImageDraft, setCategoryImageDraft] =
+    useState<string | null>(null);
+
+  const [savingCategoryImage, setSavingCategoryImage] = useState(false);
 
   const [pasteText, setPasteText] = useState("");
 
@@ -370,6 +554,7 @@ export default function CategoryModal({
 
     setMainCategoryName("");
     setMainCategoryIcon(null);
+    setMainCategoryImage(null);
 
     setSubcategoryName("");
 
@@ -389,6 +574,9 @@ export default function CategoryModal({
 
     setEditingCategoryIconId(null);
     setCategoryIconDraft(null);
+
+    setEditingCategoryImageId(null);
+    setCategoryImageDraft(null);
   }
 
   useEffect(() => {
@@ -412,7 +600,8 @@ export default function CategoryModal({
       loading ||
       savingOrder ||
       savingCategoryName ||
-      savingCategoryIcon
+      savingCategoryIcon ||
+      savingCategoryImage
     ) {
       return;
     }
@@ -447,10 +636,42 @@ export default function CategoryModal({
   // CREATE CATEGORY
   // =====================================================
 
+  async function uploadCategoryAsset(file: File): Promise<string> {
+    if (!file.type.startsWith("image/")) {
+      throw new Error("শুধু image ফাইল আপলোড করা যাবে।");
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error("ছবির সাইজ সর্বোচ্চ ৫ MB হতে পারবে।");
+    }
+
+    const token = await getToken();
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await fetch(`${API_URL}/api/upload/category-image`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    });
+
+    const result = await response.json();
+    const uploadedUrl = result?.data?.url || result?.url;
+
+    if (!response.ok || !uploadedUrl) {
+      throw new Error(result?.error || "ছবি আপলোড করা যায়নি।");
+    }
+
+    return String(uploadedUrl);
+  }
+
   async function createOneCategory(
     name: string,
     parentId: string | null,
     icon?: string | null,
+    image?: string | null,
   ) {
     const token = await getToken();
 
@@ -464,6 +685,7 @@ export default function CategoryModal({
         name,
         parentId,
         icon: parentId === null ? icon ?? null : null,
+        image: image ?? null,
       }),
     });
 
@@ -657,6 +879,81 @@ export default function CategoryModal({
   }
 
   // =====================================================
+  // UPDATE MAIN CATEGORY IMAGE
+  // =====================================================
+
+  async function handleSaveCategoryImage(category: Category) {
+    try {
+      setSavingCategoryImage(true);
+      setError("");
+      setSuccessMessage("");
+
+      const token = await getToken();
+
+      const response = await fetch(
+        `${API_URL}/api/categories/${encodeURIComponent(category.id)}/image`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            image: categoryImageDraft,
+          }),
+        },
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result?.success || !result?.data?.id) {
+        throw new Error(
+          result?.error || "Category image update করা যায়নি।",
+        );
+      }
+
+      const updatedCategory = result.data as Category;
+
+      setCategories((previous) =>
+        previous.map((item) =>
+          item.id === updatedCategory.id ? { ...item, ...updatedCategory } : item,
+        ),
+      );
+
+      setCurrentParent((previous) =>
+        previous?.id === updatedCategory.id
+          ? { ...previous, ...updatedCategory }
+          : previous,
+      );
+
+      setSelectedMainCategory((previous) =>
+        previous?.id === updatedCategory.id
+          ? { ...previous, ...updatedCategory }
+          : previous,
+      );
+
+      setEditingCategoryImageId(null);
+      setCategoryImageDraft(null);
+
+      setSuccessMessage(
+        updatedCategory.image
+          ? `${updatedCategory.name} image save হয়েছে (Category Slider-এ দেখাবে)।`
+          : `${updatedCategory.name} image মুছে ফেলা হয়েছে।`,
+      );
+
+      onCreated?.();
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Category image update করা যায়নি।",
+      );
+    } finally {
+      setSavingCategoryImage(false);
+    }
+  }
+
+  // =====================================================
   // CREATE MAIN CATEGORY
   // =====================================================
 
@@ -677,6 +974,7 @@ export default function CategoryModal({
         name,
         null,
         mainCategoryIcon,
+        mainCategoryImage,
       );
 
       const items = await fetchCategories();
@@ -686,6 +984,7 @@ export default function CategoryModal({
 
       setMainCategoryName("");
       setMainCategoryIcon(null);
+      setMainCategoryImage(null);
 
       selectMainCategory(fresh);
 
@@ -1188,7 +1487,8 @@ export default function CategoryModal({
               loading ||
               savingOrder ||
               savingCategoryName ||
-              savingCategoryIcon
+              savingCategoryIcon ||
+              savingCategoryImage
             }
             className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 disabled:opacity-40"
           >
@@ -1285,11 +1585,20 @@ export default function CategoryModal({
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 text-xs outline-none focus:border-[#12233F]"
                 />
 
-                <div className="mt-3">
+                <div className="mt-3 space-y-3">
                   <AdminCategoryIconPicker
                     value={mainCategoryIcon}
                     categoryName={mainCategoryName}
                     onChange={setMainCategoryIcon}
+                    onUploadFile={uploadCategoryAsset}
+                    disabled={loading}
+                  />
+
+                  <AdminCategoryImageUploader
+                    value={mainCategoryImage}
+                    categoryName={mainCategoryName}
+                    onChange={setMainCategoryImage}
+                    onUploadFile={uploadCategoryAsset}
                     disabled={loading}
                   />
                 </div>
@@ -1382,6 +1691,7 @@ export default function CategoryModal({
                               value={categoryIconDraft}
                               categoryName={category.name}
                               onChange={setCategoryIconDraft}
+                              onUploadFile={uploadCategoryAsset}
                               disabled={savingCategoryIcon}
                             />
 
@@ -1406,6 +1716,43 @@ export default function CategoryModal({
                                   setCategoryIconDraft(null);
                                 }}
                                 disabled={savingCategoryIcon}
+                                className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-500 disabled:opacity-40"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : editingCategoryImageId === category.id ? (
+                          <div className="min-w-0 flex-1 space-y-2">
+                            <AdminCategoryImageUploader
+                              value={categoryImageDraft}
+                              categoryName={category.name}
+                              onChange={setCategoryImageDraft}
+                              onUploadFile={uploadCategoryAsset}
+                              disabled={savingCategoryImage}
+                            />
+
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleSaveCategoryImage(category)
+                                }
+                                disabled={savingCategoryImage}
+                                className="rounded-lg bg-[#12233F] px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40"
+                              >
+                                {savingCategoryImage
+                                  ? "Saving..."
+                                  : "Save image"}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingCategoryImageId(null);
+                                  setCategoryImageDraft(null);
+                                }}
+                                disabled={savingCategoryImage}
                                 className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-500 disabled:opacity-40"
                               >
                                 Cancel
@@ -1489,12 +1836,44 @@ export default function CategoryModal({
                               />
                             </button>
 
+                            {/* EDIT IMAGE (SLIDER) */}
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingCategoryId(null);
+                                setEditingCategoryIconId(null);
+                                setCategoryIconDraft(null);
+                                setEditingCategoryImageId(category.id);
+                                setCategoryImageDraft(category.image ?? null);
+                                setError("");
+                              }}
+                              disabled={
+                                loading ||
+                                savingOrder ||
+                                savingCategoryName ||
+                                savingCategoryIcon ||
+                                savingCategoryImage
+                              }
+                              aria-label={`Edit ${category.name} slider image`}
+                              title="Edit category slider image"
+                              className={`rounded-lg p-2 disabled:opacity-40 ${
+                                category.image
+                                  ? "text-emerald-600 hover:bg-emerald-50"
+                                  : "text-slate-500 hover:bg-blue-50 hover:text-blue-700"
+                              }`}
+                            >
+                              <ImageIcon size={14} />
+                            </button>
+
                             {/* EDIT ICON */}
 
                             <button
                               type="button"
                               onClick={() => {
                                 setEditingCategoryId(null);
+                                setEditingCategoryImageId(null);
+                                setCategoryImageDraft(null);
                                 setEditingCategoryIconId(category.id);
                                 setCategoryIconDraft(
                                   category.icon ?? null,
@@ -1505,7 +1884,8 @@ export default function CategoryModal({
                                 loading ||
                                 savingOrder ||
                                 savingCategoryName ||
-                                savingCategoryIcon
+                                savingCategoryIcon ||
+                                savingCategoryImage
                               }
                               aria-label={`Edit ${category.name} icon`}
                               title="Edit category icon"
@@ -1521,6 +1901,8 @@ export default function CategoryModal({
                               onClick={() => {
                                 setEditingCategoryIconId(null);
                                 setCategoryIconDraft(null);
+                                setEditingCategoryImageId(null);
+                                setCategoryImageDraft(null);
                                 setEditingCategoryId(category.id);
                                 setCategoryNameDraft(category.name);
                                 setError("");
@@ -1944,7 +2326,8 @@ export default function CategoryModal({
               loading ||
               savingOrder ||
               savingCategoryName ||
-              savingCategoryIcon
+              savingCategoryIcon ||
+              savingCategoryImage
             }
             className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50 disabled:opacity-40"
           >

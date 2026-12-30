@@ -150,6 +150,16 @@ export function getCategoryIconForName(name: string): string {
   );
 }
 
+export function isCustomCategoryIconUrl(icon?: string | null): boolean {
+  if (!icon) return false;
+  const trimmed = icon.trim();
+  return (
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith("/") ||
+    /^data:image\//i.test(trimmed)
+  );
+}
+
 export default function CategoryIcon({
   icon,
   name = "",
@@ -161,6 +171,20 @@ export default function CategoryIcon({
   size?: number;
   className?: string;
 }) {
+  if (isCustomCategoryIconUrl(icon)) {
+    return (
+      <img
+        src={icon!.trim()}
+        alt={name}
+        width={size}
+        height={size}
+        style={{ width: size, height: size }}
+        className={`shrink-0 rounded-sm object-contain ${className ?? ""}`}
+        aria-hidden="true"
+      />
+    );
+  }
+
   const Icon =
     (icon ? CATEGORY_ICONS[icon] : undefined) ??
     CATEGORY_ICONS[getCategoryIconForName(name)] ??
