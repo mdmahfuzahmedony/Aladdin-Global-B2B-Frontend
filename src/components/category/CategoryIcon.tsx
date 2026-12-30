@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -48,6 +49,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   backpack: Backpack,
   "basket-shopping": ShoppingBasket,
   book: BookOpen,
+  "book-open": BookOpen,
   camera: Camera,
   cake: Cake,
   carrot: Carrot,
@@ -60,38 +62,38 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   fish: Fish,
   footprints: Footprints,
   gamepad: Gamepad2,
+  "gamepad-2": Gamepad2,
   gift: Gift,
+  gem: Gem,
   heart: Heart,
+  "heart-pulse": HeartPulse,
+  house: House,
+  home: House,
   laptop: Laptop,
-  "mobile-screen-button": Smartphone,
   milk: Milk,
+  "mobile-screen-button": Smartphone,
+  smartphone: Smartphone,
   music: Music,
   package: Package,
-  snowflake: Snowflake,
   paw: PawPrint,
+  "paw-print": PawPrint,
+  plane: Plane,
+  shirt: Shirt,
+  "shopping-basket": ShoppingBasket,
+  snowflake: Snowflake,
+  sparkles: Sparkles,
   "screwdriver-wrench": Wrench,
   utensils: Utensils,
   watch: Watch,
   wheat: Wheat,
-  shirt: Shirt,
-  smartphone: Smartphone,
-  "shopping-basket": ShoppingBasket,
-  sparkles: Sparkles,
-  "heart-pulse": HeartPulse,
-  house: House,
-  home: House,
-  car: Car,
-  "book-open": BookOpen,
-  dumbbell: Dumbbell,
-  plane: Plane,
-  gem: Gem,
   baby: Baby,
-  "paw-print": PawPrint,
   "briefcase-business": BriefcaseBusiness,
   briefcase: BriefcaseBusiness,
-  wrench: Wrench,
-  "gamepad-2": Gamepad2,
+  dumbbell: Dumbbell,
   "grid-2x2": Grid2X2,
+  wrench: Wrench,
+  car: Car,
+  "shopping-bag": ShoppingBag,
 };
 
 export function getCategoryIconForName(name: string): string {
@@ -101,7 +103,9 @@ export function getCategoryIconForName(name: string): string {
       .replace(/&/g, " and ")
       .replace(/[^a-z0-9\u0980-\u09FF]+/g, " ")
       .trim();
+
   const value = ` ${normalize(name)} `;
+
   const rules: [string[], string][] = [
     [["bread", "breads", "loaf", "loaves", "রুটি"], "wheat"],
     [["bakery", "bakeries", "cake", "cakes", "pastry", "pastries", "বেকারি", "কেক"], "cake"],
@@ -139,7 +143,9 @@ export function getCategoryIconForName(name: string): string {
 
   return (
     rules.find(([keywords]) =>
-      keywords.some((keyword) => value.includes(` ${normalize(keyword)} `)),
+      keywords.some((keyword) =>
+        value.includes(` ${normalize(keyword)} `),
+      ),
     )?.[1] ?? "shopping-bag"
   );
 }
@@ -156,8 +162,15 @@ export default function CategoryIcon({
   className?: string;
 }) {
   const Icon =
-    (icon && icon !== "grid-2x2" ? CATEGORY_ICONS[icon] : undefined) ??
+    (icon ? CATEGORY_ICONS[icon] : undefined) ??
     CATEGORY_ICONS[getCategoryIconForName(name)] ??
     ShoppingBag;
-  return <Icon size={size} className={className} aria-hidden="true" />;
+
+  return (
+    <Icon
+      size={size}
+      className={className}
+      aria-hidden="true"
+    />
+  );
 }
