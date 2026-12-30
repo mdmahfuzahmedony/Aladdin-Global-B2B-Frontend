@@ -447,7 +447,7 @@ export default function GroceryCategoryField({
       </div>
 
       {/* 3. Certification, Shelf Life & Storage */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+      {/* <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="mb-3 flex items-center gap-2 border-b border-slate-100 pb-2">
           <ShieldCheck size={15} className="text-emerald-600" />
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
@@ -520,10 +520,10 @@ export default function GroceryCategoryField({
             className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none transition placeholder:text-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
           />
         </div>
-      </div>
+      </div> */}
 
       {/* 4. Ingredients & Origin */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+      {/* <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="mb-3 flex items-center gap-2 border-b border-slate-100 pb-2">
           <Globe size={15} className="text-emerald-600" />
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
@@ -580,10 +580,10 @@ export default function GroceryCategoryField({
             </div>
           </div>
         </div>
-      </div>
+      </div> */}
 
       {/* 5. Dynamic Custom Specifications */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+      {/* <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
           <div className="flex items-center gap-2">
             <Layers size={15} className="text-emerald-600" />
@@ -639,7 +639,7 @@ export default function GroceryCategoryField({
             ))}
           </div>
         )}
-      </div>
+      </div> */}
     </div>
   );
 }
