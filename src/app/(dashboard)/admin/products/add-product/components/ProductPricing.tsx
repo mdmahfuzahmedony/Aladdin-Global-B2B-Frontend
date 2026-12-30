@@ -279,7 +279,7 @@ export default function ProductPricing({
             {/* =================================================
                 COMMISSION TYPE
             ================================================= */}
-
+{/* 
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                 Commission Type
@@ -309,7 +309,7 @@ export default function ProductPricing({
                   Fixed
                 </option>
               </select>
-            </div>
+            </div> */}
 
             {/* =================================================
                 COMMISSION VALUE
