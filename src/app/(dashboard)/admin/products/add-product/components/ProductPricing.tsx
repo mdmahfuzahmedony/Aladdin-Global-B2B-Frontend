@@ -228,7 +228,7 @@ export default function ProductPricing({
                 MY STORE ONLY
             ================================================= */}
 
-            <div>
+            {/* <div>
               <div className="mb-3">
                 <h3 className="text-xs font-bold text-slate-800">
                   Dropshipping
@@ -253,7 +253,7 @@ export default function ProductPricing({
                   }
                 />
               </div>
-            </div>
+            </div> */}
           </>
         )}
 
@@ -265,7 +265,7 @@ export default function ProductPricing({
         <div className="border-t border-slate-100" />
 
         <div>
-          <div className="mb-3">
+          {/* <div className="mb-3">
             <h3 className="text-xs font-bold text-slate-800">
               Affiliate
             </h3>
@@ -273,7 +273,7 @@ export default function ProductPricing({
             <p className="mt-0.5 text-[10px] text-slate-400">
               Configure affiliate commission
             </p>
-          </div>
+          </div> */}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* =================================================
@@ -316,11 +316,11 @@ export default function ProductPricing({
             ================================================= */}
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              {/* <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                 Commission
-              </label>
+              </label> */}
 
-              <div className="relative">
+              {/* <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
                   {form.affiliateCommissionType ===
                   "PERCENTAGE"
@@ -344,7 +344,7 @@ export default function ProductPricing({
                   placeholder="0.00"
                   className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-7 pr-3 text-xs text-slate-700 outline-none transition placeholder:text-slate-300 focus:border-[#12233F] focus:ring-2 focus:ring-[#12233F]/5"
                 />
-              </div>
+              </div> */}
             </div>
           </div>
         </div>
