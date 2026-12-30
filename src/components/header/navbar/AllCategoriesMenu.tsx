@@ -12,8 +12,9 @@ import {
   Loader2,
 } from "lucide-react";
 
-import CategoryIcon from "@/components/category/CategoryIcon";
+
 import { useLanguage } from "@/context/LanguageContext";
+import CategoryVisual from "@/app/(dashboard)/admin/products/add-product/components/CategoryVisual";
 
 // ======================================================
 // API
@@ -457,9 +458,10 @@ export function AllCategoriesMenu({
       >
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           {depth === 0 && (
-            <CategoryIcon
+            <CategoryVisual
               icon={category.icon}
               name={category.name}
+              image={category.image}
               size={15}
               className="shrink-0 text-[#d6a419]"
             />
@@ -510,7 +512,8 @@ export function AllCategoriesMenu({
         >
           <span className="flex min-w-0 flex-1 items-center gap-2">
             {depth === 0 && (
-              <CategoryIcon
+              <CategoryVisual
+                image={category.image}
                 icon={category.icon}
                 name={category.name}
                 size={17}

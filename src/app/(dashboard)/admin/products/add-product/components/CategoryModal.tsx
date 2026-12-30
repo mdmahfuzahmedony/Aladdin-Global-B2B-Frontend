@@ -17,11 +17,13 @@ import {
   Check,
 } from "lucide-react";
 
-import CategoryIcon from "@/components/category/CategoryIcon";
+
 import {
   FASHION_CATEGORY_TREE_TEXT,
   KIDS_FOOTWEAR_CATEGORY_TREE_TEXT,
 } from "./product-field/Fashion/FashionCategoryTree";
+import CategoryVisual from "./CategoryVisual";
+
 
 type Category = {
   id: string;
@@ -1154,7 +1156,7 @@ export default function CategoryModal({
 
                 <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#12233F]">
-                    <CategoryIcon name={mainCategoryName} size={25} />
+                   <CategoryVisual name={mainCategoryName} image={mainCategoryImage} />
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-slate-700">
