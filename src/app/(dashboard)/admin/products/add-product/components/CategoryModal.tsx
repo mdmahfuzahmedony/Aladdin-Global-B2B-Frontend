@@ -15,6 +15,7 @@ import {
   Trash2,
   Pencil,
   Check,
+  Sparkles,
 } from "lucide-react";
 
 
@@ -22,7 +23,7 @@ import {
   FASHION_CATEGORY_TREE_TEXT,
   KIDS_FOOTWEAR_CATEGORY_TREE_TEXT,
 } from "./product-field/Fashion/FashionCategoryTree";
-import CategoryVisual from "./CategoryVisual";
+import CategoryIcon from "@/components/category/CategoryIcon";
 
 
 type Category = {
@@ -57,6 +58,128 @@ function normalizeCategoryName(name: string) {
     .replace(/&/g, "and")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+
+const CATEGORY_ICON_OPTIONS = [
+  "backpack",
+  "basket-shopping",
+  "book",
+  "camera",
+  "cake",
+  "carrot",
+  "coffee",
+  "cookie",
+  "couch",
+  "cup-soda",
+  "drumstick",
+  "egg",
+  "fish",
+  "footprints",
+  "gamepad",
+  "gift",
+  "gem",
+  "heart",
+  "heart-pulse",
+  "house",
+  "laptop",
+  "milk",
+  "mobile-screen-button",
+  "music",
+  "package",
+  "paw",
+  "plane",
+  "shirt",
+  "shopping-basket",
+  "smartphone",
+  "snowflake",
+  "sparkles",
+  "screwdriver-wrench",
+  "utensils",
+  "watch",
+  "wheat",
+  "baby",
+  "briefcase-business",
+  "dumbbell",
+  "gamepad-2",
+  "grid-2x2",
+  "book-open",
+  "paw-print",
+  "wrench",
+] as const;
+
+function AdminCategoryIconPicker({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: string | null;
+  onChange: (icon: string | null) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-semibold text-slate-700">
+            Select Category Icon
+          </p>
+          <p className="mt-0.5 text-[10px] text-slate-400">
+            Optional · নিজের পছন্দমতো icon নির্বাচন করুন
+          </p>
+        </div>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            disabled={disabled}
+            className="shrink-0 text-[10px] font-semibold text-rose-500 hover:text-rose-700 disabled:opacity-40"
+          >
+            Remove icon
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-7 gap-1.5">
+        {CATEGORY_ICON_OPTIONS.map((iconName) => {
+          const selected = value === iconName;
+          return (
+            <button
+              key={iconName}
+              type="button"
+              title={iconName}
+              aria-label={`Select ${iconName} icon`}
+              aria-pressed={selected}
+              onClick={() => onChange(selected ? null : iconName)}
+              disabled={disabled}
+              className={`flex h-9 items-center justify-center rounded-lg border transition disabled:opacity-40 ${
+                selected
+                  ? "border-[#D6A419] bg-amber-100 text-[#12233F]"
+                  : "border-slate-200 bg-white text-slate-500 hover:border-amber-400"
+              }`}
+            >
+              <CategoryIcon icon={iconName} name="" size={18} />
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-2 flex min-h-8 items-center gap-2 rounded-lg bg-white px-2 py-1.5">
+        {value ? (
+          <>
+            <CategoryIcon icon={value} name="" size={19} />
+            <span className="text-[10px] font-semibold text-slate-600">
+              {value}
+            </span>
+          </>
+        ) : (
+          <span className="text-[10px] text-slate-400">
+            কোনো icon নির্বাচন করা হয়নি · Database-এ null Save হবে
+          </span>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function CategoryImageControl({
@@ -247,6 +370,7 @@ export default function CategoryModal({
   const [categoryPath, setCategoryPath] = useState<PathItem[]>([]);
   const [mainCategoryName, setMainCategoryName] = useState("");
   const [mainCategoryImage, setMainCategoryImage] = useState("");
+  const [mainCategoryIcon, setMainCategoryIcon] = useState<string | null>(null);
   const [subcategoryName, setSubcategoryName] = useState("");
   const [subcategoryImage, setSubcategoryImage] = useState("");
   const [currentCategoryImage, setCurrentCategoryImage] = useState("");
@@ -263,6 +387,9 @@ export default function CategoryModal({
   );
   const [categoryNameDraft, setCategoryNameDraft] = useState("");
   const [savingCategoryName, setSavingCategoryName] = useState(false);
+  const [editingCategoryIconId, setEditingCategoryIconId] = useState<string | null>(null);
+  const [categoryIconDraft, setCategoryIconDraft] = useState<string | null>(null);
+  const [savingCategoryIcon, setSavingCategoryIcon] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [mode, setMode] = useState<Mode>("manual");
@@ -425,12 +552,71 @@ export default function CategoryModal({
     }
   }
 
+  async function handleSaveCategoryIcon(category: Category) {
+    try {
+      setSavingCategoryIcon(true);
+      setError("");
+      setSuccessMessage("");
+
+      const token = await getToken();
+      const response = await fetch(
+        `${apiUrl}/api/categories/${encodeURIComponent(category.id)}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ icon: categoryIconDraft }),
+        },
+      );
+      const result = await response.json();
+
+      if (!response.ok || !result?.success || !result?.data?.id) {
+        throw new Error(result?.error || "Category icon update করা যায়নি।");
+      }
+
+      const updatedCategory = result.data as Category;
+      const updateCategory = (item: Category) =>
+        item.id === updatedCategory.id ? updatedCategory : item;
+
+      setCategories((previous) => previous.map(updateCategory));
+      setCurrentParent((previous) =>
+        previous?.id === updatedCategory.id
+          ? { ...previous, ...updatedCategory }
+          : previous,
+      );
+      setSelectedMainCategory((previous) =>
+        previous?.id === updatedCategory.id
+          ? { ...previous, ...updatedCategory }
+          : previous,
+      );
+      setEditingCategoryIconId(null);
+      setCategoryIconDraft(null);
+      setSuccessMessage(
+        updatedCategory.icon
+          ? `${updatedCategory.name} icon save হয়েছে।`
+          : `${updatedCategory.name} icon remove হয়েছে।`,
+      );
+      onCreated?.();
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Category icon update করা যায়নি।",
+      );
+    } finally {
+      setSavingCategoryIcon(false);
+    }
+  }
+
   function resetModal() {
     setSelectedMainCategory(null);
     setCurrentParent(null);
     setCategoryPath([]);
     setMainCategoryName("");
     setMainCategoryImage("");
+    setMainCategoryIcon(null);
     setSubcategoryName("");
     setSubcategoryImage("");
     setCurrentCategoryImage("");
@@ -444,6 +630,8 @@ export default function CategoryModal({
     setDraggingId(null);
     setEditingCategoryId(null);
     setCategoryNameDraft("");
+    setEditingCategoryIconId(null);
+    setCategoryIconDraft(null);
   }
 
   useEffect(() => {
@@ -460,7 +648,7 @@ export default function CategoryModal({
   }, [open]);
 
   function handleClose() {
-    if (loading || savingOrder || savingCategoryName) return;
+    if (loading || savingOrder || savingCategoryName || savingCategoryIcon) return;
     resetModal();
     onClose();
   }
@@ -481,6 +669,7 @@ export default function CategoryModal({
     name: string,
     parentId: string | null,
     image?: string,
+    icon?: string | null,
   ) {
     const token = await getToken();
 
@@ -490,7 +679,12 @@ export default function CategoryModal({
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ name, parentId, image }),
+      body: JSON.stringify({
+        name,
+        parentId,
+        image: image || null,
+        icon: parentId === null ? icon ?? null : null,
+      }),
     });
 
     const result = await response.json();
@@ -676,12 +870,18 @@ export default function CategoryModal({
         return;
       }
 
-      const created = await createOneCategory(name, null, mainCategoryImage);
+      const created = await createOneCategory(
+        name,
+        null,
+        mainCategoryImage,
+        mainCategoryIcon,
+      );
       const items = await fetchCategories();
       const fresh = items.find((item) => item.id === created.id) ?? created;
 
       setMainCategoryName("");
       setMainCategoryImage("");
+      setMainCategoryIcon(null);
       selectMainCategory(fresh);
       onCreated?.();
     } catch (err) {
@@ -1154,18 +1354,12 @@ export default function CategoryModal({
                   )}
                 </div>
 
-                <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#12233F]">
-                   <CategoryVisual name={mainCategoryName} image={mainCategoryImage} />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-slate-700">
-                      Automatic Category Icon
-                    </p>
-                    <p className="mt-1 text-[11px] text-slate-500">
-                      Icon category name অনুযায়ী তৈরি হবে।
-                    </p>
-                  </div>
+                <div className="mt-3">
+                  <AdminCategoryIconPicker
+                    value={mainCategoryIcon}
+                    onChange={setMainCategoryIcon}
+                    disabled={loading}
+                  />
                 </div>
 
                 <button
@@ -1234,7 +1428,36 @@ export default function CategoryModal({
                           onSaved={handleCategoryImageSaved}
                         />
 
-                        {editingCategoryId === category.id ? (
+                        {editingCategoryIconId === category.id ? (
+                          <div className="min-w-0 flex-1 space-y-2">
+                            <AdminCategoryIconPicker
+                              value={categoryIconDraft}
+                              onChange={setCategoryIconDraft}
+                              disabled={savingCategoryIcon}
+                            />
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => void handleSaveCategoryIcon(category)}
+                                disabled={savingCategoryIcon}
+                                className="rounded-lg bg-[#12233F] px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40"
+                              >
+                                {savingCategoryIcon ? "Saving..." : "Save icon"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingCategoryIconId(null);
+                                  setCategoryIconDraft(null);
+                                }}
+                                disabled={savingCategoryIcon}
+                                className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-500 disabled:opacity-40"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : editingCategoryId === category.id ? (
                           <form
                             onSubmit={(event) => {
                               event.preventDefault();
@@ -1298,6 +1521,25 @@ export default function CategoryModal({
                             <button
                               type="button"
                               onClick={() => {
+                                setEditingCategoryId(null);
+                                setEditingCategoryIconId(category.id);
+                                setCategoryIconDraft(category.icon ?? null);
+                                setError("");
+                              }}
+                              disabled={
+                                loading || savingOrder || savingCategoryName || savingCategoryIcon
+                              }
+                              aria-label={`Edit ${category.name} icon`}
+                              title="Edit category icon"
+                              className="rounded-lg p-2 text-slate-500 hover:bg-amber-50 hover:text-amber-700 disabled:opacity-40"
+                            >
+                              <Sparkles size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingCategoryIconId(null);
+                                setCategoryIconDraft(null);
                                 setEditingCategoryId(category.id);
                                 setCategoryNameDraft(category.name);
                                 setError("");
