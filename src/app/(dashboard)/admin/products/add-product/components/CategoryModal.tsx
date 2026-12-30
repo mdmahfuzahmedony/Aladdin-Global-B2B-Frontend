@@ -649,7 +649,7 @@ export default function CategoryModal({
     const formData = new FormData();
     formData.append("file", file);
 
-    const response = await fetch(`${API_URL}/api/upload/category-image`, {
+    const response = await fetch(`${API_URL}/api/uploads/category-image`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
