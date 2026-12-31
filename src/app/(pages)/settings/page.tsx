@@ -102,7 +102,7 @@ async function readResponse(response: Response) {
     throw new Error(
       payload?.message ||
         payload?.error ||
-        `Request failed (${response.status})`,
+        `অনুরোধ ব্যর্থ হয়েছে (${response.status})`,
     );
   }
 
@@ -155,7 +155,9 @@ export default function AccountSettingsPage() {
       ]);
 
     if (!divisionResponse.ok || !districtResponse.ok || !upazilaResponse.ok) {
-      throw new Error("Location JSON লোড হয়নি। public/Data ফোল্ডার চেক করো।");
+      throw new Error(
+        "এলাকার তথ্য (JSON) লোড হয়নি। public/Data ফোল্ডার চেক করো।",
+      );
     }
 
     const [divisionData, districtData, upazilaData] = await Promise.all([
@@ -169,7 +171,7 @@ export default function AccountSettingsPage() {
       !Array.isArray(districtData) ||
       !Array.isArray(upazilaData)
     ) {
-      throw new Error("Location JSON ফাইলের format সঠিক নয়।");
+      throw new Error("এলাকার JSON ফাইলের ফরম্যাট সঠিক নয়।");
     }
 
     setDivisions(divisionData);
@@ -204,7 +206,7 @@ export default function AccountSettingsPage() {
       } = await appAuth.getAuthUser();
 
       if (authUserError) throw authUserError;
-      if (!authUser) throw new Error("Authenticated user পাওয়া যায়নি।");
+      if (!authUser) throw new Error("লগইন করা ব্যবহারকারী পাওয়া যায়নি।");
 
       // Supabase-এর login provider শনাক্ত করা
       const providers: string[] =
@@ -283,9 +285,10 @@ export default function AccountSettingsPage() {
       setSelectedUpazilaId(matchedUpazila ? String(matchedUpazila.id) : "");
     } catch (error) {
       console.error("Load Settings Error:", error);
-      toast.error(error instanceof Error
+      toast.error(
+        error instanceof Error
           ? error.message
-          : "Settings লোড করতে সমস্যা হয়েছে।",
+          : "সেটিংস লোড করতে সমস্যা হয়েছে।",
       );
     } finally {
       setLoading(false);
@@ -400,12 +403,13 @@ export default function AccountSettingsPage() {
       });
 
       await readResponse(response);
-      toast.success("Profile এবং Address সফলভাবে সংরক্ষণ করা হয়েছে।");
+      toast.success("প্রোফাইল ও ঠিকানা সফলভাবে সংরক্ষণ করা হয়েছে।");
     } catch (error) {
       console.error("Save Profile Error:", error);
-      toast.error(error instanceof Error
+      toast.error(
+        error instanceof Error
           ? error.message
-          : "Profile save করতে সমস্যা হয়েছে।",
+          : "প্রোফাইল সংরক্ষণ করতে সমস্যা হয়েছে।",
       );
     } finally {
       setSavingProfile(false);
@@ -414,27 +418,27 @@ export default function AccountSettingsPage() {
 
   async function handleChangePassword() {
     if (loginMethod !== "password") {
-      toast.warning("এই login method-এর জন্য password পরিবর্তন উপলভ্য নয়।");
+      toast.warning("এই লগইন পদ্ধতিতে পাসওয়ার্ড পরিবর্তন করা যায় না।");
       return;
     }
 
     if (!currentPassword || !newPassword || !confirmPassword) {
-      toast.warning("সব password field পূরণ করো।");
+      toast.warning("সব পাসওয়ার্ড ঘর পূরণ করো।");
       return;
     }
 
     if (newPassword.length < 8) {
-      toast.warning("নতুন password কমপক্ষে ৮ অক্ষরের হতে হবে।");
+      toast.warning("নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।");
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      toast.warning("New Password এবং Confirm Password মিলছে না।");
+      toast.warning("নতুন পাসওয়ার্ড ও নিশ্চিত পাসওয়ার্ড মিলছে না।");
       return;
     }
 
     if (currentPassword === newPassword) {
-      toast.warning("নতুন password আগের password থেকে আলাদা হতে হবে।");
+      toast.warning("নতুন পাসওয়ার্ড আগের পাসওয়ার্ড থেকে আলাদা হতে হবে।");
       return;
     }
 
@@ -447,12 +451,13 @@ export default function AccountSettingsPage() {
       setNewPassword("");
       setConfirmPassword("");
 
-      toast.success("Password সফলভাবে পরিবর্তন হয়েছে।");
+      toast.success("পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।");
     } catch (error) {
       console.error("Change Password Error:", error);
-      toast.error(error instanceof Error
+      toast.error(
+        error instanceof Error
           ? error.message
-          : "Password পরিবর্তন করতে সমস্যা হয়েছে।",
+          : "পাসওয়ার্ড পরিবর্তন করতে সমস্যা হয়েছে।",
       );
     } finally {
       setChangingPassword(false);
@@ -489,13 +494,14 @@ export default function AccountSettingsPage() {
       await readResponse(response);
       await appAuth.signOut();
 
-      toast.info("তোমার অ্যাকাউন্ট মুছে ফেলা হয়েছে।");
+      toast.info("তোমার অ্যাকাউন্ট ডিলিট করা হয়েছে।");
       window.location.href = "/sign-in";
     } catch (error) {
       console.error("Delete Account Error:", error);
-      toast.error(error instanceof Error
+      toast.error(
+        error instanceof Error
           ? error.message
-          : "অ্যাকাউন্ট মুছতে সমস্যা হয়েছে।",
+          : "অ্যাকাউন্ট ডিলিট করতে সমস্যা হয়েছে।",
       );
     } finally {
       setDeletingAccount(false);
@@ -507,7 +513,7 @@ export default function AccountSettingsPage() {
       <div className="flex min-h-[600px] items-center justify-center bg-slate-50">
         <div className="flex items-center gap-2 text-sm text-slate-600">
           <Loader2 className="h-5 w-5 animate-spin" />
-          Loading settings...
+          সেটিংস লোড হচ্ছে...
         </div>
       </div>
     );
@@ -518,10 +524,10 @@ export default function AccountSettingsPage() {
       <div className="mx-auto max-w-[1200px]">
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-[#12233F]">
-            Account Settings
+            অ্যাকাউন্ট সেটিংস
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Manage your account information and preferences.
+            তোমার অ্যাকাউন্টের তথ্য ও পছন্দ এখান থেকে ম্যানেজ করো।
           </p>
         </div>
 
@@ -530,32 +536,32 @@ export default function AccountSettingsPage() {
             <SidebarButton
               active={activeTab === "profile"}
               icon={<User className="h-4 w-4" />}
-              label="Profile"
+              label="প্রোফাইল"
               onClick={() => setActiveTab("profile")}
             />
 
             <SidebarButton
               active={activeTab === "address"}
               icon={<MapPin className="h-4 w-4" />}
-              label="Address"
+              label="ঠিকানা"
               onClick={() => setActiveTab("address")}
             />
 
             <SidebarButton
               active={activeTab === "security"}
               icon={<Shield className="h-4 w-4" />}
-              label="Security"
+              label="নিরাপত্তা"
               onClick={() => setActiveTab("security")}
             />
 
             <button
               type="button"
               disabled
-              title="Notifications আপাতত বন্ধ রাখা হয়েছে"
+              title="নোটিফিকেশন আপাতত বন্ধ রাখা হয়েছে"
               className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-slate-400 opacity-60"
             >
               <Bell className="h-4 w-4" />
-              Notifications (Coming Soon)
+              নোটিফিকেশন (শীঘ্রই আসছে)
             </button>
 
             <button
@@ -571,7 +577,7 @@ export default function AccountSettingsPage() {
               }`}
             >
               <Trash2 className="h-4 w-4" />
-              Delete Account
+              অ্যাকাউন্ট ডিলিট
             </button>
           </div>
 
@@ -579,26 +585,26 @@ export default function AccountSettingsPage() {
             {activeTab === "profile" && (
               <section>
                 <SectionHeader
-                  title="Profile Information"
-                  description="Update your basic account information."
+                  title="প্রোফাইলের তথ্য"
+                  description="তোমার অ্যাকাউন্টের মূল তথ্য আপডেট করো।"
                 />
 
                 <div className="grid gap-5 md:grid-cols-2">
                   <InputField
-                    label="Full Name"
+                    label="পূর্ণ নাম"
                     value={profile.fullName}
                     onChange={(value) => handleProfileChange("fullName", value)}
                   />
 
                   <InputField
-                    label="Email"
+                    label="ইমেইল"
                     type="email"
                     value={profile.email}
                     onChange={(value) => handleProfileChange("email", value)}
                   />
 
                   <InputField
-                    label="Phone"
+                    label="ফোন নম্বর"
                     value={profile.phone}
                     onChange={(value) => handleProfileChange("phone", value)}
                   />
@@ -606,7 +612,7 @@ export default function AccountSettingsPage() {
 
                 <SaveButton
                   loading={savingProfile}
-                  text="Save Changes"
+                  text="পরিবর্তন সংরক্ষণ করো"
                   onClick={handleSaveProfile}
                 />
               </section>
@@ -615,24 +621,24 @@ export default function AccountSettingsPage() {
             {activeTab === "address" && (
               <section>
                 <SectionHeader
-                  title="Address Information"
-                  description="Choose your location and save your address."
+                  title="ঠিকানার তথ্য"
+                  description="তোমার এলাকা বেছে নিয়ে ঠিকানা সংরক্ষণ করো।"
                 />
 
                 <div className="grid gap-5 md:grid-cols-2">
                   <SelectField
-                    label="Division"
+                    label="বিভাগ"
                     value={selectedDivisionId}
                     onChange={handleDivisionChange}
                     options={divisions.map((item) => ({
                       id: String(item.id),
                       label: displayName(item),
                     }))}
-                    placeholder="Select Division"
+                    placeholder="বিভাগ নির্বাচন করো"
                   />
 
                   <SelectField
-                    label="District"
+                    label="জেলা"
                     value={selectedDistrictId}
                     onChange={handleDistrictChange}
                     disabled={!selectedDivisionId}
@@ -640,11 +646,11 @@ export default function AccountSettingsPage() {
                       id: String(item.id),
                       label: displayName(item),
                     }))}
-                    placeholder="Select District"
+                    placeholder="জেলা নির্বাচন করো"
                   />
 
                   <SelectField
-                    label="Upazila"
+                    label="উপজেলা"
                     value={selectedUpazilaId}
                     onChange={handleUpazilaChange}
                     disabled={!selectedDistrictId}
@@ -652,19 +658,19 @@ export default function AccountSettingsPage() {
                       id: String(item.id),
                       label: displayName(item),
                     }))}
-                    placeholder="Select Upazila"
+                    placeholder="উপজেলা নির্বাচন করো"
                   />
 
                   <InputField
-                    label="Area"
+                    label="এলাকা"
                     value={profile.area}
-                    placeholder="Your area"
+                    placeholder="তোমার এলাকার নাম"
                     onChange={(value) => handleProfileChange("area", value)}
                   />
 
                   <div className="md:col-span-2">
                     <label className="mb-2 block text-sm font-medium text-slate-700">
-                      Full Address
+                      সম্পূর্ণ ঠিকানা
                     </label>
                     <textarea
                       value={profile.address}
@@ -672,7 +678,7 @@ export default function AccountSettingsPage() {
                         handleProfileChange("address", event.target.value)
                       }
                       rows={4}
-                      placeholder="House, road, village, landmark..."
+                      placeholder="বাড়ি, রাস্তা, গ্রাম, ল্যান্ডমার্ক..."
                       className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#D6A419] focus:ring-1 focus:ring-[#D6A419]"
                     />
                   </div>
@@ -680,7 +686,7 @@ export default function AccountSettingsPage() {
 
                 <SaveButton
                   loading={savingProfile}
-                  text="Save Address"
+                  text="ঠিকানা সংরক্ষণ করো"
                   onClick={handleSaveProfile}
                 />
               </section>
@@ -689,8 +695,8 @@ export default function AccountSettingsPage() {
             {activeTab === "security" && (
               <section>
                 <SectionHeader
-                  title="Security"
-                  description="Manage your account login security."
+                  title="নিরাপত্তা"
+                  description="তোমার অ্যাকাউন্টের লগইন নিরাপত্তা ম্যানেজ করো।"
                 />
 
                 <div className="mb-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -703,7 +709,7 @@ export default function AccountSettingsPage() {
 
                     <div className="flex-1">
                       <h3 className="font-medium text-slate-800">
-                        Login Method
+                        লগইন পদ্ধতি
                       </h3>
 
                       {loginMethod === "google" ? (
@@ -715,17 +721,17 @@ export default function AccountSettingsPage() {
 
                           <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700">
                             <CheckCircle2 className="h-4 w-4" />
-                            Connected with Google
+                            Google-এর সঙ্গে সংযুক্ত
                           </div>
                         </>
                       ) : loginMethod === "password" ? (
                         <p className="mt-1 text-sm leading-6 text-slate-500">
-                          তুমি Email/Password দিয়ে লগইন করেছ। নিচে পাসওয়ার্ড
-                          পরিবর্তন করতে পারবে।
+                          তুমি ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করেছ। নিচে
+                          পাসওয়ার্ড পরিবর্তন করতে পারবে।
                         </p>
                       ) : (
                         <p className="mt-1 text-sm leading-6 text-slate-500">
-                          এই login method-এর জন্য পাসওয়ার্ড পরিবর্তন এখানে
+                          এই লগইন পদ্ধতির জন্য পাসওয়ার্ড পরিবর্তন এখানে
                           উপলভ্য নয়।
                         </p>
                       )}
@@ -737,7 +743,7 @@ export default function AccountSettingsPage() {
                   <>
                     <div className="mb-6">
                       <h3 className="font-semibold text-[#12233F]">
-                        Change Password
+                        পাসওয়ার্ড পরিবর্তন
                       </h3>
                       <p className="mt-1 text-sm text-slate-500">
                         নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।
@@ -752,31 +758,31 @@ export default function AccountSettingsPage() {
                       }}
                     >
                       <PasswordField
-                        label="Current Password"
+                        label="বর্তমান পাসওয়ার্ড"
                         value={currentPassword}
                         onChange={setCurrentPassword}
                         visible={showPasswords}
                         autoComplete="current-password"
-                        placeholder="Enter current password"
+                        placeholder="বর্তমান পাসওয়ার্ড লেখো"
                       />
 
                       <PasswordField
-                        label="New Password"
+                        label="নতুন পাসওয়ার্ড"
                         value={newPassword}
                         onChange={setNewPassword}
                         visible={showPasswords}
                         autoComplete="new-password"
-                        placeholder="At least 8 characters"
+                        placeholder="কমপক্ষে ৮ অক্ষর"
                         minLength={8}
                       />
 
                       <PasswordField
-                        label="Confirm New Password"
+                        label="নতুন পাসওয়ার্ড নিশ্চিত করো"
                         value={confirmPassword}
                         onChange={setConfirmPassword}
                         visible={showPasswords}
                         autoComplete="new-password"
-                        placeholder="Enter new password again"
+                        placeholder="নতুন পাসওয়ার্ড আবার লেখো"
                         minLength={8}
                       />
 
@@ -789,7 +795,7 @@ export default function AccountSettingsPage() {
                           }
                           className="h-4 w-4 accent-[#12233F]"
                         />
-                        Show passwords
+                        পাসওয়ার্ড দেখাও
                       </label>
 
                       <div className="flex justify-end">
@@ -805,8 +811,8 @@ export default function AccountSettingsPage() {
                           )}
 
                           {changingPassword
-                            ? "Changing Password..."
-                            : "Change Password"}
+                            ? "পাসওয়ার্ড পরিবর্তন হচ্ছে..."
+                            : "পাসওয়ার্ড পরিবর্তন করো"}
                         </button>
                       </div>
                     </form>
@@ -818,8 +824,8 @@ export default function AccountSettingsPage() {
             {activeTab === "delete" && (
               <section>
                 <SectionHeader
-                  title="Delete Account"
-                  description="Permanently delete your account."
+                  title="অ্যাকাউন্ট ডিলিট"
+                  description="তোমার অ্যাকাউন্ট স্থায়ীভাবে ডিলিট করো।"
                 />
 
                 <div className="rounded-xl border border-red-200 bg-red-50 p-5">
@@ -828,10 +834,10 @@ export default function AccountSettingsPage() {
 
                     <div>
                       <h3 className="font-medium text-red-700">
-                        Account deletion
+                        অ্যাকাউন্ট ডিলিট করা
                       </h3>
                       <p className="mt-1 text-sm leading-6 text-red-600">
-                        এই কাজটি স্থায়ী। অ্যাকাউন্ট মুছে ফেললে তোমার তথ্য ও
+                        এই কাজটি স্থায়ী। অ্যাকাউন্ট ডিলিট করলে তোমার তথ্য ও
                         অ্যাকাউন্টে প্রবেশের সুযোগ হারাতে পারো।
                       </p>
                     </div>
@@ -839,7 +845,7 @@ export default function AccountSettingsPage() {
 
                   {confirmDelete && (
                     <p className="mt-4 text-sm font-medium text-red-700">
-                      তুমি কি নিশ্চিত যে অ্যাকাউন্টটি স্থায়ীভাবে মুছতে চাও?
+                      তুমি কি নিশ্চিত যে অ্যাকাউন্টটি স্থায়ীভাবে ডিলিট করতে চাও?
                     </p>
                   )}
 
@@ -851,7 +857,7 @@ export default function AccountSettingsPage() {
                         disabled={deletingAccount}
                         className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                       >
-                        Cancel
+                        বাতিল
                       </button>
                     )}
 
@@ -868,10 +874,10 @@ export default function AccountSettingsPage() {
                       )}
 
                       {deletingAccount
-                        ? "Deleting..."
+                        ? "ডিলিট হচ্ছে..."
                         : confirmDelete
-                          ? "Confirm Delete"
-                          : "Delete My Account"}
+                          ? "ডিলিট নিশ্চিত করো"
+                          : "আমার অ্যাকাউন্ট ডিলিট করো"}
                     </button>
                   </div>
                 </div>
@@ -1058,7 +1064,7 @@ function SaveButton({
         ) : (
           <Save className="h-4 w-4" />
         )}
-        {loading ? "Saving..." : text}
+        {loading ? "সংরক্ষণ হচ্ছে..." : text}
       </button>
     </div>
   );
