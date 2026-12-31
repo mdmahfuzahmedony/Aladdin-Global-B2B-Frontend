@@ -263,34 +263,7 @@ export default function CustomerBilling({
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* CUSTOMER INFORMATION */}
-      <section className={card}>
-        <h2 className="text-lg font-bold text-[#12233f]">
-          Customer Information
-        </h2>
-
-        <p className="mb-6 mt-1 text-sm text-slate-500">
-          তোমার যোগাযোগের তথ্য দাও।
-        </p>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label="Full Name"
-            placeholder="Enter your full name"
-            icon={<User size={17} />}
-            value={formData.fullName}
-            onChange={(fullName) => update({ fullName })}
-          />
-
-          <Input
-            label="Phone Number"
-            placeholder="01XXXXXXXXX"
-            type="tel"
-            icon={<Phone size={17} />}
-            value={formData.phone}
-            onChange={(phone) => update({ phone })}
-          />
-        </div>
-      </section>
+   
 
       {/* DELIVERY ADDRESS */}
       <section className={card}>
@@ -317,16 +290,6 @@ export default function CustomerBilling({
           onSelect={handleSavedAddressSelect}
         />
 
-        {!showAddressForm && (
-          <button
-            type="button"
-            onClick={handleAddNewAddress}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-amber-400 bg-amber-50 px-4 py-3 text-sm font-bold text-[#12233f] transition hover:bg-amber-100"
-          >
-            <Plus size={18} />
-            Add New Address
-          </button>
-        )}
 
         {locationError && (
           <p className="mb-4 mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
