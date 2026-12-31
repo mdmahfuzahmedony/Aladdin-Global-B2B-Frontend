@@ -12,6 +12,7 @@ import {
 } from "@/lib/delivery-schedule";
 import SavedAddresses from "./SavedAddresses";
 
+
 export type CustomerShippingData = {
   fullName: string;
   phone: string;
@@ -24,9 +25,15 @@ export type CustomerShippingData = {
   deliveryTimeSlot: DeliveryTimeSlot;
 };
 
-type Place = { id: string; name: string; bn_name: string; division_id?: string; district_id?: string };
+export type Place = {
+  id: string;
+  name: string;
+  bn_name?: string;
+  division_id?: string;
+  district_id?: string;
+};
 
-type FormData = {
+export type BillingFormData = {
   fullName: string;
   phone: string;
   divisionId: string;
@@ -62,7 +69,7 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
   const [loadingLocations, setLoadingLocations] = useState(true);
   const [locationError, setLocationError] = useState("");
   const [currentTime, setCurrentTime] = useState(() => new Date());
-  const [formData, setFormData] = useState<FormData>({
+  const [formData, setFormData] = useState<BillingFormData>({
     fullName: "",
     phone: "",
     divisionId: "",
@@ -114,7 +121,7 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
   const deliveryDateOptions = getDeliveryDateOptions();
   const availableDeliverySlots = getAvailableDeliverySlots(formData.deliveryDate, currentTime);
 
-  const update = (values: Partial<FormData>) => setFormData((current) => ({ ...current, ...values }));
+  const update = (values: Partial<BillingFormData>) => setFormData((current) => ({ ...current, ...values }));
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

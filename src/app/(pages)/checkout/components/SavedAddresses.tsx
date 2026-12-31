@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import * as appAuth from "@/lib/auth-session";
+import type { BillingFormData, Place } from "./CustomerBilling";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
@@ -21,12 +22,11 @@ const ADDRESSES_URL = `${API_BASE}/api/customers/addresses`;
 
 const PHONE_PATTERN = /^(?:\+?88)?01[3-9]\d{8}$/;
 
-type Place = {
-  id: string | number;
-  name: string;
-  bn_name?: string;
-  division_id?: string | number;
-  district_id?: string | number;
+export type SavedAddressesProps = {
+  divisions: Place[];
+  districts: Place[];
+  upazilas: Place[];
+  onSelect: (values: Partial<BillingFormData>) => void;
 };
 
 type Address = {
@@ -94,7 +94,7 @@ function labelText(label: string) {
 
 async function request(
   url: string,
-  init: { method?: string; body?: string } = {},
+  init: { method?: string; body?: string; headers?: Record<string, string> } = {},
 ) {
   const {
     data: { session },
@@ -107,12 +107,24 @@ async function request(
   }
 
   const headers: Record<string, string> = {
+    ...(init.headers || {}),
     Authorization: `Bearer ${session.access_token}`,
   };
-  if (init.body) headers["Content-Type"] = "application/json";
+  if (init.body && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json";
+  }
 
-  const response = await fetch(url, { ...init, headers, cache: "no-store" });
+  const response = await fetch(url, {
+    method: init.method,
+    body: init.body,
+    headers,
+    cache: "no-store",
+  });
   const payload = await response.json().catch(() => ({}));
+
+  if (response.status === 401) {
+    throw new Error("সেশনের মেয়াদ শেষ হয়েছে। আবার লগইন করো।");
+  }
 
   if (!response.ok || payload?.success === false) {
     throw new Error(
@@ -125,14 +137,21 @@ async function request(
   return payload;
 }
 
-export default function AddressBook() {
+export default function SavedAddresses({
+  divisions: propDivisions,
+  districts: propDistricts,
+  upazilas: propUpazilas,
+  onSelect,
+}: SavedAddressesProps) {
   const [addresses, setAddresses] = useState<Address[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [locationError, setLocationError] = useState("");
 
-  const [divisions, setDivisions] = useState<Place[]>([]);
-  const [districts, setDistricts] = useState<Place[]>([]);
-  const [upazilas, setUpazilas] = useState<Place[]>([]);
+  const [fallbackDivisions, setFallbackDivisions] = useState<Place[]>([]);
+  const [fallbackDistricts, setFallbackDistricts] = useState<Place[]>([]);
+  const [fallbackUpazilas, setFallbackUpazilas] = useState<Place[]>([]);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -144,8 +163,40 @@ export default function AddressBook() {
 
   const formRef = useRef<HTMLFormElement | null>(null);
 
+  const divisions = propDivisions.length > 0 ? propDivisions : fallbackDivisions;
+  const districts = propDistricts.length > 0 ? propDistricts : fallbackDistricts;
+  const upazilas = propUpazilas.length > 0 ? propUpazilas : fallbackUpazilas;
+
   const locationsReady =
     divisions.length > 0 && districts.length > 0 && upazilas.length > 0;
+
+  const applyAddressToBilling = useCallback(
+    (item: Address) => {
+      const division = findPlace(divisions, item.division);
+      const divisionId = division ? String(division.id) : "";
+
+      const district = findPlace(
+        districts.filter((entry) => String(entry.division_id) === divisionId),
+        item.district,
+      );
+      const districtId = district ? String(district.id) : "";
+
+      const upazila = findPlace(
+        upazilas.filter((entry) => String(entry.district_id) === districtId),
+        item.upazila,
+      );
+
+      onSelect({
+        fullName: item.fullName,
+        phone: item.phone,
+        divisionId,
+        districtId,
+        upazilaId: upazila ? String(upazila.id) : "",
+        fullAddress: [item.address, item.area].filter(Boolean).join(", "),
+      });
+    },
+    [divisions, districts, upazilas, onSelect],
+  );
 
   const loadAddresses = useCallback(async () => {
     try {
@@ -158,9 +209,10 @@ export default function AddressBook() {
           : [];
 
       // ডিফল্ট ঠিকানা সবার আগে
-      setAddresses(
-        [...list].sort((a, b) => Number(b.isDefault) - Number(a.isDefault)),
+      const sorted = [...list].sort(
+        (a, b) => Number(b.isDefault) - Number(a.isDefault),
       );
+      setAddresses(sorted);
     } catch (error) {
       console.error("Load Addresses Error:", error);
       setLoadError(
@@ -178,10 +230,19 @@ export default function AddressBook() {
   }, [loadAddresses]);
 
   useEffect(() => {
+    if (
+      propDivisions.length > 0 &&
+      propDistricts.length > 0 &&
+      propUpazilas.length > 0
+    ) {
+      return;
+    }
+
     let cancelled = false;
 
     async function loadLocations() {
       try {
+        setLocationError("");
         const responses = await Promise.all(
           ["divisions", "districts", "upazilas"].map((name) =>
             fetch(`/Data/${name}.json`, { cache: "no-store" }),
@@ -207,13 +268,13 @@ export default function AddressBook() {
         }
 
         if (cancelled) return;
-        setDivisions(divisionData);
-        setDistricts(districtData);
-        setUpazilas(upazilaData);
+        setFallbackDivisions(divisionData);
+        setFallbackDistricts(districtData);
+        setFallbackUpazilas(upazilaData);
       } catch (error) {
         console.error("Load Locations Error:", error);
         if (!cancelled) {
-          toast.error(
+          setLocationError(
             error instanceof Error
               ? error.message
               : "এলাকার তথ্য লোড করতে সমস্যা হয়েছে।",
@@ -226,7 +287,7 @@ export default function AddressBook() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [propDivisions.length, propDistricts.length, propUpazilas.length]);
 
   useEffect(() => {
     if (formOpen) {
@@ -374,6 +435,7 @@ export default function AddressBook() {
   }
 
   async function handleSetDefault(item: Address) {
+    if (busyId) return;
     try {
       setBusyId(item.id);
 
@@ -397,6 +459,7 @@ export default function AddressBook() {
   }
 
   async function handleDelete(item: Address) {
+    if (busyId) return;
     try {
       setBusyId(item.id);
 
@@ -404,6 +467,7 @@ export default function AddressBook() {
 
       toast.success("ঠিকানা ডিলিট করা হয়েছে।");
       setConfirmDeleteId(null);
+      if (selectedId === item.id) setSelectedId(null);
       if (editingId === item.id) closeForm();
       await loadAddresses();
     } catch (error) {
@@ -419,14 +483,14 @@ export default function AddressBook() {
   }
 
   return (
-    <section>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <section className="mb-6">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[#12233F]">
+          <h3 className="text-base font-semibold text-[#12233F]">
             সেভ করা ঠিকানা
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            একাধিক ঠিকানা সেভ করো। চেকআউটে এখান থেকেই বেছে নিতে পারবে।
+          </h3>
+          <p className="mt-0.5 text-xs text-slate-500">
+            যেকোনো কার্ডে ক্লিক করলে নিচের চেকআউট ফর্মে ঠিকানা বসে যাবে।
           </p>
         </div>
 
@@ -435,13 +499,19 @@ export default function AddressBook() {
             type="button"
             onClick={openAddForm}
             disabled={!locationsReady}
-            className="flex items-center gap-2 rounded-xl bg-[#12233F] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#1a3155] disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex items-center gap-1.5 rounded-xl bg-[#12233F] px-3.5 py-2 text-xs font-medium text-white transition hover:bg-[#1a3155] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5" />
             নতুন ঠিকানা যোগ করো
           </button>
         )}
       </div>
+
+      {locationError && (
+        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          {locationError}
+        </div>
+      )}
 
       {formOpen && (
         <form
@@ -449,9 +519,9 @@ export default function AddressBook() {
           onSubmit={handleSubmit}
           className="mb-6 rounded-xl border border-slate-200 bg-slate-50 p-5"
         >
-          <h3 className="mb-4 font-semibold text-[#12233F]">
+          <h4 className="mb-4 font-semibold text-[#12233F]">
             {editingId ? "ঠিকানা এডিট করো" : "নতুন ঠিকানা"}
-          </h3>
+          </h4>
 
           <div className="grid gap-4 md:grid-cols-2">
             <SelectField
@@ -579,7 +649,7 @@ export default function AddressBook() {
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 py-8 text-sm text-slate-600">
+        <div className="flex items-center gap-2 py-6 text-sm text-slate-600">
           <Loader2 className="h-5 w-5 animate-spin" />
           ঠিকানা লোড হচ্ছে...
         </div>
@@ -599,7 +669,7 @@ export default function AddressBook() {
         </div>
       ) : addresses.length === 0 ? (
         !formOpen && (
-          <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 px-4 py-10 text-center">
+          <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center">
             <MapPin className="mb-2 h-6 w-6 text-slate-400" />
             <p className="text-sm text-slate-500">
               এখনো কোনো ঠিকানা সেভ করা নেই। উপরের বাটন দিয়ে প্রথম ঠিকানা
@@ -608,18 +678,25 @@ export default function AddressBook() {
           </div>
         )
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           {addresses.map((item) => {
             const busy = busyId === item.id;
             const confirming = confirmDeleteId === item.id;
+            const isSelected = selectedId === item.id;
 
             return (
               <div
                 key={item.id}
-                className={`rounded-xl border p-4 ${
-                  item.isDefault
-                    ? "border-amber-400 bg-amber-50/40"
-                    : "border-slate-200 bg-white"
+                onClick={() => {
+                  setSelectedId(item.id);
+                  applyAddressToBilling(item);
+                }}
+                className={`cursor-pointer rounded-xl border p-4 transition ${
+                  isSelected
+                    ? "border-[#12233F] bg-slate-50 ring-2 ring-[#12233F]/15"
+                    : item.isDefault
+                      ? "border-amber-400 bg-amber-50/40"
+                      : "border-slate-200 bg-white hover:border-slate-300"
                 }`}
               >
                 <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -631,6 +708,12 @@ export default function AddressBook() {
                     <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       ডিফল্ট
+                    </span>
+                  )}
+
+                  {isSelected && (
+                    <span className="rounded-full bg-[#12233F] px-2.5 py-0.5 text-xs font-semibold text-white">
+                      নির্বাচিত
                     </span>
                   )}
                 </div>
@@ -648,7 +731,10 @@ export default function AddressBook() {
                 </p>
 
                 {confirming ? (
-                  <div className="mt-4 rounded-lg bg-red-50 p-3">
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="mt-4 rounded-lg bg-red-50 p-3"
+                  >
                     <p className="text-sm font-medium text-red-700">
                       এই ঠিকানা ডিলিট করতে চাও?
                     </p>
@@ -656,7 +742,7 @@ export default function AddressBook() {
                       <button
                         type="button"
                         onClick={() => void handleDelete(item)}
-                        disabled={busy}
+                        disabled={busy || Boolean(busyId)}
                         className="flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-60"
                       >
                         {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -665,7 +751,7 @@ export default function AddressBook() {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        disabled={busy}
+                        disabled={busy || Boolean(busyId)}
                         className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                       >
                         বাতিল
@@ -673,12 +759,15 @@ export default function AddressBook() {
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="mt-4 flex flex-wrap gap-2"
+                  >
                     {!item.isDefault && (
                       <button
                         type="button"
                         onClick={() => void handleSetDefault(item)}
-                        disabled={busy}
+                        disabled={Boolean(busyId)}
                         className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                       >
                         {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -689,7 +778,7 @@ export default function AddressBook() {
                     <button
                       type="button"
                       onClick={() => openEditForm(item)}
-                      disabled={busy || !locationsReady}
+                      disabled={Boolean(busyId) || !locationsReady}
                       className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -699,7 +788,7 @@ export default function AddressBook() {
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(item.id)}
-                      disabled={busy}
+                      disabled={Boolean(busyId)}
                       className="flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-60"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
