@@ -1,9 +1,10 @@
+
 "use client";
 
 import { toast } from "react-toastify";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { CalendarDays, MapPin, User, Phone } from "lucide-react";
+import { CalendarDays, MapPin, User, Phone, Plus, X } from "lucide-react";
 import {
   getAvailableDeliverySlots,
   formatDeliveryDate,
@@ -11,7 +12,6 @@ import {
   type DeliveryTimeSlot,
 } from "@/lib/delivery-schedule";
 import SavedAddresses from "./SavedAddresses";
-
 
 export type CustomerShippingData = {
   fullName: string;
@@ -47,14 +47,22 @@ export type BillingFormData = {
 
 type CustomerBillingProps = {
   onShippingChange: (data: CustomerShippingData) => void;
-  onDeliveryScheduleChange: (deliveryDate: string, deliveryTimeSlot: DeliveryTimeSlot | "") => void;
+  onDeliveryScheduleChange: (
+    deliveryDate: string,
+    deliveryTimeSlot: DeliveryTimeSlot | ""
+  ) => void;
 };
 
-const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6";
+const card =
+  "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6";
+
 const labelClass = "mb-1.5 block text-sm font-semibold text-slate-700";
+
 const fieldClass =
   "w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-amber-500 focus:ring-4 focus:ring-amber-50 disabled:cursor-not-allowed disabled:bg-slate-50";
+
 const muted = "rounded-xl bg-slate-50 p-3 text-sm text-slate-500";
+
 const choice = (active: boolean) =>
   `rounded-xl border px-3 py-3 transition ${
     active
@@ -62,14 +70,21 @@ const choice = (active: boolean) =>
       : "border-slate-200 bg-white text-slate-700 hover:border-amber-300"
   }`;
 
-export default function CustomerBilling({ onShippingChange, onDeliveryScheduleChange }: CustomerBillingProps) {
+export default function CustomerBilling({
+  onShippingChange,
+  onDeliveryScheduleChange,
+}: CustomerBillingProps) {
   const [divisions, setDivisions] = useState<Place[]>([]);
   const [districts, setDistricts] = useState<Place[]>([]);
   const [upazilas, setUpazilas] = useState<Place[]>([]);
+
   const [loadingLocations, setLoadingLocations] = useState(true);
   const [locationError, setLocationError] = useState("");
-  const [hasSavedAddresses, setHasSavedAddresses] = useState(false);
+
+  const [showAddressForm, setShowAddressForm] = useState(false);
+
   const [currentTime, setCurrentTime] = useState(() => new Date());
+
   const [formData, setFormData] = useState<BillingFormData>({
     fullName: "",
     phone: "",
@@ -88,11 +103,18 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
     async function loadLocations() {
       try {
         const responses = await Promise.all(
-          ["divisions", "districts", "upazilas"].map((name) => fetch(`/Data/${name}.json`)),
+          ["divisions", "districts", "upazilas"].map((name) =>
+            fetch(`/Data/${name}.json`)
+          )
         );
-        if (responses.some((response) => !response.ok)) throw new Error("Location JSON ফাইল লোড করা যায়নি।");
 
-        const [divisionData, districtData, upazilaData] = await Promise.all(responses.map((r) => r.json()));
+        if (responses.some((response) => !response.ok)) {
+          throw new Error("Location JSON ফাইল লোড করা যায়নি।");
+        }
+
+        const [divisionData, districtData, upazilaData] =
+          await Promise.all(responses.map((response) => response.json()));
+
         if (cancelled) return;
 
         setDivisions(divisionData);
@@ -100,38 +122,86 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
         setUpazilas(upazilaData);
       } catch (error) {
         console.error("LOCATION LOAD ERROR:", error);
-        if (!cancelled) setLocationError("ঠিকানার তালিকা লোড হয়নি। JSON ফাইলের path যাচাই করো।");
+
+        if (!cancelled) {
+          setLocationError(
+            "ঠিকানার তালিকা লোড হয়নি। JSON ফাইলের path যাচাই করো।"
+          );
+        }
       } finally {
         if (!cancelled) setLoadingLocations(false);
       }
     }
 
     loadLocations();
+
     return () => {
       cancelled = true;
     };
   }, []);
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => setCurrentTime(new Date()), 30_000);
+    const intervalId = window.setInterval(
+      () => setCurrentTime(new Date()),
+      30_000
+    );
+
     return () => window.clearInterval(intervalId);
   }, []);
 
-  const filteredDistricts = districts.filter((item) => item.division_id === formData.divisionId);
-  const filteredUpazilas = upazilas.filter((item) => item.district_id === formData.districtId);
-  const deliveryDateOptions = getDeliveryDateOptions();
-  const availableDeliverySlots = getAvailableDeliverySlots(formData.deliveryDate, currentTime);
+  const filteredDistricts = districts.filter(
+    (item) => item.division_id === formData.divisionId
+  );
 
-  const update = useCallback((values: Partial<BillingFormData>) => {
+  const filteredUpazilas = upazilas.filter(
+    (item) => item.district_id === formData.districtId
+  );
+
+  const deliveryDateOptions = getDeliveryDateOptions();
+
+  const availableDeliverySlots = getAvailableDeliverySlots(
+    formData.deliveryDate,
+    currentTime
+  );
+
+  const update = (values: Partial<BillingFormData>) => {
     setFormData((current) => ({ ...current, ...values }));
-  }, []);
+  };
+
+  // নতুন Address Form খোলার সময় আগের Address-এর তথ্য পরিষ্কার হবে
+  function handleAddNewAddress() {
+    update({
+      divisionId: "",
+      districtId: "",
+      upazilaId: "",
+      fullAddress: "",
+      postalCode: "",
+    });
+
+    setShowAddressForm(true);
+  }
+
+  // Saved Address নির্বাচন করলে ফর্ম বন্ধ হবে
+  function handleSavedAddressSelect(values: Partial<BillingFormData>) {
+    update(values);
+    setShowAddressForm(false);
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const division = divisions.find((item) => item.id === formData.divisionId);
-    const district = districts.find((item) => item.id === formData.districtId);
-    const upazila = upazilas.find((item) => item.id === formData.upazilaId);
+    const division = divisions.find(
+      (item) => item.id === formData.divisionId
+    );
+
+    const district = districts.find(
+      (item) => item.id === formData.districtId
+    );
+
+    const upazila = upazilas.find(
+      (item) => item.id === formData.upazilaId
+    );
+
     const slot = formData.deliveryTimeSlot;
 
     if (
@@ -145,7 +215,9 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
       !upazila ||
       !formData.fullAddress.trim()
     ) {
-      toast.info("নাম, ফোন, delivery date, time slot এবং সম্পূর্ণ Delivery Address পূরণ করো।");
+      toast.info(
+        "নাম, ফোন, delivery date, time slot এবং সম্পূর্ণ Delivery Address পূরণ করো।"
+      );
       return;
     }
 
@@ -164,23 +236,51 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {/* CUSTOMER INFORMATION */}
       <section className={card}>
-        <h2 className="text-lg font-bold text-[#12233f]">Customer Information</h2>
-        <p className="mb-6 mt-1 text-sm text-slate-500">তোমার যোগাযোগের তথ্য দাও।</p>
+        <h2 className="text-lg font-bold text-[#12233f]">
+          Customer Information
+        </h2>
+
+        <p className="mb-6 mt-1 text-sm text-slate-500">
+          তোমার যোগাযোগের তথ্য দাও।
+        </p>
+
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Full Name" placeholder="Enter your full name" icon={<User size={17} />} value={formData.fullName} onChange={(fullName) => update({ fullName })} />
-          <Input label="Phone Number" placeholder="01XXXXXXXXX" type="tel" icon={<Phone size={17} />} value={formData.phone} onChange={(phone) => update({ phone })} />
+          <Input
+            label="Full Name"
+            placeholder="Enter your full name"
+            icon={<User size={17} />}
+            value={formData.fullName}
+            onChange={(fullName) => update({ fullName })}
+          />
+
+          <Input
+            label="Phone Number"
+            placeholder="01XXXXXXXXX"
+            type="tel"
+            icon={<Phone size={17} />}
+            value={formData.phone}
+            onChange={(phone) => update({ phone })}
+          />
         </div>
       </section>
 
+      {/* DELIVERY DATE & TIME */}
       <section className={card}>
         <div className="mb-5 flex items-start gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
             <CalendarDays size={19} />
           </div>
+
           <div>
-            <h2 className="text-lg font-bold text-[#12233f]">Delivery Date & Time Slot</h2>
-            <p className="mt-1 text-sm text-slate-500">আজ থেকে পরবর্তী ৫ দিনের মধ্যে delivery date বেছে নাও।</p>
+            <h2 className="text-lg font-bold text-[#12233f]">
+              Delivery Date & Time Slot
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              আজ থেকে পরবর্তী ৫ দিনের মধ্যে delivery date বেছে নাও।
+            </p>
           </div>
         </div>
 
@@ -192,23 +292,40 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
               aria-pressed={formData.deliveryDate === date}
               onClick={() => {
                 update({ deliveryDate: date });
-                onDeliveryScheduleChange(date, formData.deliveryTimeSlot);
+                onDeliveryScheduleChange(
+                  date,
+                  formData.deliveryTimeSlot
+                );
               }}
-              className={`text-left ${choice(formData.deliveryDate === date)}`}
+              className={`text-left ${choice(
+                formData.deliveryDate === date
+              )}`}
             >
               <span className="block text-xs text-slate-500">
-                {date === deliveryDateOptions[0] ? "Today" : formatDeliveryDate(date).split(",")[0]}
+                {date === deliveryDateOptions[0]
+                  ? "Today"
+                  : formatDeliveryDate(date).split(",")[0]}
               </span>
+
               <span className="mt-1 block text-sm font-semibold">
-                {formatDeliveryDate(date).split(",").slice(1).join(",").trim()}
+                {formatDeliveryDate(date)
+                  .split(",")
+                  .slice(1)
+                  .join(",")
+                  .trim()}
               </span>
             </button>
           ))}
         </div>
 
-        <p className="mb-2 mt-5 text-sm font-semibold text-slate-700">Select a time slot</p>
+        <p className="mb-2 mt-5 text-sm font-semibold text-slate-700">
+          Select a time slot
+        </p>
+
         {!formData.deliveryDate ? (
-          <p className={muted}>Time slot বেছে নেওয়ার আগে delivery date নির্বাচন করো।</p>
+          <p className={muted}>
+            Time slot বেছে নেওয়ার আগে delivery date নির্বাচন করো।
+          </p>
         ) : availableDeliverySlots.length > 0 ? (
           <div className="grid gap-2 sm:grid-cols-3">
             {availableDeliverySlots.map((slot) => (
@@ -218,86 +335,203 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
                 aria-pressed={formData.deliveryTimeSlot === slot.value}
                 onClick={() => {
                   update({ deliveryTimeSlot: slot.value });
-                  onDeliveryScheduleChange(formData.deliveryDate, slot.value);
+                  onDeliveryScheduleChange(
+                    formData.deliveryDate,
+                    slot.value
+                  );
                 }}
-                className={`text-sm font-semibold ${choice(formData.deliveryTimeSlot === slot.value)}`}
+                className={`text-sm font-semibold ${choice(
+                  formData.deliveryTimeSlot === slot.value
+                )}`}
               >
                 {slot.label}
               </button>
             ))}
           </div>
         ) : (
-          <p className={muted}>এই date-এর আর কোনো delivery time slot পাওয়া যাচ্ছে না। অন্য date বেছে নাও।</p>
+          <p className={muted}>
+            এই date-এর আর কোনো delivery time slot পাওয়া যাচ্ছে না।
+            অন্য date বেছে নাও।
+          </p>
         )}
-        <p className="mt-3 text-xs leading-5 text-slate-500">নির্বাচিত time slot শুরুর অন্তত ১ ঘণ্টা আগে order করতে হবে।</p>
+
+        <p className="mt-3 text-xs leading-5 text-slate-500">
+          নির্বাচিত time slot শুরুর অন্তত ১ ঘণ্টা আগে order করতে হবে।
+        </p>
       </section>
 
+      {/* DELIVERY ADDRESS */}
       <section className={card}>
         <div className="mb-6 flex items-start gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
             <MapPin size={19} />
           </div>
+
           <div>
-            <h2 className="text-lg font-bold text-[#12233f]">Delivery Address</h2>
-            <p className="mt-1 text-sm text-slate-500">কোথায় অর্ডারটি পৌঁছে দিতে হবে?</p>
+            <h2 className="text-lg font-bold text-[#12233f]">
+              Delivery Address
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              কোথায় অর্ডারটি পৌঁছে দিতে হবে?
+            </p>
           </div>
         </div>
 
+        {/* SAVED ADDRESS CARDS */}
         <SavedAddresses
           divisions={divisions}
           districts={districts}
           upazilas={upazilas}
-          onSelect={update}
-          onAddressesLoaded={setHasSavedAddresses}
+          onSelect={handleSavedAddressSelect}
         />
 
-        {locationError && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{locationError}</p>}
+        {/* ADD NEW ADDRESS BUTTON */}
+        {!showAddressForm && (
+          <button
+            type="button"
+            onClick={handleAddNewAddress}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-amber-400 bg-amber-50 px-4 py-3 text-sm font-bold text-[#12233f] transition hover:bg-amber-100"
+          >
+            <Plus size={18} />
+            Add New Address
+          </button>
+        )}
 
-        {!hasSavedAddresses && <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+        {locationError && (
+          <p className="mb-4 mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+            {locationError}
+          </p>
+        )}
+
+        {/* ADDRESS FORM - ONLY WHEN ADD NEW ADDRESS IS CLICKED */}
+        {showAddressForm && (
+          <div className="mt-5 space-y-4 rounded-2xl border border-amber-200 bg-amber-50/40 p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-[#12233f]">
+                  Add New Delivery Address
+                </h3>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  তোমার নতুন delivery location-এর তথ্য দাও।
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowAddressForm(false)}
+                aria-label="Close address form"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select
+                label="Division"
+                placeholder={
+                  loadingLocations
+                    ? "Loading divisions..."
+                    : "Select Division"
+                }
+                value={formData.divisionId}
+                onChange={(divisionId) =>
+                  update({
+                    divisionId,
+                    districtId: "",
+                    upazilaId: "",
+                  })
+                }
+                options={divisions}
+                disabled={loadingLocations}
+              />
+
+              <Select
+                label="District"
+                placeholder={
+                  formData.divisionId
+                    ? "Select District"
+                    : "Select Division First"
+                }
+                value={formData.districtId}
+                onChange={(districtId) =>
+                  update({
+                    districtId,
+                    upazilaId: "",
+                  })
+                }
+                options={filteredDistricts}
+                disabled={
+                  loadingLocations || !formData.divisionId
+                }
+              />
+            </div>
+
             <Select
-              label="Division"
-              placeholder={loadingLocations ? "Loading divisions..." : "Select Division"}
-              value={formData.divisionId}
-              onChange={(divisionId) => update({ divisionId, districtId: "", upazilaId: "" })}
-              options={divisions}
-              disabled={loadingLocations}
+              label="Thana / Upazila"
+              placeholder={
+                formData.districtId
+                  ? "Select Thana / Upazila"
+                  : "Select District First"
+              }
+              value={formData.upazilaId}
+              onChange={(upazilaId) => update({ upazilaId })}
+              options={filteredUpazilas}
+              disabled={
+                loadingLocations || !formData.districtId
+              }
             />
-            <Select
-              label="District"
-              placeholder={formData.divisionId ? "Select District" : "Select Division First"}
-              value={formData.districtId}
-              onChange={(districtId) => update({ districtId, upazilaId: "" })}
-              options={filteredDistricts}
-              disabled={loadingLocations || !formData.divisionId}
-            />
-          </div>
 
-          <Select
-            label="Thana / Upazila"
-            placeholder={formData.districtId ? "Select Thana / Upazila" : "Select District First"}
-            value={formData.upazilaId}
-            onChange={(upazilaId) => update({ upazilaId })}
-            options={filteredUpazilas}
-            disabled={loadingLocations || !formData.districtId}
-          />
+            <div>
+              <label className={labelClass}>Full Address</label>
 
-          <div>
-            <label className={labelClass}>Full Address</label>
-            <textarea
-              required
-              rows={3}
-              value={formData.fullAddress}
-              onChange={(e) => update({ fullAddress: e.target.value })}
-              placeholder="House, Road, Area, Village / Ward"
-              className={`${fieldClass} resize-none py-3`}
-            />
+              <textarea
+                required
+                rows={3}
+                value={formData.fullAddress}
+                onChange={(event) =>
+                  update({ fullAddress: event.target.value })
+                }
+                placeholder="House, Road, Area, Village / Ward"
+                className={`${fieldClass} resize-none py-3`}
+              />
+            </div>
+
+            <div>
+              <label className={labelClass}>
+                Postal Code (Optional)
+              </label>
+
+              <input
+                type="text"
+                value={formData.postalCode}
+                onChange={(event) =>
+                  update({ postalCode: event.target.value })
+                }
+                placeholder="Enter postal code"
+                className={`${fieldClass} h-11`}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAddressForm(false)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+            >
+              Cancel
+            </button>
           </div>
-        </div>}
+        )}
       </section>
 
+      {/* CONTINUE */}
       <div className="flex justify-end">
-        <button type="submit" className="rounded-xl bg-[#12233f] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-slate-800">
+        <button
+          type="submit"
+          className="rounded-xl bg-[#12233f] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-slate-800"
+        >
           Save & Continue
         </button>
       </div>
@@ -305,30 +539,75 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
   );
 }
 
-function Input({ label, placeholder, type = "text", icon, value, onChange }: {
-  label: string; placeholder: string; type?: string; icon: ReactNode; value: string; onChange: (value: string) => void;
+function Input({
+  label,
+  placeholder,
+  type = "text",
+  icon,
+  value,
+  onChange,
+}: {
+  label: string;
+  placeholder: string;
+  type?: string;
+  icon: ReactNode;
+  value: string;
+  onChange: (value: string) => void;
 }) {
   return (
     <div>
       <label className={labelClass}>{label}</label>
+
       <div className="relative">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">{icon}</span>
-        <input type={type} required value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={`${fieldClass} h-11 pl-10`} />
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+          {icon}
+        </span>
+
+        <input
+          type={type}
+          required
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          className={`${fieldClass} h-11 pl-10`}
+        />
       </div>
     </div>
   );
 }
 
-function Select({ label, placeholder, options, value, onChange, disabled }: {
-  label: string; placeholder: string; options: Place[]; value: string; onChange: (value: string) => void; disabled: boolean;
+function Select({
+  label,
+  placeholder,
+  options,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  placeholder: string;
+  options: Place[];
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
 }) {
   return (
     <div>
       <label className={labelClass}>{label}</label>
-      <select required value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} className={`${fieldClass} h-11`}>
+
+      <select
+        required
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+        className={`${fieldClass} h-11`}
+      >
         <option value="">{placeholder}</option>
+
         {options.map((option) => (
-          <option key={option.id} value={option.id}>{option.name}</option>
+          <option key={option.id} value={option.id}>
+            {option.name}
+          </option>
         ))}
       </select>
     </div>
