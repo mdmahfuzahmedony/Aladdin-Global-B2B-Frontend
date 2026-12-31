@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from "react-toastify";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { CalendarDays, MapPin, User, Phone } from "lucide-react";
 import {
@@ -68,6 +68,7 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
   const [upazilas, setUpazilas] = useState<Place[]>([]);
   const [loadingLocations, setLoadingLocations] = useState(true);
   const [locationError, setLocationError] = useState("");
+  const [hasSavedAddresses, setHasSavedAddresses] = useState(false);
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [formData, setFormData] = useState<BillingFormData>({
     fullName: "",
@@ -121,7 +122,9 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
   const deliveryDateOptions = getDeliveryDateOptions();
   const availableDeliverySlots = getAvailableDeliverySlots(formData.deliveryDate, currentTime);
 
-  const update = (values: Partial<BillingFormData>) => setFormData((current) => ({ ...current, ...values }));
+  const update = useCallback((values: Partial<BillingFormData>) => {
+    setFormData((current) => ({ ...current, ...values }));
+  }, []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -240,11 +243,17 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
           </div>
         </div>
 
-        <SavedAddresses divisions={divisions} districts={districts} upazilas={upazilas} onSelect={update} />
+        <SavedAddresses
+          divisions={divisions}
+          districts={districts}
+          upazilas={upazilas}
+          onSelect={update}
+          onAddressesLoaded={setHasSavedAddresses}
+        />
 
         {locationError && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{locationError}</p>}
 
-        <div className="space-y-4">
+        {!hasSavedAddresses && <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Select
               label="Division"
@@ -284,7 +293,7 @@ export default function CustomerBilling({ onShippingChange, onDeliveryScheduleCh
               className={`${fieldClass} resize-none py-3`}
             />
           </div>
-        </div>
+        </div>}
       </section>
 
       <div className="flex justify-end">
