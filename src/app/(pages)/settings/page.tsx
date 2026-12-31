@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import { changePassword } from "@/lib/auth-helpers";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import {
   User,
   MapPin,
@@ -19,6 +19,12 @@ import {
   Eye,
   EyeOff,
   CheckCircle2,
+  Plus,
+  Pencil,
+  Star,
+  Home,
+  BriefcaseBusiness,
+  X,
 } from "lucide-react";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -80,6 +86,23 @@ type ProfileState = {
 
 type LoginMethod = "google" | "password" | "other";
 
+type AddressType = "Home" | "Office" | "Other";
+
+type SavedAddress = {
+  id: string;
+  fullName: string;
+  phone: string;
+  division: string;
+  district: string;
+  upazila: string;
+  area: string;
+  address: string;
+  type: AddressType;
+  isDefault: boolean;
+};
+
+type AddressFormState = Omit<SavedAddress, "id" | "isDefault">;
+
 function normalize(value?: string | null) {
   return (value || "").trim().toLocaleLowerCase();
 }
@@ -129,10 +152,6 @@ export default function AccountSettingsPage() {
   const [districts, setDistricts] = useState<District[]>([]);
   const [upazilas, setUpazilas] = useState<Upazila[]>([]);
 
-  const [selectedDivisionId, setSelectedDivisionId] = useState("");
-  const [selectedDistrictId, setSelectedDistrictId] = useState("");
-  const [selectedUpazilaId, setSelectedUpazilaId] = useState("");
-
   const [loginMethod, setLoginMethod] = useState<LoginMethod>("other");
 
   const [loading, setLoading] = useState(true);
@@ -145,6 +164,24 @@ export default function AccountSettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
   const [showPasswords, setShowPasswords] = useState(false);
+
+  // Multiple address management is frontend-only for now.
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [showAddressForm, setShowAddressForm] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [addressForm, setAddressForm] = useState<AddressFormState>({
+    fullName: "",
+    phone: "",
+    division: "",
+    district: "",
+    upazila: "",
+    area: "",
+    address: "",
+    type: "Home",
+  });
+  const [addressDivisionId, setAddressDivisionId] = useState("");
+  const [addressDistrictId, setAddressDistrictId] = useState("");
+  const [addressUpazilaId, setAddressUpazilaId] = useState("");
 
   const loadLocationData = useCallback(async () => {
     const [divisionResponse, districtResponse, upazilaResponse] =
@@ -252,37 +289,25 @@ export default function AccountSettingsPage() {
         address: customer.address || "",
       });
 
-      const locationData = await loadLocationData();
+      // Legacy single customer address is shown as the initial frontend card.
+      if (customer.address || customer.area || savedDivision || savedDistrict) {
+        setSavedAddresses([
+          {
+            id: "legacy-default-address",
+            fullName: user.fullName || customer.fullName || "",
+            phone: user.phone || customer.phone || "",
+            division: savedDivision,
+            district: savedDistrict,
+            upazila: savedUpazila,
+            area: customer.area || "",
+            address: customer.address || "",
+            type: "Home",
+            isDefault: true,
+          },
+        ]);
+      }
 
-      const matchedDivision = locationData.divisions.find((item) =>
-        matchesName(item, savedDivision),
-      );
-
-      const divisionId = matchedDivision ? String(matchedDivision.id) : "";
-
-      setSelectedDivisionId(divisionId);
-
-      const matchedDistrict = matchedDivision
-        ? locationData.districts.find(
-            (item) =>
-              String(item.division_id) === divisionId &&
-              matchesName(item, savedDistrict),
-          )
-        : undefined;
-
-      const districtId = matchedDistrict ? String(matchedDistrict.id) : "";
-
-      setSelectedDistrictId(districtId);
-
-      const matchedUpazila = matchedDistrict
-        ? locationData.upazilas.find(
-            (item) =>
-              String(item.district_id) === districtId &&
-              matchesName(item, savedUpazila),
-          )
-        : undefined;
-
-      setSelectedUpazilaId(matchedUpazila ? String(matchedUpazila.id) : "");
+      await loadLocationData();
     } catch (error) {
       console.error("Load Settings Error:", error);
       toast.error(
@@ -299,21 +324,19 @@ export default function AccountSettingsPage() {
     void loadSettings();
   }, [loadSettings]);
 
-  const filteredDistricts = useMemo(() => {
-    if (!selectedDivisionId) return [];
-
+  const addressDistrictOptions = useMemo(() => {
+    if (!addressDivisionId) return [];
     return districts.filter(
-      (district) => String(district.division_id) === selectedDivisionId,
+      (district) => String(district.division_id) === addressDivisionId,
     );
-  }, [districts, selectedDivisionId]);
+  }, [districts, addressDivisionId]);
 
-  const filteredUpazilas = useMemo(() => {
-    if (!selectedDistrictId) return [];
-
+  const addressUpazilaOptions = useMemo(() => {
+    if (!addressDistrictId) return [];
     return upazilas.filter(
-      (upazila) => String(upazila.district_id) === selectedDistrictId,
+      (upazila) => String(upazila.district_id) === addressDistrictId,
     );
-  }, [upazilas, selectedDistrictId]);
+  }, [upazilas, addressDistrictId]);
 
   function displayName(item: { name: string; bn_name?: string }) {
     return item.bn_name ? `${item.bn_name} (${item.name})` : item.name;
@@ -326,14 +349,40 @@ export default function AccountSettingsPage() {
     }));
   }
 
-  function handleDivisionChange(divisionId: string) {
-    const division = divisions.find((item) => String(item.id) === divisionId);
+  function resetAddressForm() {
+    setAddressForm({
+      fullName: profile.fullName,
+      phone: profile.phone,
+      division: "",
+      district: "",
+      upazila: "",
+      area: "",
+      address: "",
+      type: "Home",
+    });
+    setAddressDivisionId("");
+    setAddressDistrictId("");
+    setAddressUpazilaId("");
+    setEditingAddressId(null);
+    setShowAddressForm(false);
+  }
 
-    setSelectedDivisionId(divisionId);
-    setSelectedDistrictId("");
-    setSelectedUpazilaId("");
+  function startAddAddress() {
+    resetAddressForm();
+    setAddressForm((previous) => ({
+      ...previous,
+      fullName: profile.fullName,
+      phone: profile.phone,
+    }));
+    setShowAddressForm(true);
+  }
 
-    setProfile((previous) => ({
+  function handleAddressDivisionChange(id: string) {
+    const division = divisions.find((item) => String(item.id) === id);
+    setAddressDivisionId(id);
+    setAddressDistrictId("");
+    setAddressUpazilaId("");
+    setAddressForm((previous) => ({
       ...previous,
       division: division?.name || "",
       district: "",
@@ -341,32 +390,100 @@ export default function AccountSettingsPage() {
     }));
   }
 
-  function handleDistrictChange(districtId: string) {
-    const district = filteredDistricts.find(
-      (item) => String(item.id) === districtId,
-    );
-
-    setSelectedDistrictId(districtId);
-    setSelectedUpazilaId("");
-
-    setProfile((previous) => ({
+  function handleAddressDistrictChange(id: string) {
+    const district = addressDistrictOptions.find((item) => String(item.id) === id);
+    setAddressDistrictId(id);
+    setAddressUpazilaId("");
+    setAddressForm((previous) => ({
       ...previous,
       district: district?.name || "",
       upazila: "",
     }));
   }
 
-  function handleUpazilaChange(upazilaId: string) {
-    const upazila = filteredUpazilas.find(
-      (item) => String(item.id) === upazilaId,
-    );
-
-    setSelectedUpazilaId(upazilaId);
-
-    setProfile((previous) => ({
+  function handleAddressUpazilaChange(id: string) {
+    const upazila = addressUpazilaOptions.find((item) => String(item.id) === id);
+    setAddressUpazilaId(id);
+    setAddressForm((previous) => ({
       ...previous,
       upazila: upazila?.name || "",
     }));
+  }
+
+  function startEditAddress(address: SavedAddress) {
+    const division = divisions.find((item) => matchesName(item, address.division));
+    const divisionId = division ? String(division.id) : "";
+    const district = districts.find(
+      (item) => String(item.division_id) === divisionId && matchesName(item, address.district),
+    );
+    const districtId = district ? String(district.id) : "";
+    const upazila = upazilas.find(
+      (item) => String(item.district_id) === districtId && matchesName(item, address.upazila),
+    );
+
+    setAddressForm({
+      fullName: address.fullName,
+      phone: address.phone,
+      division: address.division,
+      district: address.district,
+      upazila: address.upazila,
+      area: address.area,
+      address: address.address,
+      type: address.type,
+    });
+    setAddressDivisionId(divisionId);
+    setAddressDistrictId(districtId);
+    setAddressUpazilaId(upazila ? String(upazila.id) : "");
+    setEditingAddressId(address.id);
+    setShowAddressForm(true);
+  }
+
+  function handleSaveAddress(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!addressForm.fullName.trim() || !addressForm.phone.trim() || !addressForm.division || !addressForm.district || !addressForm.address.trim()) {
+      toast.warning("নাম, ফোন নম্বর, বিভাগ, জেলা ও সম্পূর্ণ ঠিকানা পূরণ করো।");
+      return;
+    }
+
+    const editing = editingAddressId !== null;
+    const nextAddress: SavedAddress = {
+      ...addressForm,
+      id: editingAddressId || `address-${Date.now()}`,
+      isDefault: editing
+        ? Boolean(savedAddresses.find((item) => item.id === editingAddressId)?.isDefault)
+        : savedAddresses.length === 0,
+    };
+
+    const nextAddresses = editing
+      ? savedAddresses.map((item) => item.id === editingAddressId ? nextAddress : item)
+      : [...savedAddresses, nextAddress];
+
+    setSavedAddresses(nextAddresses);
+    console.log(editing ? "[Address Updated]" : "[Address Added]", nextAddress);
+    console.log("[All Addresses]", nextAddresses);
+    toast.success(editing ? "ঠিকানা আপডেট হয়েছে।" : "নতুন ঠিকানা যোগ হয়েছে।");
+    resetAddressForm();
+  }
+
+  function handleSetDefaultAddress(id: string) {
+    const nextAddresses = savedAddresses.map((item) => ({
+      ...item,
+      isDefault: item.id === id,
+    }));
+    setSavedAddresses(nextAddresses);
+    console.log("[Default Address Changed]", nextAddresses);
+    toast.success("ডিফল্ট ঠিকানা পরিবর্তন হয়েছে।");
+  }
+
+  function handleDeleteAddress(id: string) {
+    const nextAddresses = savedAddresses.filter((item) => item.id !== id);
+    if (savedAddresses.find((item) => item.id === id)?.isDefault && nextAddresses.length > 0) {
+      nextAddresses[0] = { ...nextAddresses[0], isDefault: true };
+    }
+    setSavedAddresses(nextAddresses);
+    console.log("[Address Deleted]", id);
+    console.log("[All Addresses]", nextAddresses);
+    toast.success("ঠিকানা মুছে ফেলা হয়েছে।");
   }
 
   async function handleSaveProfile() {
@@ -403,7 +520,7 @@ export default function AccountSettingsPage() {
       });
 
       await readResponse(response);
-      toast.success("প্রোফাইল ও ঠিকানা সফলভাবে সংরক্ষণ করা হয়েছে।");
+      toast.success("প্রোফাইল সফলভাবে সংরক্ষণ করা হয়েছে।");
     } catch (error) {
       console.error("Save Profile Error:", error);
       toast.error(
@@ -620,75 +737,97 @@ export default function AccountSettingsPage() {
 
             {activeTab === "address" && (
               <section>
-                <SectionHeader
-                  title="ঠিকানার তথ্য"
-                  description="তোমার এলাকা বেছে নিয়ে ঠিকানা সংরক্ষণ করো।"
-                />
-
-                <div className="grid gap-5 md:grid-cols-2">
-                  <SelectField
-                    label="বিভাগ"
-                    value={selectedDivisionId}
-                    onChange={handleDivisionChange}
-                    options={divisions.map((item) => ({
-                      id: String(item.id),
-                      label: displayName(item),
-                    }))}
-                    placeholder="বিভাগ নির্বাচন করো"
-                  />
-
-                  <SelectField
-                    label="জেলা"
-                    value={selectedDistrictId}
-                    onChange={handleDistrictChange}
-                    disabled={!selectedDivisionId}
-                    options={filteredDistricts.map((item) => ({
-                      id: String(item.id),
-                      label: displayName(item),
-                    }))}
-                    placeholder="জেলা নির্বাচন করো"
-                  />
-
-                  <SelectField
-                    label="উপজেলা"
-                    value={selectedUpazilaId}
-                    onChange={handleUpazilaChange}
-                    disabled={!selectedDistrictId}
-                    options={filteredUpazilas.map((item) => ({
-                      id: String(item.id),
-                      label: displayName(item),
-                    }))}
-                    placeholder="উপজেলা নির্বাচন করো"
-                  />
-
-                  <InputField
-                    label="এলাকা"
-                    value={profile.area}
-                    placeholder="তোমার এলাকার নাম"
-                    onChange={(value) => handleProfileChange("area", value)}
-                  />
-
-                  <div className="md:col-span-2">
-                    <label className="mb-2 block text-sm font-medium text-slate-700">
-                      সম্পূর্ণ ঠিকানা
-                    </label>
-                    <textarea
-                      value={profile.address}
-                      onChange={(event) =>
-                        handleProfileChange("address", event.target.value)
-                      }
-                      rows={4}
-                      placeholder="বাড়ি, রাস্তা, গ্রাম, ল্যান্ডমার্ক..."
-                      className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#D6A419] focus:ring-1 focus:ring-[#D6A419]"
-                    />
+                <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="text-lg font-semibold text-[#12233F]">আমার ডেলিভারি ঠিকানা</h2>
+                    <p className="mt-1 text-sm text-slate-500">তোমার একাধিক ঠিকানা যোগ করো এবং অর্ডারের সময় ব্যবহার করার জন্য একটি Default ঠিকানা বেছে নাও।</p>
                   </div>
+                  {!showAddressForm && (
+                    <button type="button" onClick={startAddAddress} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#12233F] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1a3155]">
+                      <Plus className="h-4 w-4" /> Add Another Location
+                    </button>
+                  )}
                 </div>
 
-                <SaveButton
-                  loading={savingProfile}
-                  text="ঠিকানা সংরক্ষণ করো"
-                  onClick={handleSaveProfile}
-                />
+                {savedAddresses.length === 0 && !showAddressForm && (
+                  <div className="mb-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center">
+                    <MapPin className="mx-auto h-9 w-9 text-slate-400" />
+                    <h3 className="mt-3 font-semibold text-slate-700">এখনো কোনো ঠিকানা যোগ করা হয়নি</h3>
+                    <p className="mt-1 text-sm text-slate-500">Add Another Location বাটনে ক্লিক করে প্রথম ঠিকানাটি যোগ করো।</p>
+                  </div>
+                )}
+
+                {savedAddresses.length > 0 && (
+                  <div className="mb-6 grid gap-4 lg:grid-cols-2">
+                    {savedAddresses.map((item) => (
+                      <article key={item.id} className={`rounded-2xl border p-5 transition ${item.isDefault ? "border-[#D6A419] bg-amber-50/40" : "border-slate-200 bg-white"}`}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#12233F]">
+                              {item.type === "Office" ? <BriefcaseBusiness className="h-5 w-5" /> : item.type === "Home" ? <Home className="h-5 w-5" /> : <MapPin className="h-5 w-5" />}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="font-semibold text-[#12233F]">{item.fullName}</h3>
+                                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{item.type}</span>
+                              </div>
+                              <p className="mt-1 text-sm text-slate-600">{item.phone}</p>
+                            </div>
+                          </div>
+                          {item.isDefault && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800"><Star className="h-3 w-3 fill-current" /> Default</span>}
+                        </div>
+                        <div className="mt-4 flex gap-2 text-sm leading-6 text-slate-600">
+                          <MapPin className="mt-1 h-4 w-4 shrink-0 text-slate-400" />
+                          <p>{[item.address, item.area, item.upazila, item.district, item.division].filter(Boolean).join(", ")}</p>
+                        </div>
+                        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                          <div className="flex flex-wrap gap-3">
+                            <button type="button" onClick={() => startEditAddress(item)} className="inline-flex items-center gap-1.5 text-sm font-medium text-[#12233F] hover:text-[#D6A419]"><Pencil className="h-4 w-4" /> Edit</button>
+                            <button type="button" onClick={() => handleDeleteAddress(item.id)} className="inline-flex items-center gap-1.5 text-sm font-medium text-red-600 hover:text-red-700"><Trash2 className="h-4 w-4" /> Delete</button>
+                          </div>
+                          {!item.isDefault && <button type="button" onClick={() => handleSetDefaultAddress(item.id)} className="text-sm font-medium text-[#12233F] underline-offset-4 hover:underline">Set as Default</button>}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+
+                {showAddressForm && (
+                  <form onSubmit={handleSaveAddress} className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+                    <div className="mb-5 flex items-center justify-between gap-3">
+                      <div>
+                        <h3 className="font-semibold text-[#12233F]">{editingAddressId ? "ঠিকানা পরিবর্তন করো" : "নতুন ডেলিভারি ঠিকানা যোগ করো"}</h3>
+                        <p className="mt-1 text-sm text-slate-500">নিচের তথ্যগুলো পূরণ করে ঠিকানা সংরক্ষণ করো।</p>
+                      </div>
+                      <button type="button" onClick={resetAddressForm} aria-label="Close address form" className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-slate-800"><X className="h-5 w-5" /></button>
+                    </div>
+
+                    <div className="grid gap-5 md:grid-cols-2">
+                      <InputField label="পূর্ণ নাম" value={addressForm.fullName} onChange={(value) => setAddressForm((p) => ({ ...p, fullName: value }))} placeholder="যার নামে ঠিকানা থাকবে" />
+                      <InputField label="ফোন নম্বর" value={addressForm.phone} onChange={(value) => setAddressForm((p) => ({ ...p, phone: value }))} placeholder="01XXXXXXXXX" />
+                      <SelectField label="বিভাগ" value={addressDivisionId} onChange={handleAddressDivisionChange} options={divisions.map((item) => ({ id: String(item.id), label: displayName(item) }))} placeholder="বিভাগ নির্বাচন করো" />
+                      <SelectField label="জেলা" value={addressDistrictId} onChange={handleAddressDistrictChange} disabled={!addressDivisionId} options={addressDistrictOptions.map((item) => ({ id: String(item.id), label: displayName(item) }))} placeholder="জেলা নির্বাচন করো" />
+                      <SelectField label="উপজেলা" value={addressUpazilaId} onChange={handleAddressUpazilaChange} disabled={!addressDistrictId} options={addressUpazilaOptions.map((item) => ({ id: String(item.id), label: displayName(item) }))} placeholder="উপজেলা নির্বাচন করো" />
+                      <InputField label="এলাকা" value={addressForm.area} onChange={(value) => setAddressForm((p) => ({ ...p, area: value }))} placeholder="এলাকা / ইউনিয়ন / ওয়ার্ড" />
+                      <div>
+                        <label className="mb-2 block text-sm font-medium text-slate-700">ঠিকানার ধরন</label>
+                        <select value={addressForm.type} onChange={(event) => setAddressForm((p) => ({ ...p, type: event.target.value as AddressType }))} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#D6A419] focus:ring-1 focus:ring-[#D6A419]">
+                          <option value="Home">Home</option><option value="Office">Office</option><option value="Other">Other</option>
+                        </select>
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="mb-2 block text-sm font-medium text-slate-700">সম্পূর্ণ ঠিকানা</label>
+                        <textarea required value={addressForm.address} onChange={(event) => setAddressForm((p) => ({ ...p, address: event.target.value }))} rows={3} placeholder="বাড়ি, রাস্তা, গ্রাম, ল্যান্ডমার্ক..." className="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#D6A419] focus:ring-1 focus:ring-[#D6A419]" />
+                      </div>
+                    </div>
+                    <div className="mt-6 flex flex-col-reverse justify-end gap-3 sm:flex-row">
+                      <button type="button" onClick={resetAddressForm} className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100">বাতিল</button>
+                      <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#12233F] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#1a3155]"><Save className="h-4 w-4" /> {editingAddressId ? "পরিবর্তন সংরক্ষণ" : "ঠিকানা যোগ করো"}</button>
+                    </div>
+                  </form>
+                )}
+
+                <p className="mt-5 rounded-xl bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-700">ডেমো মোড: নতুন ঠিকানাগুলো আপাতত শুধু এই পেজের React State-এ রাখা হচ্ছে। Console খুললে Add, Edit, Delete ও Default পরিবর্তনের Data দেখতে পাবে। Refresh করলে নতুন যোগ করা ঠিকানাগুলো মুছে যাবে।</p>
               </section>
             )}
 
