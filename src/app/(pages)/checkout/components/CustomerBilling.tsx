@@ -238,130 +238,6 @@ export default function CustomerBilling({
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* CUSTOMER INFORMATION */}
       <section className={card}>
-        <h2 className="text-lg font-bold text-[#12233f]">
-          Customer Information
-        </h2>
-
-        <p className="mb-6 mt-1 text-sm text-slate-500">
-          তোমার যোগাযোগের তথ্য দাও।
-        </p>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label="Full Name"
-            placeholder="Enter your full name"
-            icon={<User size={17} />}
-            value={formData.fullName}
-            onChange={(fullName) => update({ fullName })}
-          />
-
-          <Input
-            label="Phone Number"
-            placeholder="01XXXXXXXXX"
-            type="tel"
-            icon={<Phone size={17} />}
-            value={formData.phone}
-            onChange={(phone) => update({ phone })}
-          />
-        </div>
-      </section>
-
-      {/* DELIVERY DATE & TIME */}
-      <section className={card}>
-        <div className="mb-5 flex items-start gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-            <CalendarDays size={19} />
-          </div>
-
-          <div>
-            <h2 className="text-lg font-bold text-[#12233f]">
-              Delivery Date & Time Slot
-            </h2>
-
-            <p className="mt-1 text-sm text-slate-500">
-              আজ থেকে পরবর্তী ৫ দিনের মধ্যে delivery date বেছে নাও।
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {deliveryDateOptions.map((date) => (
-            <button
-              key={date}
-              type="button"
-              aria-pressed={formData.deliveryDate === date}
-              onClick={() => {
-                update({ deliveryDate: date });
-                onDeliveryScheduleChange(
-                  date,
-                  formData.deliveryTimeSlot
-                );
-              }}
-              className={`text-left ${choice(
-                formData.deliveryDate === date
-              )}`}
-            >
-              <span className="block text-xs text-slate-500">
-                {date === deliveryDateOptions[0]
-                  ? "Today"
-                  : formatDeliveryDate(date).split(",")[0]}
-              </span>
-
-              <span className="mt-1 block text-sm font-semibold">
-                {formatDeliveryDate(date)
-                  .split(",")
-                  .slice(1)
-                  .join(",")
-                  .trim()}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <p className="mb-2 mt-5 text-sm font-semibold text-slate-700">
-          Select a time slot
-        </p>
-
-        {!formData.deliveryDate ? (
-          <p className={muted}>
-            Time slot বেছে নেওয়ার আগে delivery date নির্বাচন করো।
-          </p>
-        ) : availableDeliverySlots.length > 0 ? (
-          <div className="grid gap-2 sm:grid-cols-3">
-            {availableDeliverySlots.map((slot) => (
-              <button
-                key={slot.value}
-                type="button"
-                aria-pressed={formData.deliveryTimeSlot === slot.value}
-                onClick={() => {
-                  update({ deliveryTimeSlot: slot.value });
-                  onDeliveryScheduleChange(
-                    formData.deliveryDate,
-                    slot.value
-                  );
-                }}
-                className={`text-sm font-semibold ${choice(
-                  formData.deliveryTimeSlot === slot.value
-                )}`}
-              >
-                {slot.label}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className={muted}>
-            এই date-এর আর কোনো delivery time slot পাওয়া যাচ্ছে না।
-            অন্য date বেছে নাও।
-          </p>
-        )}
-
-        <p className="mt-3 text-xs leading-5 text-slate-500">
-          নির্বাচিত time slot শুরুর অন্তত ১ ঘণ্টা আগে order করতে হবে।
-        </p>
-      </section>
-
-      {/* DELIVERY ADDRESS */}
-      <section className={card}>
         <div className="mb-6 flex items-start gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
             <MapPin size={19} />
@@ -524,6 +400,100 @@ export default function CustomerBilling({
             </button>
           </div>
         )}
+      </section>
+
+      {/* DELIVERY DATE & TIME */}
+      <section className={card}>
+        <div className="mb-5 flex items-start gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <CalendarDays size={19} />
+          </div>
+
+          <div>
+            <h2 className="text-lg font-bold text-[#12233f]">
+              Delivery Date & Time Slot
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              আজ থেকে পরবর্তী ৫ দিনের মধ্যে delivery date বেছে নাও।
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {deliveryDateOptions.map((date) => (
+            <button
+              key={date}
+              type="button"
+              aria-pressed={formData.deliveryDate === date}
+              onClick={() => {
+                update({ deliveryDate: date });
+                onDeliveryScheduleChange(
+                  date,
+                  formData.deliveryTimeSlot
+                );
+              }}
+              className={`text-left ${choice(
+                formData.deliveryDate === date
+              )}`}
+            >
+              <span className="block text-xs text-slate-500">
+                {date === deliveryDateOptions[0]
+                  ? "Today"
+                  : formatDeliveryDate(date).split(",")[0]}
+              </span>
+
+              <span className="mt-1 block text-sm font-semibold">
+                {formatDeliveryDate(date)
+                  .split(",")
+                  .slice(1)
+                  .join(",")
+                  .trim()}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <p className="mb-2 mt-5 text-sm font-semibold text-slate-700">
+          Select a time slot
+        </p>
+
+        {!formData.deliveryDate ? (
+          <p className={muted}>
+            Time slot বেছে নেওয়ার আগে delivery date নির্বাচন করো।
+          </p>
+        ) : availableDeliverySlots.length > 0 ? (
+          <div className="grid gap-2 sm:grid-cols-3">
+            {availableDeliverySlots.map((slot) => (
+              <button
+                key={slot.value}
+                type="button"
+                aria-pressed={formData.deliveryTimeSlot === slot.value}
+                onClick={() => {
+                  update({ deliveryTimeSlot: slot.value });
+                  onDeliveryScheduleChange(
+                    formData.deliveryDate,
+                    slot.value
+                  );
+                }}
+                className={`text-sm font-semibold ${choice(
+                  formData.deliveryTimeSlot === slot.value
+                )}`}
+              >
+                {slot.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className={muted}>
+            এই date-এর আর কোনো delivery time slot পাওয়া যাচ্ছে না।
+            অন্য date বেছে নাও।
+          </p>
+        )}
+
+        <p className="mt-3 text-xs leading-5 text-slate-500">
+          নির্বাচিত time slot শুরুর অন্তত ১ ঘণ্টা আগে order করতে হবে।
+        </p>
       </section>
 
       {/* CONTINUE */}
