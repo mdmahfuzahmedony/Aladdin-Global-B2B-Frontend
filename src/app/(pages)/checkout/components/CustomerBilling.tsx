@@ -4,14 +4,25 @@
 import { toast } from "react-toastify";
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { CalendarDays, MapPin, User, Phone, Plus, X } from "lucide-react";
+import {
+  CalendarDays,
+  MapPin,
+  User,
+  Phone,
+  Plus,
+  X,
+} from "lucide-react";
+
 import {
   getAvailableDeliverySlots,
   formatDeliveryDate,
   getDeliveryDateOptions,
   type DeliveryTimeSlot,
 } from "@/lib/delivery-schedule";
+
 import SavedAddresses from "./SavedAddresses";
+
+export type AddressType = "Home" | "Office" | "Other";
 
 export type CustomerShippingData = {
   fullName: string;
@@ -19,8 +30,10 @@ export type CustomerShippingData = {
   division: string;
   district: string;
   upazila: string;
+  area: string;
   address: string;
   postalCode: string;
+  addressType: AddressType;
   deliveryDate: string;
   deliveryTimeSlot: DeliveryTimeSlot;
 };
@@ -39,8 +52,10 @@ export type BillingFormData = {
   divisionId: string;
   districtId: string;
   upazilaId: string;
+  area: string;
   fullAddress: string;
   postalCode: string;
+  addressType: AddressType;
   deliveryDate: string;
   deliveryTimeSlot: DeliveryTimeSlot | "";
 };
@@ -82,7 +97,6 @@ export default function CustomerBilling({
   const [locationError, setLocationError] = useState("");
 
   const [showAddressForm, setShowAddressForm] = useState(false);
-
   const [currentTime, setCurrentTime] = useState(() => new Date());
 
   const [formData, setFormData] = useState<BillingFormData>({
@@ -91,8 +105,10 @@ export default function CustomerBilling({
     divisionId: "",
     districtId: "",
     upazilaId: "",
+    area: "",
     fullAddress: "",
     postalCode: "",
+    addressType: "Home",
     deliveryDate: "",
     deliveryTimeSlot: "",
   });
@@ -150,11 +166,11 @@ export default function CustomerBilling({
   }, []);
 
   const filteredDistricts = districts.filter(
-    (item) => item.division_id === formData.divisionId
+    (item) => String(item.division_id) === formData.divisionId
   );
 
   const filteredUpazilas = upazilas.filter(
-    (item) => item.district_id === formData.districtId
+    (item) => String(item.district_id) === formData.districtId
   );
 
   const deliveryDateOptions = getDeliveryDateOptions();
@@ -168,22 +184,30 @@ export default function CustomerBilling({
     setFormData((current) => ({ ...current, ...values }));
   };
 
-  // নতুন Address Form খোলার সময় আগের Address-এর তথ্য পরিষ্কার হবে
+  // Add New Address form
   function handleAddNewAddress() {
     update({
       divisionId: "",
       districtId: "",
       upazilaId: "",
+      area: "",
       fullAddress: "",
       postalCode: "",
+      addressType: "Home",
     });
 
     setShowAddressForm(true);
   }
 
-  // Saved Address নির্বাচন করলে ফর্ম বন্ধ হবে
-  function handleSavedAddressSelect(values: Partial<BillingFormData>) {
-    update(values);
+  // Saved Address নির্বাচন
+  function handleSavedAddressSelect(
+    values: Partial<BillingFormData>
+  ) {
+    update({
+      ...values,
+      addressType: values.addressType || "Home",
+    });
+
     setShowAddressForm(false);
   }
 
@@ -191,15 +215,15 @@ export default function CustomerBilling({
     event.preventDefault();
 
     const division = divisions.find(
-      (item) => item.id === formData.divisionId
+      (item) => String(item.id) === formData.divisionId
     );
 
     const district = districts.find(
-      (item) => item.id === formData.districtId
+      (item) => String(item.id) === formData.districtId
     );
 
     const upazila = upazilas.find(
-      (item) => item.id === formData.upazilaId
+      (item) => String(item.id) === formData.upazilaId
     );
 
     const slot = formData.deliveryTimeSlot;
@@ -227,8 +251,10 @@ export default function CustomerBilling({
       division: division.name,
       district: district.name,
       upazila: upazila.name,
+      area: formData.area.trim(),
       address: formData.fullAddress.trim(),
       postalCode: formData.postalCode.trim(),
+      addressType: formData.addressType,
       deliveryDate: formData.deliveryDate,
       deliveryTimeSlot: slot,
     });
@@ -237,6 +263,36 @@ export default function CustomerBilling({
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* CUSTOMER INFORMATION */}
+      <section className={card}>
+        <h2 className="text-lg font-bold text-[#12233f]">
+          Customer Information
+        </h2>
+
+        <p className="mb-6 mt-1 text-sm text-slate-500">
+          তোমার যোগাযোগের তথ্য দাও।
+        </p>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Full Name"
+            placeholder="Enter your full name"
+            icon={<User size={17} />}
+            value={formData.fullName}
+            onChange={(fullName) => update({ fullName })}
+          />
+
+          <Input
+            label="Phone Number"
+            placeholder="01XXXXXXXXX"
+            type="tel"
+            icon={<Phone size={17} />}
+            value={formData.phone}
+            onChange={(phone) => update({ phone })}
+          />
+        </div>
+      </section>
+
+      {/* DELIVERY ADDRESS */}
       <section className={card}>
         <div className="mb-6 flex items-start gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
@@ -254,7 +310,6 @@ export default function CustomerBilling({
           </div>
         </div>
 
-        {/* SAVED ADDRESS CARDS */}
         <SavedAddresses
           divisions={divisions}
           districts={districts}
@@ -262,7 +317,6 @@ export default function CustomerBilling({
           onSelect={handleSavedAddressSelect}
         />
 
-        {/* ADD NEW ADDRESS BUTTON */}
         {!showAddressForm && (
           <button
             type="button"
@@ -280,17 +334,16 @@ export default function CustomerBilling({
           </p>
         )}
 
-        {/* ADDRESS FORM - ONLY WHEN ADD NEW ADDRESS IS CLICKED */}
         {showAddressForm && (
-          <div className="mt-5 space-y-4 rounded-2xl border border-amber-200 bg-amber-50/40 p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-3">
+          <div className="mt-5 space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+            <div className="mb-5 flex items-center justify-between gap-3">
               <div>
-                <h3 className="font-bold text-[#12233f]">
+                <h3 className="font-semibold text-[#12233f]">
                   Add New Delivery Address
                 </h3>
 
-                <p className="mt-1 text-xs text-slate-500">
-                  তোমার নতুন delivery location-এর তথ্য দাও।
+                <p className="mt-1 text-sm text-slate-500">
+                  নতুন ঠিকানার তথ্য পূরণ করো।
                 </p>
               </div>
 
@@ -298,13 +351,13 @@ export default function CustomerBilling({
                 type="button"
                 onClick={() => setShowAddressForm(false)}
                 aria-label="Close address form"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100"
+                className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-slate-800"
               >
-                <X size={17} />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-5 md:grid-cols-2">
               <Select
                 label="Division"
                 placeholder={
@@ -343,61 +396,85 @@ export default function CustomerBilling({
                   loadingLocations || !formData.divisionId
                 }
               />
-            </div>
 
-            <Select
-              label="Thana / Upazila"
-              placeholder={
-                formData.districtId
-                  ? "Select Thana / Upazila"
-                  : "Select District First"
-              }
-              value={formData.upazilaId}
-              onChange={(upazilaId) => update({ upazilaId })}
-              options={filteredUpazilas}
-              disabled={
-                loadingLocations || !formData.districtId
-              }
-            />
-
-            <div>
-              <label className={labelClass}>Full Address</label>
-
-              <textarea
-                required
-                rows={3}
-                value={formData.fullAddress}
-                onChange={(event) =>
-                  update({ fullAddress: event.target.value })
+              <Select
+                label="Thana / Upazila"
+                placeholder={
+                  formData.districtId
+                    ? "Select Thana / Upazila"
+                    : "Select District First"
                 }
-                placeholder="House, Road, Area, Village / Ward"
-                className={`${fieldClass} resize-none py-3`}
+                value={formData.upazilaId}
+                onChange={(upazilaId) => update({ upazilaId })}
+                options={filteredUpazilas}
+                disabled={
+                  loadingLocations || !formData.districtId
+                }
               />
-            </div>
 
-            <div>
-              <label className={labelClass}>
-                Postal Code (Optional)
-              </label>
+              <Input
+                label="Area"
+                placeholder="Area / Union / Ward"
+                value={formData.area}
+                onChange={(area) => update({ area })}
+              />
 
-              <input
-                type="text"
-                value={formData.postalCode}
-                onChange={(event) =>
-                  update({ postalCode: event.target.value })
-                }
+              {/* ADDRESS TYPE */}
+              <div>
+                <label className={labelClass}>
+                  Address Type
+                </label>
+
+                <select
+                  required
+                  value={formData.addressType}
+                  onChange={(event) =>
+                    update({
+                      addressType: event.target.value as AddressType,
+                    })
+                  }
+                  className={`${fieldClass} h-11`}
+                >
+                  <option value="Home">Home</option>
+                  <option value="Office">Office</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <Input
+                label="Postal Code (Optional)"
                 placeholder="Enter postal code"
-                className={`${fieldClass} h-11`}
+                value={formData.postalCode}
+                onChange={(postalCode) => update({ postalCode })}
               />
+
+              <div className="md:col-span-2">
+                <label className={labelClass}>
+                  Full Address
+                </label>
+
+                <textarea
+                  required
+                  rows={3}
+                  value={formData.fullAddress}
+                  onChange={(event) =>
+                    update({ fullAddress: event.target.value })
+                  }
+                  placeholder="House, Road, Area, Village / Ward"
+                  className={`${fieldClass} resize-none py-3`}
+                />
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowAddressForm(false)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
-            >
-              Cancel
-            </button>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowAddressForm(false)}
+                className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         )}
       </section>
@@ -520,7 +597,7 @@ function Input({
   label: string;
   placeholder: string;
   type?: string;
-  icon: ReactNode;
+  icon?: ReactNode;
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -529,17 +606,19 @@ function Input({
       <label className={labelClass}>{label}</label>
 
       <div className="relative">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-          {icon}
-        </span>
+        {icon && (
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+            {icon}
+          </span>
+        )}
 
         <input
           type={type}
-          required
+          required={false}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className={`${fieldClass} h-11 pl-10`}
+          className={`${fieldClass} h-11 ${icon ? "pl-10" : ""}`}
         />
       </div>
     </div>
