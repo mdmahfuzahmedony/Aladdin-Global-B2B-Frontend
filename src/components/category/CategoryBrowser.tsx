@@ -243,18 +243,8 @@ export default function CategoryBrowser({ slug }: { slug?: string }) {
 
   const subcategoryCards = useMemo(() => {
     if (!currentCategory) return [];
-
-    if (currentCategory.children.length > 0) {
-      return currentCategory.children;
-    }
-
-    const parentCategory = categoryPath.at(-2);
-    if (!parentCategory) return [];
-
-    return parentCategory.children.filter(
-      (category) => category.id !== currentCategory.id,
-    );
-  }, [categoryPath, currentCategory]);
+    return currentCategory.children ?? [];
+  }, [currentCategory]);
 
   const selectedCategoryIds = currentCategory
     ? getCategoryIds(currentCategory)
