@@ -268,14 +268,21 @@ export default function SavedAddresses({
       hasAutoSelectedRef.current = true;
       setSelectedId(initial.id);
       applyAddressRef.current(initial);
-    } else if (selectedIdRef.current) {
-      const current = addresses.find(
-        (item) => item.id === selectedIdRef.current,
-      );
-      if (current) {
-        applyAddressRef.current(current);
-      }
+      return;
     }
+
+    const current = selectedIdRef.current
+      ? addresses.find((item) => item.id === selectedIdRef.current)
+      : undefined;
+    if (current) {
+      applyAddressRef.current(current);
+      return;
+    }
+
+    const fallback =
+      addresses.find((item) => item.isDefault) || addresses[0];
+    setSelectedId(fallback.id);
+    applyAddressRef.current(fallback);
   }, [addresses, loading, locationsReady]);
 
   useEffect(() => {
