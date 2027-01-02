@@ -42,8 +42,10 @@ type Address = {
   isDefault: boolean;
 };
 
+type AddressLabel = "HOME" | "OFFICE" | "OTHER";
+
 type FormState = {
-  label: "HOME" | "OFFICE";
+  label: AddressLabel;
   fullName: string;
   phone: string;
   divisionId: string;
@@ -86,10 +88,25 @@ function displayName(item: Place) {
   return item.bn_name ? `${item.bn_name} (${item.name})` : item.name;
 }
 
+function normalizeLabel(label?: string | null): AddressLabel {
+  const value = (label || "").trim().toUpperCase();
+  if (value === "OFFICE") return "OFFICE";
+  if (value === "OTHER") return "OTHER";
+  return "HOME";
+}
+
 function labelText(label: string) {
-  if (label === "OFFICE") return "অফিস";
-  if (label === "HOME") return "বাসা";
-  return label;
+  const normalized = normalizeLabel(label);
+  if (normalized === "OFFICE") return "অফিস";
+  if (normalized === "OTHER") return "অন্যান্য";
+  return "বাসা";
+}
+
+function toBillingAddressType(label?: string | null): BillingFormData["addressType"] {
+  const normalized = normalizeLabel(label);
+  if (normalized === "OFFICE") return "Office";
+  if (normalized === "OTHER") return "Other";
+  return "Home";
 }
 
 async function request(
@@ -192,7 +209,9 @@ export default function SavedAddresses({
         divisionId,
         districtId,
         upazilaId: upazila ? String(upazila.id) : "",
-        fullAddress: [item.address, item.area].filter(Boolean).join(", "),
+        area: item.area || "",
+        fullAddress: item.address || item.area || "",
+        addressType: toBillingAddressType(item.label),
       });
     },
     [divisions, districts, upazilas, onSelect],
@@ -338,7 +357,7 @@ export default function SavedAddresses({
     );
 
     setForm({
-      label: item.label === "OFFICE" ? "OFFICE" : "HOME",
+      label: normalizeLabel(item.label),
       fullName: item.fullName,
       phone: item.phone,
       divisionId,
@@ -410,7 +429,7 @@ export default function SavedAddresses({
       await request(
         editingId ? `${ADDRESSES_URL}/${editingId}` : ADDRESSES_URL,
         {
-          method: editingId ? "PATCH" : "POST",
+          method: editingId ? "PUT" : "POST",
           body: JSON.stringify(body),
         },
       );
@@ -439,9 +458,8 @@ export default function SavedAddresses({
     try {
       setBusyId(item.id);
 
-      await request(`${ADDRESSES_URL}/${item.id}`, {
+      await request(`${ADDRESSES_URL}/${item.id}/default`, {
         method: "PATCH",
-        body: JSON.stringify({ isDefault: true }),
       });
 
       toast.success("ডিফল্ট ঠিকানা বদলানো হয়েছে।");
@@ -527,12 +545,11 @@ export default function SavedAddresses({
             <SelectField
               label="ঠিকানার ধরন"
               value={form.label}
-              onChange={(value) =>
-                update({ label: value === "OFFICE" ? "OFFICE" : "HOME" })
-              }
+              onChange={(value) => update({ label: normalizeLabel(value) })}
               options={[
                 { id: "HOME", label: "বাসা" },
                 { id: "OFFICE", label: "অফিস" },
+                { id: "OTHER", label: "অন্যান্য" },
               ]}
               placeholder="ধরন বেছে নাও"
               allowEmpty={false}

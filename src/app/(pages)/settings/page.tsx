@@ -28,6 +28,8 @@ import {
 } from "lucide-react";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+const ADDRESSES_URL = `${(API_BASE_URL || "").replace(/\/+$/, "")}/api/customers/addresses`;
+const PHONE_PATTERN = /^(?:\+?88)?01[3-9]\d{8}$/;
 
 const DIVISIONS_JSON = "/Data/divisions.json";
 const DISTRICTS_JSON = "/Data/districts.json";
@@ -88,6 +90,19 @@ type LoginMethod = "google" | "password" | "other";
 
 type AddressType = "Home" | "Office" | "Other";
 
+type ApiAddress = {
+  id: string;
+  label: string;
+  fullName: string;
+  phone: string;
+  division: string;
+  district: string;
+  upazila: string;
+  area?: string | null;
+  address: string;
+  isDefault: boolean;
+};
+
 type SavedAddress = {
   id: string;
   fullName: string;
@@ -102,6 +117,34 @@ type SavedAddress = {
 };
 
 type AddressFormState = Omit<SavedAddress, "id" | "isDefault">;
+
+function toAddressType(label?: string | null): AddressType {
+  const normalized = (label || "").trim().toUpperCase();
+  if (normalized === "OFFICE") return "Office";
+  if (normalized === "OTHER") return "Other";
+  return "Home";
+}
+
+function toAddressLabel(type: AddressType): "HOME" | "OFFICE" | "OTHER" {
+  if (type === "Office") return "OFFICE";
+  if (type === "Other") return "OTHER";
+  return "HOME";
+}
+
+function mapApiAddress(item: ApiAddress): SavedAddress {
+  return {
+    id: item.id,
+    fullName: item.fullName || "",
+    phone: item.phone || "",
+    division: item.division || "",
+    district: item.district || "",
+    upazila: item.upazila || "",
+    area: item.area || "",
+    address: item.address || "",
+    type: toAddressType(item.label),
+    isDefault: Boolean(item.isDefault),
+  };
+}
 
 function normalize(value?: string | null) {
   return (value || "").trim().toLocaleLowerCase();
@@ -165,8 +208,9 @@ export default function AccountSettingsPage() {
   const [changingPassword, setChangingPassword] = useState(false);
   const [showPasswords, setShowPasswords] = useState(false);
 
-  // Multiple address management is frontend-only for now.
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [addressBusyId, setAddressBusyId] = useState<string | null>(null);
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [addressForm, setAddressForm] = useState<AddressFormState>({
@@ -220,6 +264,43 @@ export default function AccountSettingsPage() {
       districts: districtData as District[],
       upazilas: upazilaData as Upazila[],
     };
+  }, []);
+
+  const loadAddresses = useCallback(async (accessToken?: string) => {
+    let token = accessToken;
+    if (!token) {
+      const {
+        data: { session },
+        error: sessionError,
+      } = await appAuth.getAuthSession();
+      if (sessionError) throw sessionError;
+      token = session?.access_token;
+    }
+    if (!token) throw new Error("তুমি লগইন করা নেই। প্রথমে লগইন করো।");
+
+    const response = await fetch(ADDRESSES_URL, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+    });
+
+    if (response.status === 403) {
+      setSavedAddresses([]);
+      return;
+    }
+
+    const payload = await readResponse(response);
+    const list: ApiAddress[] = Array.isArray(payload?.data)
+      ? payload.data
+      : Array.isArray(payload)
+        ? payload
+        : [];
+    const sorted = [...list]
+      .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
+      .map(mapApiAddress);
+    setSavedAddresses(sorted);
   }, []);
 
   const loadSettings = useCallback(async () => {
@@ -289,25 +370,12 @@ export default function AccountSettingsPage() {
         address: customer.address || "",
       });
 
-      // Legacy single customer address is shown as the initial frontend card.
-      if (customer.address || customer.area || savedDivision || savedDistrict) {
-        setSavedAddresses([
-          {
-            id: "legacy-default-address",
-            fullName: user.fullName || customer.fullName || "",
-            phone: user.phone || customer.phone || "",
-            division: savedDivision,
-            district: savedDistrict,
-            upazila: savedUpazila,
-            area: customer.area || "",
-            address: customer.address || "",
-            type: "Home",
-            isDefault: true,
-          },
-        ]);
-      }
-
-      await loadLocationData();
+      await Promise.all([
+        loadAddresses(session.access_token).catch((err) => {
+          console.error("Load Addresses Error:", err);
+        }),
+        loadLocationData(),
+      ]);
     } catch (error) {
       console.error("Load Settings Error:", error);
       toast.error(
@@ -318,7 +386,7 @@ export default function AccountSettingsPage() {
     } finally {
       setLoading(false);
     }
-  }, [loadLocationData]);
+  }, [loadAddresses, loadLocationData]);
 
   useEffect(() => {
     void loadSettings();
@@ -438,52 +506,150 @@ export default function AccountSettingsPage() {
     setShowAddressForm(true);
   }
 
-  function handleSaveAddress(event: FormEvent<HTMLFormElement>) {
+  async function handleSaveAddress(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!addressForm.fullName.trim() || !addressForm.phone.trim() || !addressForm.division || !addressForm.district || !addressForm.address.trim()) {
-      toast.warning("নাম, ফোন নম্বর, বিভাগ, জেলা ও সম্পূর্ণ ঠিকানা পূরণ করো।");
+    const cleanedPhone = addressForm.phone.replace(/[\s-]/g, "");
+
+    if (
+      !addressForm.fullName.trim() ||
+      !cleanedPhone ||
+      !addressForm.division ||
+      !addressForm.district ||
+      !addressForm.upazila ||
+      !addressForm.address.trim()
+    ) {
+      toast.warning("নাম, ফোন নম্বর, বিভাগ, জেলা, উপজেলা ও সম্পূর্ণ ঠিকানা পূরণ করো।");
+      return;
+    }
+
+    if (!PHONE_PATTERN.test(cleanedPhone)) {
+      toast.warning("সঠিক মোবাইল নম্বর দাও (যেমন: 01XXXXXXXXX)।");
       return;
     }
 
     const editing = editingAddressId !== null;
-    const nextAddress: SavedAddress = {
-      ...addressForm,
-      id: editingAddressId || `address-${Date.now()}`,
+    const body = {
+      label: toAddressLabel(addressForm.type),
+      fullName: addressForm.fullName.trim(),
+      phone: cleanedPhone,
+      division: addressForm.division,
+      district: addressForm.district,
+      upazila: addressForm.upazila,
+      area: addressForm.area.trim(),
+      address: addressForm.address.trim(),
       isDefault: editing
         ? Boolean(savedAddresses.find((item) => item.id === editingAddressId)?.isDefault)
         : savedAddresses.length === 0,
     };
 
-    const nextAddresses = editing
-      ? savedAddresses.map((item) => item.id === editingAddressId ? nextAddress : item)
-      : [...savedAddresses, nextAddress];
+    try {
+      setSavingAddress(true);
+      const {
+        data: { session },
+        error: sessionError,
+      } = await appAuth.getAuthSession();
+      if (sessionError) throw sessionError;
+      if (!session?.access_token) {
+        throw new Error("তুমি লগইন করা নেই। প্রথমে লগইন করো।");
+      }
 
-    setSavedAddresses(nextAddresses);
-    console.log(editing ? "[Address Updated]" : "[Address Added]", nextAddress);
-    console.log("[All Addresses]", nextAddresses);
-    toast.success(editing ? "ঠিকানা আপডেট হয়েছে।" : "নতুন ঠিকানা যোগ হয়েছে।");
-    resetAddressForm();
-  }
+      const response = await fetch(
+        editing ? `${ADDRESSES_URL}/${editingAddressId}` : ADDRESSES_URL,
+        {
+          method: editing ? "PUT" : "POST",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        },
+      );
 
-  function handleSetDefaultAddress(id: string) {
-    const nextAddresses = savedAddresses.map((item) => ({
-      ...item,
-      isDefault: item.id === id,
-    }));
-    setSavedAddresses(nextAddresses);
-    console.log("[Default Address Changed]", nextAddresses);
-    toast.success("ডিফল্ট ঠিকানা পরিবর্তন হয়েছে।");
-  }
-
-  function handleDeleteAddress(id: string) {
-    const nextAddresses = savedAddresses.filter((item) => item.id !== id);
-    if (savedAddresses.find((item) => item.id === id)?.isDefault && nextAddresses.length > 0) {
-      nextAddresses[0] = { ...nextAddresses[0], isDefault: true };
+      await readResponse(response);
+      toast.success(editing ? "ঠিকানা আপডেট হয়েছে।" : "নতুন ঠিকানা যোগ হয়েছে।");
+      resetAddressForm();
+      await loadAddresses(session.access_token);
+    } catch (error) {
+      console.error("Save Address Error:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "ঠিকানা সংরক্ষণ করতে সমস্যা হয়েছে।",
+      );
+    } finally {
+      setSavingAddress(false);
     }
-    setSavedAddresses(nextAddresses);
-    console.log("[Address Deleted]", id);
-    console.log("[All Addresses]", nextAddresses);
-    toast.success("ঠিকানা মুছে ফেলা হয়েছে।");
+  }
+
+  async function handleSetDefaultAddress(id: string) {
+    if (addressBusyId) return;
+    try {
+      setAddressBusyId(id);
+      const {
+        data: { session },
+        error: sessionError,
+      } = await appAuth.getAuthSession();
+      if (sessionError) throw sessionError;
+      if (!session?.access_token) {
+        throw new Error("তুমি লগইন করা নেই। প্রথমে লগইন করো।");
+      }
+
+      const response = await fetch(`${ADDRESSES_URL}/${id}/default`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+
+      await readResponse(response);
+      toast.success("ডিফল্ট ঠিকানা পরিবর্তন হয়েছে।");
+      await loadAddresses(session.access_token);
+    } catch (error) {
+      console.error("Set Default Address Error:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "ডিফল্ট ঠিকানা পরিবর্তন করতে সমস্যা হয়েছে।",
+      );
+    } finally {
+      setAddressBusyId(null);
+    }
+  }
+
+  async function handleDeleteAddress(id: string) {
+    if (addressBusyId) return;
+    try {
+      setAddressBusyId(id);
+      const {
+        data: { session },
+        error: sessionError,
+      } = await appAuth.getAuthSession();
+      if (sessionError) throw sessionError;
+      if (!session?.access_token) {
+        throw new Error("তুমি লগইন করা নেই। প্রথমে লগইন করো।");
+      }
+
+      const response = await fetch(`${ADDRESSES_URL}/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+
+      await readResponse(response);
+      if (editingAddressId === id) resetAddressForm();
+      toast.success("ঠিকানা মুছে ফেলা হয়েছে।");
+      await loadAddresses(session.access_token);
+    } catch (error) {
+      console.error("Delete Address Error:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "ঠিকানা মুছতে সমস্যা হয়েছে।",
+      );
+    } finally {
+      setAddressBusyId(null);
+    }
   }
 
   async function handleSaveProfile() {
@@ -782,10 +948,10 @@ export default function AccountSettingsPage() {
                         </div>
                         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                           <div className="flex flex-wrap gap-3">
-                            <button type="button" onClick={() => startEditAddress(item)} className="inline-flex items-center gap-1.5 text-sm font-medium text-[#12233F] hover:text-[#D6A419]"><Pencil className="h-4 w-4" /> Edit</button>
-                            <button type="button" onClick={() => handleDeleteAddress(item.id)} className="inline-flex items-center gap-1.5 text-sm font-medium text-red-600 hover:text-red-700"><Trash2 className="h-4 w-4" /> Delete</button>
+                            <button type="button" disabled={Boolean(addressBusyId) || savingAddress} onClick={() => startEditAddress(item)} className="inline-flex items-center gap-1.5 text-sm font-medium text-[#12233F] hover:text-[#D6A419] disabled:opacity-60"><Pencil className="h-4 w-4" /> Edit</button>
+                            <button type="button" disabled={Boolean(addressBusyId) || savingAddress} onClick={() => void handleDeleteAddress(item.id)} className="inline-flex items-center gap-1.5 text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-60">{addressBusyId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Delete</button>
                           </div>
-                          {!item.isDefault && <button type="button" onClick={() => handleSetDefaultAddress(item.id)} className="text-sm font-medium text-[#12233F] underline-offset-4 hover:underline">Set as Default</button>}
+                          {!item.isDefault && <button type="button" disabled={Boolean(addressBusyId) || savingAddress} onClick={() => void handleSetDefaultAddress(item.id)} className="inline-flex items-center gap-1.5 text-sm font-medium text-[#12233F] underline-offset-4 hover:underline disabled:opacity-60">{addressBusyId === item.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}Set as Default</button>}
                         </div>
                       </article>
                     ))}
@@ -821,13 +987,11 @@ export default function AccountSettingsPage() {
                       </div>
                     </div>
                     <div className="mt-6 flex flex-col-reverse justify-end gap-3 sm:flex-row">
-                      <button type="button" onClick={resetAddressForm} className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100">বাতিল</button>
-                      <button type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#12233F] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#1a3155]"><Save className="h-4 w-4" /> {editingAddressId ? "পরিবর্তন সংরক্ষণ" : "ঠিকানা যোগ করো"}</button>
+                      <button type="button" disabled={savingAddress} onClick={resetAddressForm} className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60">বাতিল</button>
+                      <button type="submit" disabled={savingAddress} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#12233F] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#1a3155] disabled:cursor-not-allowed disabled:opacity-60">{savingAddress ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {savingAddress ? "সংরক্ষণ হচ্ছে..." : editingAddressId ? "পরিবর্তন সংরক্ষণ" : "ঠিকানা যোগ করো"}</button>
                     </div>
                   </form>
                 )}
-
-                <p className="mt-5 rounded-xl bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-700">ডেমো মোড: নতুন ঠিকানাগুলো আপাতত শুধু এই পেজের React State-এ রাখা হচ্ছে। Console খুললে Add, Edit, Delete ও Default পরিবর্তনের Data দেখতে পাবে। Refresh করলে নতুন যোগ করা ঠিকানাগুলো মুছে যাবে।</p>
               </section>
             )}
 
