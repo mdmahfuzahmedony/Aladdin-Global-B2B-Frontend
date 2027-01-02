@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent } from "react";
 import { toast } from "react-toastify";
 import {
   CheckCircle2,
@@ -178,7 +177,7 @@ export default function SavedAddresses({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  const formRef = useRef<HTMLFormElement | null>(null);
+  const formRef = useRef<HTMLDivElement | null>(null);
   const hasAutoSelectedRef = useRef(false);
   const selectedIdRef = useRef<string | null>(null);
 
@@ -415,8 +414,7 @@ export default function SavedAddresses({
     setForm(EMPTY_FORM);
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleSave() {
 
     const division = divisions.find(
       (item) => String(item.id) === form.divisionId,
@@ -569,9 +567,8 @@ export default function SavedAddresses({
       )}
 
       {formOpen && (
-        <form
+        <div
           ref={formRef}
-          onSubmit={handleSubmit}
           className="mb-6 rounded-xl border border-slate-200 bg-slate-50 p-5"
         >
           <h4 className="mb-4 font-semibold text-[#12233F]">
@@ -687,7 +684,8 @@ export default function SavedAddresses({
             </button>
 
             <button
-              type="submit"
+              type="button"
+              onClick={() => void handleSave()}
               disabled={saving}
               className="flex items-center gap-2 rounded-xl bg-[#12233F] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#1a3155] disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -699,7 +697,7 @@ export default function SavedAddresses({
                   : "ঠিকানা সংরক্ষণ করো"}
             </button>
           </div>
-        </form>
+        </div>
       )}
 
       {loading ? (
