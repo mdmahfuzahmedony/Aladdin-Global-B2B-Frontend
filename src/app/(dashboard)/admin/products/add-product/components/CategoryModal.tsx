@@ -27,6 +27,7 @@ import {
 
 import CategoryIcon, {
   getCategoryIconForName,
+  getCategoryIconSuggestions,
   isCustomCategoryIconUrl,
 } from "@/components/category/CategoryIcon";
 
@@ -79,6 +80,7 @@ const API_URL =
 const CATEGORY_ICON_OPTIONS = [
   "shopping-basket",
   "shopping-bag",
+  "couch",
   "backpack",
   "shirt",
   "smartphone",
@@ -115,6 +117,12 @@ const CATEGORY_ICON_OPTIONS = [
   "sparkles",
   "music",
   "grid-2x2",
+  "flower-2",
+  "heart-plus",
+  "paintbrush",
+  "pill",
+  "spray-can",
+  "stethoscope",
 ] as const;
 
 
@@ -151,6 +159,7 @@ function AdminCategoryIconPicker({
   const [uploadingIcon, setUploadingIcon] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const previewIcon = value || getCategoryIconForName(categoryName);
+  const suggestedIcons = getCategoryIconSuggestions(categoryName);
   const isCustomUploaded = isCustomCategoryIconUrl(value);
 
   async function handleCustomIconSelect(
@@ -223,6 +232,41 @@ function AdminCategoryIconPicker({
         </p>
       )}
 
+      {categoryName.trim() && (
+        <div className="mb-3">
+          <p className="mb-1.5 text-[10px] font-semibold text-slate-600">
+            Recommended for {categoryName}
+          </p>
+          <div className="grid grid-cols-7 gap-1.5">
+            {suggestedIcons.map((iconName) => {
+              const selected = value === iconName;
+
+              return (
+                <button
+                  key={iconName}
+                  type="button"
+                  title={iconName}
+                  aria-label={`Select recommended ${iconName} icon`}
+                  aria-pressed={selected}
+                  onClick={() => onChange(selected ? null : iconName)}
+                  disabled={disabled || uploadingIcon}
+                  className={`flex h-9 items-center justify-center rounded-lg border transition disabled:opacity-40 ${
+                    selected
+                      ? "border-[#D6A419] bg-amber-100 text-[#12233F]"
+                      : "border-slate-200 bg-white text-slate-500 hover:border-amber-400"
+                  }`}
+                >
+                  <CategoryIcon icon={iconName} name="" size={18} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <p className="mb-1.5 text-[10px] font-semibold text-slate-600">
+        All icons
+      </p>
       <div className="grid grid-cols-7 gap-1.5">
         {CATEGORY_ICON_OPTIONS.map((iconName) => {
           const selected = value === iconName;
