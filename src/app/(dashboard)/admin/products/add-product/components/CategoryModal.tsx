@@ -280,12 +280,16 @@ function AdminCategoryImageUploader({
   onChange,
   onUploadFile,
   disabled = false,
+  title = "Category Image (Slide Category)",
+  description = "হোমপেজের Category Slider-এ গোল কার্ডে এই ছবিটি দেখাবে।",
 }: {
   value: string | null;
   categoryName: string;
   onChange: (imageUrl: string | null) => void;
   onUploadFile: (file: File) => Promise<string>;
   disabled?: boolean;
+  title?: string;
+  description?: string;
 }) {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -316,10 +320,10 @@ function AdminCategoryImageUploader({
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <div>
           <p className="text-xs font-semibold text-slate-700">
-            Category Image (Slide Category)
+            {title}
           </p>
           <p className="mt-0.5 text-[10px] text-slate-400">
-            হোমপেজের Category Slider-এ গোল কার্ডে এই ছবিটি দেখাবে।
+            {description}
           </p>
         </div>
 
@@ -410,6 +414,8 @@ export default function CategoryModal({
     useState<string | null>(null);
 
   const [subcategoryName, setSubcategoryName] = useState("");
+  const [subcategoryImage, setSubcategoryImage] =
+    useState<string | null>(null);
 
   const [editingCategoryId, setEditingCategoryId] =
     useState<string | null>(null);
@@ -557,6 +563,7 @@ export default function CategoryModal({
     setMainCategoryImage(null);
 
     setSubcategoryName("");
+    setSubcategoryImage(null);
 
     setPasteText("");
     setSuccessMessage("");
@@ -626,6 +633,7 @@ export default function CategoryModal({
     ]);
 
     setSubcategoryName("");
+    setSubcategoryImage(null);
     setError("");
     setSuccessMessage("");
 
@@ -937,7 +945,9 @@ export default function CategoryModal({
 
       setSuccessMessage(
         updatedCategory.image
-          ? `${updatedCategory.name} image save হয়েছে (Category Slider-এ দেখাবে)।`
+          ? updatedCategory.parentId === null
+            ? `${updatedCategory.name} image save হয়েছে (Category Slider-এ দেখাবে)।`
+            : `${updatedCategory.name} image save হয়েছে।`
           : `${updatedCategory.name} image মুছে ফেলা হয়েছে।`,
       );
 
@@ -1030,6 +1040,7 @@ export default function CategoryModal({
         name,
         currentParent.id,
         null,
+        subcategoryImage,
       );
 
       const items = await fetchCategories();
@@ -1054,6 +1065,7 @@ export default function CategoryModal({
       ]);
 
       setSubcategoryName("");
+    setSubcategoryImage(null);
       setMode("subcategory");
 
       onCreated?.();
@@ -1088,6 +1100,9 @@ export default function CategoryModal({
       previous.slice(0, index + 1),
     );
 
+    setEditingCategoryImageId(null);
+    setCategoryImageDraft(null);
+    setSubcategoryImage(null);
     setError("");
     setMode("subcategory");
   }
@@ -1113,10 +1128,16 @@ export default function CategoryModal({
       ];
     });
 
+    setEditingCategoryImageId(null);
+    setCategoryImageDraft(null);
+    setSubcategoryImage(null);
     setError("");
   }
 
   function handleBack() {
+    setEditingCategoryImageId(null);
+    setCategoryImageDraft(null);
+    setSubcategoryImage(null);
     if (categoryPath.length <= 1) {
       setSelectedMainCategory(null);
       setCurrentParent(null);
@@ -1996,16 +2017,109 @@ export default function CategoryModal({
               {/* CURRENT PARENT */}
 
               <div className="mb-5 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <p className="text-[10px] font-bold uppercase text-slate-400">
-                  Current Parent
-                </p>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white">
+                    {currentParent.image ? (
+                      <img
+                        src={currentParent.image}
+                        alt={currentParent.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <ImageIcon size={18} className="text-slate-400" />
+                    )}
+                  </div>
 
-                <p className="mt-1 text-sm font-bold text-[#12233F]">
-                  {currentParent.name}
-                </p>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold uppercase text-slate-400">
+                      Current Parent
+                    </p>
+
+                    <p className="mt-0.5 truncate text-sm font-bold text-[#12233F]">
+                      {currentParent.name}
+                    </p>
+                  </div>
+
+                  {editingCategoryImageId !== currentParent.id && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCategoryId(null);
+                        setEditingCategoryIconId(null);
+                        setCategoryIconDraft(null);
+                        setEditingCategoryImageId(currentParent.id);
+                        setCategoryImageDraft(currentParent.image ?? null);
+                        setError("");
+                      }}
+                      disabled={
+                        loading ||
+                        savingOrder ||
+                        savingCategoryName ||
+                        savingCategoryIcon ||
+                        savingCategoryImage
+                      }
+                      title="Edit image"
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold disabled:opacity-40 ${
+                        currentParent.image
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-amber-400 hover:bg-amber-50"
+                      }`}
+                    >
+                      <ImageIcon size={12} />
+                      {currentParent.image ? "Change Image" : "Add Image"}
+                    </button>
+                  )}
+                </div>
+
+                {editingCategoryImageId === currentParent.id && (
+                  <div className="mt-3 space-y-2">
+                    <AdminCategoryImageUploader
+                      value={categoryImageDraft}
+                      categoryName={currentParent.name}
+                      onChange={setCategoryImageDraft}
+                      onUploadFile={uploadCategoryAsset}
+                      disabled={savingCategoryImage}
+                      title={
+                        currentParent.parentId === null
+                          ? "Category Image (Slide Category)"
+                          : "Subcategory Image"
+                      }
+                      description={
+                        currentParent.parentId === null
+                          ? "হোমপেজের Category Slider-এ গোল কার্ডে এই ছবিটি দেখাবে।"
+                          : "এই subcategory-র জন্য ছবি আপলোড বা পরিবর্তন করুন।"
+                      }
+                    />
+
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleSaveCategoryImage(currentParent)
+                        }
+                        disabled={savingCategoryImage}
+                        className="rounded-lg bg-[#12233F] px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40"
+                      >
+                        {savingCategoryImage ? "Saving..." : "Save image"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCategoryImageId(null);
+                          setCategoryImageDraft(null);
+                        }}
+                        disabled={savingCategoryImage}
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[10px] font-semibold text-slate-500 disabled:opacity-40"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <p className="mt-2 text-[10px] text-slate-500">
-                  Subcategory ও Child Category-তে Icon ব্যবহার করা হবে না।
+                  Subcategory ও Child Category-তে Icon নেই, তবে Image যোগ ও পরিবর্তন করা যাবে।
                 </p>
               </div>
 
@@ -2065,9 +2179,62 @@ export default function CategoryModal({
                             <GripVertical size={20} />
                           </span>
 
-                          {/* CHILD CATEGORY NAME */}
+                          {/* CHILD CATEGORY THUMBNAIL */}
 
-                          {editingCategoryId === child.id ? (
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                            {child.image ? (
+                              <img
+                                src={child.image}
+                                alt={child.name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <ImageIcon size={16} className="text-slate-400" />
+                            )}
+                          </div>
+
+                          {/* CHILD CATEGORY IMAGE / NAME */}
+
+                          {editingCategoryImageId === child.id ? (
+                            <div className="min-w-0 flex-1 space-y-2">
+                              <AdminCategoryImageUploader
+                                value={categoryImageDraft}
+                                categoryName={child.name}
+                                onChange={setCategoryImageDraft}
+                                onUploadFile={uploadCategoryAsset}
+                                disabled={savingCategoryImage}
+                                title="Subcategory Image"
+                                description="এই subcategory-র জন্য ছবি আপলোড বা পরিবর্তন করুন।"
+                              />
+
+                              <div className="flex justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleSaveCategoryImage(child)
+                                  }
+                                  disabled={savingCategoryImage}
+                                  className="rounded-lg bg-[#12233F] px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40"
+                                >
+                                  {savingCategoryImage
+                                    ? "Saving..."
+                                    : "Save image"}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingCategoryImageId(null);
+                                    setCategoryImageDraft(null);
+                                  }}
+                                  disabled={savingCategoryImage}
+                                  className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-500 disabled:opacity-40"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : editingCategoryId === child.id ? (
                             <form
                               onSubmit={(event) => {
                                 event.preventDefault();
@@ -2140,9 +2307,40 @@ export default function CategoryModal({
                                 />
                               </button>
 
+                              {/* EDIT SUBCATEGORY IMAGE */}
+
                               <button
                                 type="button"
                                 onClick={() => {
+                                  setEditingCategoryId(null);
+                                  setEditingCategoryIconId(null);
+                                  setCategoryIconDraft(null);
+                                  setEditingCategoryImageId(child.id);
+                                  setCategoryImageDraft(child.image ?? null);
+                                  setError("");
+                                }}
+                                disabled={
+                                  loading ||
+                                  savingOrder ||
+                                  savingCategoryName ||
+                                  savingCategoryImage
+                                }
+                                aria-label={`Edit ${child.name} image`}
+                                title="Edit subcategory image"
+                                className={`rounded-lg p-2 disabled:opacity-40 ${
+                                  child.image
+                                    ? "text-emerald-600 hover:bg-emerald-50"
+                                    : "text-slate-500 hover:bg-blue-50 hover:text-blue-700"
+                                }`}
+                              >
+                                <ImageIcon size={14} />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingCategoryImageId(null);
+                                  setCategoryImageDraft(null);
                                   setEditingCategoryId(child.id);
                                   setCategoryNameDraft(child.name);
                                   setError("");
@@ -2214,6 +2412,18 @@ export default function CategoryModal({
                   <Plus size={14} />
                   Add
                 </button>
+              </div>
+
+              <div className="mt-3">
+                <AdminCategoryImageUploader
+                  value={subcategoryImage}
+                  categoryName={subcategoryName}
+                  onChange={setSubcategoryImage}
+                  onUploadFile={uploadCategoryAsset}
+                  disabled={loading}
+                  title="Subcategory Image (Optional)"
+                  description="নতুন subcategory-র জন্য ছবি আপলোড করুন (পরেও পরিবর্তন করতে পারবেন)।"
+                />
               </div>
 
               <p className="mt-4 rounded-xl border border-amber-100 bg-amber-50 p-3 text-[11px] leading-5 text-amber-700">
