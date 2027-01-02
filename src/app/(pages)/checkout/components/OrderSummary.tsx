@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import {
   CalendarDays,
   CheckCircle2,
+  MapPin,
   ShieldCheck,
   Tag,
   Banknote,
@@ -48,8 +49,10 @@ export type CustomerShippingData = {
   division: string;
   district: string;
   upazila: string;
+  area?: string;
   address: string;
   postalCode?: string;
+  addressType?: string;
   deliveryDate: string;
   deliveryTimeSlot: string;
 };
@@ -503,7 +506,8 @@ export default function OrderSummary({ role, shipping }: Props) {
             division: shipping.division.trim(),
             district: shipping.district.trim(),
             upazila: shipping.upazila.trim(),
-            area: shipping.postalCode?.trim() ?? "",
+            area:
+              shipping.area?.trim() || shipping.postalCode?.trim() || "",
             address: shipping.address.trim(),
             note: "",
             deliveryDate: shipping.deliveryDate,
@@ -612,6 +616,33 @@ export default function OrderSummary({ role, shipping }: Props) {
           </div>
         )}
       </section>
+
+      {shipping.fullName && shipping.address && (
+        <section className="rounded-xl border border-sky-200 bg-sky-50/60 p-5 shadow-sm">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#12233F]">
+              <MapPin className="h-5 w-5 text-sky-600" />
+              Delivery Address
+            </h2>
+            {shipping.addressType && (
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-sky-700 border border-sky-200">
+                {shipping.addressType}
+              </span>
+            )}
+          </div>
+          <p className="text-sm font-semibold text-slate-800">
+            {shipping.fullName} • {shipping.phone}
+          </p>
+          <p className="mt-1 text-sm text-slate-600">
+            {[shipping.address, shipping.area].filter(Boolean).join(", ")}
+          </p>
+          <p className="text-xs text-slate-500">
+            {[shipping.upazila, shipping.district, shipping.division]
+              .filter(Boolean)
+              .join(", ")}
+          </p>
+        </section>
+      )}
 
       {shipping.deliveryDate && shipping.deliveryTimeSlot && (
         <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm">

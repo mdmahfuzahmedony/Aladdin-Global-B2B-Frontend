@@ -2,7 +2,7 @@
 "use client";
 
 import { toast } from "react-toastify";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   CalendarDays,
@@ -180,9 +180,43 @@ export default function CustomerBilling({
     currentTime
   );
 
-  const update = (values: Partial<BillingFormData>) => {
-    setFormData((current) => ({ ...current, ...values }));
+  const buildShipping = (data: BillingFormData): CustomerShippingData => {
+    const division = divisions.find(
+      (item) => String(item.id) === data.divisionId
+    );
+    const district = districts.find(
+      (item) => String(item.id) === data.districtId
+    );
+    const upazila = upazilas.find(
+      (item) => String(item.id) === data.upazilaId
+    );
+
+    return {
+      fullName: data.fullName.trim(),
+      phone: data.phone.trim(),
+      division: division?.name || "",
+      district: district?.name || "",
+      upazila: upazila?.name || "",
+      area: data.area.trim(),
+      address: data.fullAddress.trim(),
+      postalCode: data.postalCode.trim(),
+      addressType: data.addressType,
+      deliveryDate: data.deliveryDate,
+      deliveryTimeSlot: data.deliveryTimeSlot as DeliveryTimeSlot,
+    };
   };
+
+  const update = (values: Partial<BillingFormData>) => {
+    setFormData((current) => {
+      const next = { ...current, ...values };
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    onShippingChange(buildShipping(formData));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData, divisions, districts, upazilas]);
 
   // Add New Address form
   function handleAddNewAddress() {
@@ -200,16 +234,18 @@ export default function CustomerBilling({
   }
 
   // Saved Address নির্বাচন
-  function handleSavedAddressSelect(
-    values: Partial<BillingFormData>
-  ) {
-    update({
-      ...values,
-      addressType: values.addressType || "Home",
-    });
+  const handleSavedAddressSelect = useCallback(
+    (values: Partial<BillingFormData>) => {
+      setFormData((current) => ({
+        ...current,
+        ...values,
+        addressType: values.addressType || "Home",
+      }));
 
-    setShowAddressForm(false);
-  }
+      setShowAddressForm(false);
+    },
+    []
+  );
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -258,6 +294,8 @@ export default function CustomerBilling({
       deliveryDate: formData.deliveryDate,
       deliveryTimeSlot: slot,
     });
+
+    toast.success("ডেলিভারি ঠিকানা ও সময় নিশ্চিত হয়েছে।");
   }
 
   return (

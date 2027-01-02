@@ -179,6 +179,12 @@ export default function SavedAddresses({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const formRef = useRef<HTMLFormElement | null>(null);
+  const hasAutoSelectedRef = useRef(false);
+  const selectedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
 
   const divisions = propDivisions.length > 0 ? propDivisions : fallbackDivisions;
   const districts = propDistricts.length > 0 ? propDistricts : fallbackDistricts;
@@ -217,6 +223,11 @@ export default function SavedAddresses({
     [divisions, districts, upazilas, onSelect],
   );
 
+  const applyAddressRef = useRef(applyAddressToBilling);
+  useEffect(() => {
+    applyAddressRef.current = applyAddressToBilling;
+  }, [applyAddressToBilling]);
+
   const loadAddresses = useCallback(async () => {
     try {
       setLoadError("");
@@ -247,6 +258,25 @@ export default function SavedAddresses({
   useEffect(() => {
     void loadAddresses();
   }, [loadAddresses]);
+
+  useEffect(() => {
+    if (loading || !locationsReady || addresses.length === 0) return;
+
+    if (!hasAutoSelectedRef.current) {
+      const initial =
+        addresses.find((item) => item.isDefault) || addresses[0];
+      hasAutoSelectedRef.current = true;
+      setSelectedId(initial.id);
+      applyAddressRef.current(initial);
+    } else if (selectedIdRef.current) {
+      const current = addresses.find(
+        (item) => item.id === selectedIdRef.current,
+      );
+      if (current) {
+        applyAddressRef.current(current);
+      }
+    }
+  }, [addresses, loading, locationsReady]);
 
   useEffect(() => {
     if (

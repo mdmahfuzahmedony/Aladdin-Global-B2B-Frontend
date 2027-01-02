@@ -21,8 +21,10 @@ export type CustomerShippingData = {
   division: string;
   district: string;
   upazila: string;
+  area?: string;
   address: string;
   postalCode?: string;
+  addressType?: string;
   deliveryDate: string;
   deliveryTimeSlot: string;
 };
@@ -33,8 +35,10 @@ const emptyShipping: CustomerShippingData = {
   division: "",
   district: "",
   upazila: "",
+  area: "",
   address: "",
   postalCode: "",
+  addressType: "",
   deliveryDate: "",
   deliveryTimeSlot: "",
 };
