@@ -90,7 +90,7 @@ export default function SignUpPage() {
       otp,
     );
     setShowOtpModal(false);
-    window.location.href = "/set-location";
+    window.location.href = "/settings";
   };
 
   return (

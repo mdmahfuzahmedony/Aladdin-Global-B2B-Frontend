@@ -10,7 +10,7 @@ import MainNavbar from "@/components/layout/Navbar";
 import MaintenanceScreen from "@/components/common/MaintenanceScreen";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
 
-import LocationModal from "./set-location/LocationModal";
+import LocationModal from "@/components/modals/LocationModal";
 import FloatingChatWidget from "@/components/chat/FloatingChatWidget";
 
 

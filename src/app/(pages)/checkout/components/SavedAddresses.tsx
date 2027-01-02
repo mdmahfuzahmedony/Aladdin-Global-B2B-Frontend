@@ -538,7 +538,7 @@ export default function SavedAddresses({
             সেভ করা ঠিকানা
           </h3>
           <p className="mt-0.5 text-xs text-slate-500">
-            যেকোনো কার্ডে ক্লিক করলে নিচের চেকআউট ফর্মে ঠিকানা বসে যাবে।
+            যেকোনো ঠিকানায় ক্লিক করলে ওই ঠিকানায় ডেলিভারি হবে।
           </p>
         </div>
 
@@ -766,7 +766,13 @@ export default function SavedAddresses({
                 </div>
 
                 <p className="font-semibold text-[#12233F]">{item.fullName}</p>
-                <p className="text-sm text-slate-600">{item.phone}</p>
+                {item.phone?.trim() ? (
+                  <p className="text-sm text-slate-600">{item.phone}</p>
+                ) : (
+                  <p className="mt-0.5 text-xs font-medium text-red-600">
+                    ফোন নম্বর নেই — অর্ডার করতে এডিট করে নম্বর দাও
+                  </p>
+                )}
 
                 <p className="mt-2 text-sm leading-6 text-slate-600">
                   {[item.address, item.area].filter(Boolean).join(", ")}

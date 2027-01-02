@@ -5,7 +5,7 @@ import * as appAuth from "@/lib/auth-session";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
-import LocationModal from "@/app/(pages)/set-location/LocationModal";
+import LocationModal from "@/components/modals/LocationModal";
 import { ProductDetails, ProductVariant, ProductImage, RelatedProduct } from "../types";
 import ProductTabs from "../components/ProductTabs";
 import RelatedProducts from "../components/RelatedProducts";
