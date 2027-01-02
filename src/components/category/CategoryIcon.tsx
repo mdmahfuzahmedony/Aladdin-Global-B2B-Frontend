@@ -108,6 +108,10 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   stethoscope: Stethoscope,
 };
 
+const CATEGORY_ICON_ASSETS: Record<string, string> = {
+  spa: "/category-icons/spa.png",
+};
+
 const CATEGORY_ICON_SUGGESTIONS: Record<string, readonly string[]> = {
   wheat: ["wheat", "cake", "cookie", "shopping-basket"],
   cake: ["cake", "cookie", "wheat", "coffee"],
@@ -127,7 +131,8 @@ const CATEGORY_ICON_SUGGESTIONS: Record<string, readonly string[]> = {
   shirt: ["shirt", "footprints", "backpack", "watch"],
   smartphone: ["smartphone", "laptop", "camera", "gamepad-2"],
   "shopping-basket": ["shopping-basket", "carrot", "milk", "wheat"],
-  "heart-pulse": ["heart-pulse", "pill", "stethoscope", "heart-plus"],
+  "heart-pulse": ["spa", "pill", "stethoscope", "heart-plus"],
+  spa: ["spa", "pill", "stethoscope", "heart-plus"],
   sparkles: ["sparkles", "flower-2", "paintbrush", "spray-can"],
   house: ["house", "couch", "utensils", "shopping-bag"],
   car: ["car", "wrench", "package", "grid-2x2"],
@@ -154,15 +159,26 @@ export function getCategoryIconSuggestions(name: string): readonly string[] {
   );
 }
 
-export function getCategoryIconForName(name: string): string {
-  const normalize = (text: string) =>
-    text
-      .toLowerCase()
-      .replace(/&/g, " and ")
-      .replace(/[^a-z0-9\u0980-\u09FF]+/g, " ")
-      .trim();
+function normalizeCategoryName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9\u0980-\u09FF]+/g, " ")
+    .trim();
+}
 
-  const value = ` ${normalize(name)} `;
+function isHealthBeautyCategory(name: string): boolean {
+  const value = ` ${normalizeCategoryName(name)} `;
+  return (
+    (value.includes(" health ") && value.includes(" beauty ")) ||
+    (value.includes(" স্বাস্থ্য ") && value.includes(" সৌন্দর্য "))
+  );
+}
+
+export function getCategoryIconForName(name: string): string {
+  const value = ` ${normalizeCategoryName(name)} `;
+
+  if (isHealthBeautyCategory(name)) return "spa";
 
   const rules: [string[], string][] = [
     [["bread", "breads", "loaf", "loaves", "রুটি"], "wheat"],
@@ -203,7 +219,7 @@ export function getCategoryIconForName(name: string): string {
   return (
     rules.find(([keywords]) =>
       keywords.some((keyword) =>
-        value.includes(` ${normalize(keyword)} `),
+        value.includes(` ${normalizeCategoryName(keyword)} `),
       ),
     )?.[1] ?? "shopping-bag"
   );
@@ -230,10 +246,20 @@ export default function CategoryIcon({
   size?: number;
   className?: string;
 }) {
-  if (isCustomCategoryIconUrl(icon)) {
+  const isHealthBeauty = isHealthBeautyCategory(name);
+  const iconToRender =
+    isHealthBeauty &&
+    (!icon || icon === "sparkles" || icon === "heart-pulse")
+      ? "spa"
+      : icon || getCategoryIconForName(name);
+  const imageSource =
+    CATEGORY_ICON_ASSETS[iconToRender] ??
+    (isCustomCategoryIconUrl(iconToRender) ? iconToRender.trim() : null);
+
+  if (imageSource) {
     return (
       <img
-        src={icon!.trim()}
+        src={imageSource}
         alt={name}
         width={size}
         height={size}
@@ -245,8 +271,7 @@ export default function CategoryIcon({
   }
 
   const Icon =
-    (icon ? CATEGORY_ICONS[icon] : undefined) ??
-    CATEGORY_ICONS[getCategoryIconForName(name)] ??
+    CATEGORY_ICONS[iconToRender] ??
     ShoppingBag;
 
   return (

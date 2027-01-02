@@ -123,6 +123,7 @@ const CATEGORY_ICON_OPTIONS = [
   "pill",
   "spray-can",
   "stethoscope",
+  "spa",
 ] as const;
 
 

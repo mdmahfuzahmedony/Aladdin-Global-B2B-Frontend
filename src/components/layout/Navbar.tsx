@@ -12,7 +12,7 @@ import {
   Home,
   Package,
   ChevronDown,
-  Tags,
+  Grid2X2,
   X,
   ArrowLeftRight,
   Menu,
@@ -702,7 +702,7 @@ export default function MainNavbar() {
                   aria-expanded={categoryOpen}
                   className="flex h-full items-center gap-1.5 bg-transparent px-4 text-xs font-bold text-white transition hover:bg-white/10 sm:text-sm"
                 >
-                  <Tags size={15} />
+                  <Grid2X2 size={15} />
                   {t("allCategories")}
 
                   <ChevronDown
@@ -923,7 +923,7 @@ export default function MainNavbar() {
             <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-white/10 bg-[#193653] px-4">
 
               <div className="flex items-center gap-2">
-                <Tags size={20} className="text-[#D6A419]" />
+                <Grid2X2 size={20} className="text-[#D6A419]" />
 
                 <h2 className="text-base font-bold text-white">
                   {t("allCategories")}
